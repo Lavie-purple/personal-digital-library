@@ -4,119 +4,148 @@
 <meta charset="utf-8" />
 <title>方向 A · 书房 —— 安静的私人书房</title>
 <style>
-  :root { --ink:#141414; --ink2:#555; --ink3:#8a8a8a; --line:#1a1a1a; --line2:#ddd; --fill:#f4f4f4; --fill2:#e7e7e7; }
-  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: #fff; }
-  .page { max-width: 1180px; margin: 0 auto; padding: 40px 32px 80px; }
-  .k { color: var(--ink3); font-size: 11px; letter-spacing: .12em; }
-  h1 { font-family: Georgia, 'Times New Roman', 'SimSun', serif; font-weight: 400; font-size: 30px; margin: 6px 0 4px; }
-  h2 { font-size: 14px; margin: 48px 0 8px; }
-  .claim { font-size: 14px; color: var(--ink2); margin-bottom: 20px; }
-  .frame { border: 1.5px solid var(--line); margin: 8px 0 6px; }
-  .note { font-size: 11px; color: var(--ink3); margin: 4px 0 0; }
-  /* 线稿原子 */
-  .box { border: 1px solid var(--line2); }
-  .shel { display: flex; height: 620px; }
-  .side { width: 232px; flex: none; border-right: 1px solid var(--line2); padding: 22px 20px; display: flex; flex-direction: column; gap: 3px; }
-  .side .brand { font-family: Georgia, serif; font-size: 16px; margin-bottom: 22px; }
-  .side .grp { font-size: 10px; color: var(--ink3); letter-spacing: .14em; margin: 18px 0 6px; }
-  .side .it { font-size: 12px; padding: 5px 8px; color: var(--ink2); display: flex; justify-content: space-between; }
+  :root { --ink:#1c1c1c; --ink2:#565656; --ink3:#9a9a9a; --line:#d8d8d8; --line-strong:#1c1c1c; --fill:#f1f1f0; --bg:#fbfbfa; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; gap: 18px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-family: Georgia, 'Times New Roman', 'SimSun', serif; font-weight: 400; font-size: 30px; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: var(--bg); }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  /* 书架 */
+  .shel { display: flex; min-height: 660px; }
+  .side { width: 250px; flex: none; border-right: 1px solid var(--line); padding: 26px 22px; }
+  .side .brand { font-family: Georgia, serif; font-size: 19px; margin-bottom: 20px; }
+  .side .brand small { display: block; font-family: 'Segoe UI', sans-serif; font-size: 10px; color: var(--ink3); letter-spacing: .2em; margin-top: 3px; }
+  .side .search { border: 1px solid #c4c4c4; border-radius: 6px; padding: 8px 12px; font-size: 12px; color: var(--ink3); background: #fff; margin-bottom: 8px; }
+  .side .grp { font-size: 10px; color: var(--ink3); letter-spacing: .18em; margin: 20px 0 6px; }
+  .side .it { font-size: 12.5px; padding: 6px 9px; color: var(--ink2); display: flex; justify-content: space-between; border-radius: 5px; }
   .side .it.on { background: var(--fill); color: var(--ink); font-weight: 600; }
   .side .it .n { color: var(--ink3); font-variant-numeric: tabular-nums; }
-  .side .search { border: 1px solid var(--line); padding: 7px 10px; font-size: 12px; color: var(--ink3); margin-bottom: 6px; }
-  .main { flex: 1; padding: 26px 34px; overflow: hidden; }
-  .titlebar { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
-  .titlebar .t { font-family: Georgia, serif; font-size: 22px; }
-  .titlebar .c { font-size: 11px; color: var(--ink3); }
-  .titlebar .act { font-size: 12px; }
-  .titlebar .act b { border: 1px solid var(--line); padding: 5px 14px; font-weight: 600; margin-left: 10px; }
-  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px 22px; margin-top: 26px; }
-  .card .cv { aspect-ratio: 2/3; border: 1px solid var(--line2); background: var(--fill); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--ink3); }
-  .card .tt { font-size: 12px; font-weight: 600; margin-top: 9px; line-height: 1.35; }
-  .card .au { font-size: 11px; color: var(--ink3); margin-top: 2px; }
-  .card .pg { height: 2px; background: var(--fill2); margin-top: 7px; position: relative; }
+  .main { flex: 1; padding: 28px 36px; }
+  .titlebar { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line-strong); padding-bottom: 16px; }
+  .titlebar .t { font-family: Georgia, serif; font-size: 24px; }
+  .titlebar .act { font-size: 12px; color: var(--ink2); display: flex; gap: 18px; align-items: center; }
+  .titlebar .act b { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 6px 16px; font-weight: 600; border-radius: 5px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 30px 24px; margin-top: 30px; }
+  .card { cursor: default; }
+  .card .cv { aspect-ratio: 2/3; border-radius: 4px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .18), 0 8px 20px rgb(0 0 0 / .12); }
+  .card .cv svg { width: 100%; height: 100%; display: block; }
+  .card .tt { font-size: 13px; font-weight: 600; margin-top: 11px; line-height: 1.35; }
+  .card .au { font-size: 11.5px; color: var(--ink3); margin-top: 2px; }
+  .card .pg { height: 2px; background: #e3e3e3; margin-top: 9px; position: relative; }
   .card .pg i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
-  .card .mt { display: flex; justify-content: space-between; font-size: 10px; color: var(--ink3); margin-top: 5px; }
+  .card .mt { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink3); margin-top: 6px; }
   /* 阅读器 */
-  .reader { display: flex; flex-direction: column; height: 480px; }
-  .r-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line2); padding: 12px 20px; font-size: 11px; color: var(--ink2); }
-  .r-body { flex: 1; display: flex; justify-content: center; }
-  .r-text { width: 62ch; padding: 44px 0; }
-  .r-text .rt-title { font-family: Georgia, serif; font-size: 18px; text-align: center; margin-bottom: 26px; }
-  .r-text p { font-size: 12px; color: var(--ink2); line-height: 2; margin: 0 0 14px; }
-  .r-bot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line2); padding: 10px 20px; font-size: 11px; color: var(--ink3); }
-  .r-bot .bar { flex: 1; margin: 0 18px; height: 2px; background: var(--fill2); position: relative; }
+  .reader { display: flex; flex-direction: column; height: 500px; }
+  .r-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding: 13px 22px; font-size: 11.5px; color: var(--ink2); background: #fff; }
+  .r-body { flex: 1; display: flex; justify-content: center; background: #fff; }
+  .r-text { width: 62ch; padding: 46px 0; }
+  .r-text .rt-title { font-family: Georgia, serif; font-size: 19px; text-align: center; margin-bottom: 28px; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2.05; margin: 0 0 16px; }
+  .r-bot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding: 11px 22px; font-size: 11px; color: var(--ink3); background: #fff; }
+  .r-bot .bar { flex: 1; margin: 0 20px; height: 2px; background: #e3e3e3; position: relative; }
   .r-bot .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: var(--ink); }
-  ul.why { font-size: 12.5px; color: var(--ink2); line-height: 1.9; padding-left: 18px; }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
 </style>
 </head>
 <body>
+<div class="switcher">
+  <a href="00-%E7%BA%A6%E6%9D%9F%E6%B8%85%E5%8D%95.html">← 约束清单</a>
+  <a class="on" href="01-%E6%96%B9%E5%90%91A-%E4%B9%A6%E6%88%BF.html">A · 书房</a>
+  <a href="02-%E6%96%B9%E5%90%91B-%E7%BC%96%E7%9B%AE%E5%8E%85.html">B · 编目厅</a>
+  <a href="03-%E6%96%B9%E5%90%91C-%E7%94%BB%E5%BB%8A.html">C · 画廊</a>
+</div>
 <div class="page">
-  <div class="k">方向 A · WIREFRAME · GRAYSCALE</div>
+  <div class="k">方向 A · MID-FIDELITY · GRAYSCALE</div>
   <h1>书房</h1>
-  <p class="claim">主张：藏书是一件安静的事。用衬线大标题、五列大卡片与成倍的留白，把屏幕变成书房——信息都在，但只有书名与你对视。</p>
+  <p class="claim">主张：藏书是一件安静的事。衬线大标题、五列真实比例的书、成倍的留白——信息都在，但只有书名与你对视。</p>
 
-  <h2>书架 · 1024</h2>
-  <div class="frame">
-    <div class="shel">
-      <div class="side">
-        <div class="brand">藏书 · 一四二三</div>
-        <div class="search">搜索书名 / 作者…</div>
-        <div class="grp">书架</div>
-        <div class="it on">全部图书 <span class="n">1423</span></div>
-        <div class="it">正在阅读 <span class="n">12</span></div>
-        <div class="it">未开始 <span class="n">980</span></div>
-        <div class="it">已读 <span class="n">302</span></div>
-        <div class="it">暂停 <span class="n">21</span></div>
-        <div class="it">弃读 <span class="n">9</span></div>
-        <div class="it">收藏 <span class="n">86</span></div>
-        <div class="grp">分类</div>
-        <div class="it">技术 <span class="n">512</span></div>
-        <div class="it">文学 <span class="n">401</span></div>
-        <div class="it">论文 <span class="n">288</span></div>
-        <div class="grp">需要你处理</div>
-        <div class="it">待确认 <span class="n">2</span></div>
-        <div class="it">文件丢失 <span class="n">1</span></div>
-      </div>
-      <div class="main">
-        <div class="titlebar">
-          <div><div class="t">全部图书</div></div>
-          <div class="act">最近加入 ▾　网格 / 列表　<b>导入</b></div>
-        </div>
-        <div class="grid">
-          <div class="card"><div class="cv">封面占位</div><div class="tt">书名占位两行截断</div><div class="au">作者占位</div><div class="pg"><i style="width:72%"></i></div><div class="mt"><span>阅读中 72%</span><span>EPUB</span></div></div>
-          <div class="card"><div class="cv">封面占位</div><div class="tt">书名占位</div><div class="au">作者占位</div><div class="pg"><i style="width:100%"></i></div><div class="mt"><span>已读</span><span>PDF</span></div></div>
-          <div class="card"><div class="cv">封面占位</div><div class="tt">书名占位</div><div class="au">作者占位</div><div class="pg"></div><div class="mt"><span>未开始</span><span>EPUB</span></div></div>
-          <div class="card"><div class="cv">封面占位</div><div class="tt">书名占位</div><div class="au">作者占位</div><div class="pg"><i style="width:31%"></i></div><div class="mt"><span>阅读中 31%</span><span>PDF</span></div></div>
-          <div class="card"><div class="cv">封面占位</div><div class="tt">书名占位</div><div class="au">作者占位</div><div class="pg"></div><div class="mt"><span>未开始</span><span>MOBI</span></div></div>
-          <div class="card"><div class="cv">封面占位</div><div class="tt">书名占位</div><div class="au">作者占位</div><div class="pg"><i style="width:45%"></i></div><div class="mt"><span>暂停 45%</span><span>TXT</span></div></div>
-        </div>
-      </div>
+  <h2>书架 · 1024（1440 档：6–7 列，侧栏 260px）</h2>
+  <div class="frame"><div class="shel">
+    <div class="side">
+      <div class="brand">书房<small>PERSONAL LIBRARY</small></div>
+      <div class="search">搜索书名 / 作者…</div>
+      <div class="grp">书架</div>
+      <div class="it on">全部图书 <span class="n">1,423</span></div>
+      <div class="it">正在阅读 <span class="n">12</span></div>
+      <div class="it">未开始 <span class="n">980</span></div>
+      <div class="it">已读 <span class="n">302</span></div>
+      <div class="it">暂停 <span class="n">21</span></div>
+      <div class="it">弃读 <span class="n">9</span></div>
+      <div class="it">收藏 <span class="n">86</span></div>
+      <div class="grp">分类</div>
+      <div class="it">技术 <span class="n">512</span></div>
+      <div class="it">文学 <span class="n">401</span></div>
+      <div class="it">论文 <span class="n">288</span></div>
+      <div class="grp">需要你处理</div>
+      <div class="it">待确认归并 <span class="n">2</span></div>
+      <div class="it">文件丢失 <span class="n">1</span></div>
     </div>
-  </div>
-  <p class="note">1024 档：5 列；1440 档 6–7 列，侧栏加宽至 260。每屏约 15 本——中低密度。</p>
+    <div class="main">
+      <div class="titlebar">
+        <div class="t">全部图书</div>
+        <div class="act"><span>最近加入 ▾</span><span>网格 / 列表</span><b>导入</b></div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </div></div>
+  <p class="note">每屏约 15 本，中低密度。卡片 hover：整卡轻抬 2px + 阴影加深（动效 120ms）。</p>
 
   <h2>阅读器 · 同方向</h2>
-  <div class="frame">
-    <div class="reader">
-      <div class="r-top"><span>← 返回书架</span><span>第二章 · 疯狂的年代</span><span>目录　搜索　标注　Aa</span></div>
-      <div class="r-body">
-        <div class="r-text">
-          <div class="rt-title">第二章 · 疯狂的年代</div>
-          <p>正文占位。单栏 62ch 量尺，行距放宽到 2.0，左右留白成倍于上下——这是书房气质的核心：让字有地方呼吸。段落首行不缩进，靠段距分节。</p>
-          <p>选中文字后浮出四个动作：复制 / 高亮 / 笔记 / 书签。批注落在右缘页边，不进入正文流。</p>
-        </div>
-      </div>
-      <div class="r-bot"><span>目录</span><div class="bar"><i></i></div><span>38% · 第 2 / 7 章</span></div>
-    </div>
-  </div>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 返回书架</span><span style="color:var(--ink)">第二章 · 疯狂的年代</span><span>目录　搜索　标注　Aa</span></div>
+    <div class="r-body"><div class="r-text">
+      <div class="rt-title">第二章 · 疯狂的年代</div>
+      <p>正文占位。单栏 62ch 量尺，行距放宽到 2.05，左右留白成倍于上下——这是书房气质的核心：让字有地方呼吸。段落首行不缩进，靠段距分节。</p>
+      <p>选中文字后浮出四个动作：复制 / 高亮 / 笔记 / 书签。批注落在右缘页边，不进入正文流。页码与百分比常驻底栏，永不隐藏。</p>
+    </div></div>
+    <div class="r-bot"><span>目录</span><div class="bar"><i></i></div><span>38% · 第 2 / 7 章</span></div>
+  </div></div>
 
   <h2>为什么这个方向有高级感</h2>
   <ul class="why">
     <li><b>字重对比即层级</b>：衬线大标题（400）对粗体小书名（600），不靠颜色和边框区分层级。</li>
-    <li><b>留白是节奏</b>：组间距 ≥ 组内距 3 倍；标题上方的空永远大于下方。</li>
-    <li><b>进度只剩一条 2px 线</b>：它是唯一的仪表，从卡片里退后一步。</li>
-    <li><b>侧栏不抢戏</b>：选中态只用浅灰底，不做强调色块。</li>
+    <li><b>留白是节奏</b>：组间距 ≥ 组内距的 3 倍；标题上方的空永远大于下方。</li>
+    <li><b>进度只剩一条 2px 线</b>：它是卡片里唯一的仪表，从视觉上退后一步。</li>
+    <li><b>书就是书</b>：封面带真实投影与圆角，像立在案头的实体书。</li>
   </ul>
 </div>
+<script>
+  // 灰阶几何封面生成（仅线稿演示；真实封面来自书文件）
+  const BOOKS = [
+    ['三体', '刘慈欣', 72, '阅读中', 'EPUB'],
+    ['活着', '余华', 100, '已读', 'PDF'],
+    ['人类简史', '尤瓦尔·赫拉利', 0, '未开始', 'EPUB'],
+    ['DDIA', 'Martin Kleppmann', 31, '阅读中', 'PDF'],
+    ['围城', '钱锺书', 0, '未开始', 'MOBI'],
+    ['Pragmatic Programmer', 'A. Hunt', 45, '暂停', 'TXT'],
+  ];
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+  function cover(i, title) {
+    const P = [
+      `<rect width="240" height="360" fill="#232323"/><rect x="22" y="266" width="120" height="8" fill="#f2f2f2"/><rect x="22" y="282" width="76" height="4" fill="#8a8a8a"/><text x="22" y="250" font-size="26" fill="#f2f2f2" font-family="Georgia,serif">${esc(title).slice(0,6)}</text>`,
+      `<rect width="240" height="360" fill="#efefee"/><circle cx="150" cy="120" r="58" fill="#1c1c1c"/><text x="24" y="320" font-size="20" fill="#1c1c1c" font-family="Georgia,serif">${esc(title)}</text>`,
+      `<rect width="240" height="360" fill="#1c1c1c"/><polygon points="0,360 240,120 240,360" fill="#3d3d3d"/><text x="24" y="52" font-size="20" fill="#f2f2f2" font-family="Georgia,serif">${esc(title)}</text>`,
+      `<rect width="240" height="360" fill="#efefee"/><rect x="0" y="0" width="240" height="14" fill="#1c1c1c"/><rect x="0" y="346" width="240" height="14" fill="#1c1c1c"/><text x="120" y="190" font-size="22" fill="#1c1c1c" text-anchor="middle" font-family="Georgia,serif">${esc(title)}</text>`,
+      `<rect width="240" height="360" fill="#e4e4e3"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/><text x="24" y="320" font-size="18" fill="#1c1c1c" font-family="Georgia,serif">${esc(title)}</text>`,
+      `<rect width="240" height="360" fill="#232323"/><circle cx="120" cy="140" r="70" fill="none" stroke="#f2f2f2" stroke-width="2"/><text x="120" y="330" font-size="20" fill="#f2f2f2" text-anchor="middle" font-family="Georgia,serif">${esc(title)}</text>`,
+    ];
+    return `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${P[i % P.length]}</svg>`;
+  }
+  document.getElementById('grid').innerHTML = BOOKS.map(([t, a, p, st, f], i) => `
+    <div class="card">
+      <div class="cv">${cover(i, t)}</div>
+      <div class="tt">${t}</div>
+      <div class="au">${a}</div>
+      <div class="pg"><i style="width:${p}%"></i></div>
+      <div class="mt"><span>${st}${p ? ' ' + p + '%' : ''}</span><span>${f}</span></div>
+    </div>`).join('');
+</script>
 </body>
 </html>
