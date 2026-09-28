@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>低保真线框 · 书架（黑白 · 结构稿）</title>
+<style>
+  body { font-family: sans-serif; background: #fff; color: #000; margin: 20px; }
+  h1 { font-size: 18px; } h2 { font-size: 14px; margin-top: 28px; }
+  .frame { border: 2px solid #000; padding: 6px; margin: 8px 0 4px; }
+  .row { display: flex; gap: 6px; align-items: stretch; }
+  .box { border: 1px solid #000; padding: 4px; font-size: 11px; min-height: 14px; }
+  .col { flex: 1; }
+  .note { font-size: 11px; color: #000; margin: 2px 0 0; }
+  .sidebar { width: 220px; flex: none; }
+  .grid { display: grid; gap: 6px; margin-top: 6px; }
+  .g6 { grid-template-columns: repeat(6, 1fr); } .g8 { grid-template-columns: repeat(8, 1fr); }
+  .card { border: 1px solid #000; height: 120px; font-size: 10px; padding: 4px; }
+  .card .cover { border: 1px dashed #000; height: 70px; margin-bottom: 4px; display:flex; align-items:center; justify-content:center; font-size:9px; }
+  ul { margin: 2px 0; padding-left: 14px; font-size: 10px; }
+</style>
+</head>
+<body>
+<h1>书架页 · 黑白线框（方框 + 文字标签；禁配色 / 禁图标；文案为结构占位非真实文案）</h1>
+<p class="note">口径：最小窗口 1024px（SPEC §4 默认值 2）；本稿两档 1024 / 1440。每档差异已标注。</p>
+
+<h2>1024px</h2>
+<div class="frame" style="width: 1000px;">
+  <div class="row">
+    <div class="box sidebar">侧栏 220px<br/>
+      <div class="box">搜索框 [关键词]</div>
+      <ul><li>全部图书 (n)</li><li>最近加入</li><li>最近阅读</li><li>正在阅读</li><li>未开始 / 已读 / 暂停 / 弃读</li><li>收藏</li><li>未分类</li></ul>
+      <div class="box">分类树 ▸ 技术 ▸ 文学</div>
+      <div class="box">标签：AI / 经典 / …</div>
+      <div class="box">书架（自定义）</div>
+      <div class="box">库健康：丢失 n · 重复 n · 未分类 n</div>
+    </div>
+    <div class="box col">
+      顶栏：[面包屑：全部图书] [排序 ▾] [视图：网格|封面|列表] [＋导入] [批量…]
+      <div class="grid g6">
+        <div class="card"><div class="cover">封面占位</div>书名占位<br/>作者占位 · 进度%</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位<br/>作者占位 · 进度%</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位<br/>作者占位 · 进度%</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+      </div>
+      <p class="note">1024 档：卡片网格 6 列；侧栏固定 220px 不折叠。</p>
+    </div>
+  </div>
+  <div class="box" style="margin-top:6px;">状态栏：书库数 n · 扫描任务：空闲/进行中 n%</div>
+</div>
+
+<h2>1440px</h2>
+<div class="frame" style="width: 1300px;">
+  <div class="row">
+    <div class="box sidebar">侧栏 240px（同左，宽 +20）</div>
+    <div class="box col">
+      顶栏（同左）
+      <div class="grid g8">
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+        <div class="card"><div class="cover">封面占位</div>书名占位</div>
+      </div>
+      <p class="note">1440 档：网格 8 列；其余结构不变（不新增信息，只放宽密度）。</p>
+    </div>
+  </div>
+</div>
+
+<h2>交互规格（SPEC §17 五行）</h2>
+<ul>
+  <li>默认态：虚拟化网格 + 空态引导「添加图书馆文件夹」</li>
+  <li>单击卡片：选中（多选持 Ctrl/Shift）</li>
+  <li>双击 / 卡片上的阅读钮：进入阅读器并续读</li>
+  <li>已选中再单击：取消选中</li>
+  <li>筛选空结果：显示「无匹配书籍」+ 清除筛选按钮</li>
+</ul>
+<p class="note">列表视图与卡片详情（右侧抽屉）在 1024 档复用同一布局骨架：列表 = 行式卡片（封面缩略 48px + 文本列 + 状态列）；详情 = 右侧 360px 抽屉覆盖，不挤压网格列数。</p>
+</body>
+</html>

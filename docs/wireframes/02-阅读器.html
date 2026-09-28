@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>低保真线框 · 阅读器（黑白 · 结构稿）</title>
+<style>
+  body { font-family: sans-serif; background: #fff; color: #000; margin: 20px; }
+  h1 { font-size: 18px; } h2 { font-size: 14px; margin-top: 28px; }
+  .frame { border: 2px solid #000; padding: 6px; margin: 8px 0 4px; }
+  .row { display: flex; gap: 6px; }
+  .box { border: 1px solid #000; padding: 4px; font-size: 11px; }
+  .col { flex: 1; }
+  .note { font-size: 11px; margin: 2px 0 0; }
+  .content { border: 1px solid #000; height: 300px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .panel { width: 240px; flex: none; }
+  ul { margin: 2px 0; padding-left: 14px; font-size: 10px; }
+</style>
+</head>
+<body>
+<h1>阅读器页 · 黑白线框（禁配色 / 禁图标；文案为结构占位）</h1>
+<p class="note">口径：阅读区背景/字体/行距/边距 = 设置项（夜间/护眼/自定义背景在设置层，线框不表达颜色）。</p>
+
+<h2>1024px</h2>
+<div class="frame" style="width: 1000px;">
+  <div class="box">顶栏：[← 返回书架] [书名占位（副标题占位）] …… [目录] [文内搜索] [标注列表] [Aa 设置] [全屏]</div>
+  <div class="row" style="margin-top:6px;">
+    <div class="box panel">侧板（三合一，互斥切换）<br/>
+      <div class="box">目录树（NCX/书签）：第一章 ▸ 第二章 ▸ …（点击跳转 locator）</div>
+      <div class="box">文内搜索：[输入框] → 命中列表（片段 + 定位）</div>
+      <div class="box">标注列表：高亮/笔记（点击回原文；导出 Markdown 入口）</div>
+    </div>
+    <div class="box col">
+      <div class="content">阅读内容区（EPUB=重排文本 / PDF=页画布；TXT=等宽文本）<br/>—— 单页 / 双页（仅 PDF）/ 滚动模式切换在设置</div>
+      <div class="box" style="margin-top:6px;">底栏：[上一页] [进度条 —————— 42%] [下一页] [章节名占位]</div>
+    </div>
+  </div>
+  <p class="note">1024 档：侧板 240px 常驻可收起；内容区最小 720px。</p>
+</div>
+
+<h2>1440px</h2>
+<div class="frame" style="width: 1300px;">
+  <div class="box">顶栏（同左）</div>
+  <div class="row" style="margin-top:6px;">
+    <div class="box panel">侧板 280px（同左）</div>
+    <div class="box col"><div class="content" style="height:340px;">阅读内容区（PDF 双页并排在 1440 档默认可用；1024 档双页自动退单页）</div>
+    <div class="box" style="margin-top:6px;">底栏（同左）</div></div>
+  </div>
+  <p class="note">1440 档：仅放宽内容区与侧板宽度，不新增信息。</p>
+</div>
+
+<h2>交互规格（阅读器五行）</h2>
+<ul>
+  <li>默认态：打开即恢复上次 locator（resume）；侧板收起</li>
+  <li>点击目录/搜索命中/标注：跳转对应 locator 并高亮目标</li>
+  <li>选中文本：浮出 [复制 | 高亮 | 笔记 | 书签]</li>
+  <li>空结果：文内搜索无命中显示「无匹配」，标注列表空显示引导文案</li>
+  <li>关闭/切书：自动保存进度（节流 5s + 关键事件即存）；保存失败进入本地重试队列，下次打开提示（T-15）</li>
+</ul>
+<p class="note">设置面板（Aa）：字号 / 行距 / 边距 / 背景主题（白天·夜间·护眼·自定义）/ 滚动-翻页 / 单双页 —— 线框 = 简单纵向表单列表，各档相同。</p>
+</body>
+</html>
