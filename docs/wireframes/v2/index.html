@@ -2,46 +2,73 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<title>线稿 v2 · 八方向总览（先勾选，后实施）</title>
+<title>线稿 v2 · 十三方向总览（先勾选，后实施）</title>
 <style>
-  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #161616; margin: 40px auto; max-width: 980px; line-height: 1.75; padding: 0 24px; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #161616; margin: 40px auto; max-width: 1020px; line-height: 1.75; padding: 0 24px; }
   h1 { font-size: 24px; } h2 { font-size: 15px; margin-top: 34px; border-bottom: 2px solid #161616; padding-bottom: 6px; }
   .muted { color: #8f8f8f; }
   table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
-  td, th { border: 1px solid #d9d9d9; padding: 8px 12px; text-align: left; vertical-align: top; }
+  td, th { border: 1px solid #d9d9d9; padding: 7px 11px; text-align: left; vertical-align: top; }
   th { background: #f2f2f1; }
   a { color: #161616; font-weight: 700; }
   .pill { display: inline-block; border: 1px solid #161616; padding: 1px 10px; border-radius: 12px; font-size: 11px; margin: 2px 2px 2px 0; }
-  ol li { margin-bottom: 6px; }
+  .rec { border: 1px solid #161616; border-radius: 10px; padding: 16px 22px; margin: 14px 0; }
+  .rec h3 { margin: 0 0 8px; font-size: 13.5px; }
+  .rec li { margin-bottom: 6px; font-size: 13px; }
 </style>
 </head>
 <body>
-<h1>线稿 v2 · 八方向总览</h1>
-<p class="muted">均为<b>中保真灰度稿</b>（模拟书封 + 样例书名，无彩色——配色与正式字体在你选定方向后的基样张出现）。每个方向都含「书架 + 阅读器」两屏，页内可互相切换。</p>
+<h1>线稿 v2 · 十三方向总览</h1>
+<p class="muted">均为<b>中保真灰度稿</b>（模拟书封 + 样例书名，无彩色——配色与正式字体在你选定方向后的基样张出现）。每个方向含「书架 + 阅读器」两屏，页内顶部可互相切换。</p>
 
-<h2>八个方向 · 一眼对照</h2>
+<h2>十三个方向 · 一眼对照</h2>
 <table>
-  <tr><th style="width:130px">方向</th><th>一句话主张</th><th>书架骨架</th><th>密度</th><th>阅读器性格</th><th>适合你，如果</th></tr>
-  <tr><td><a href="a-study.html">A · 书房</a></td><td>安静的私人书房</td><td>侧栏 250px 文字树 + 5 列带投影实体书</td><td>中低 ~15/屏</td><td>经典三段单栏</td><td>读多于管，要案头感</td></tr>
-  <tr><td><a href="b-catalog.html">B · 编目厅</a></td><td>馆藏检索目录</td><td>编目树 + 全宽行式目录表</td><td>高 ~40/屏</td><td>双栏研究式（批注常驻）</td><td>管多于读，要秩序</td></tr>
-  <tr><td><a href="c-gallery.html">C · 画廊</a></td><td>封面即界面</td><td>无侧栏页签 + 4 列超大封面墙</td><td>低 ~12/屏</td><td>沉浸式（chrome 退成细线）</td><td>视觉动物，容忍二级页管理</td></tr>
-  <tr><td><a href="d-workspace.html">D · 工作台</a></td><td>选中即所得</td><td>左名录 + 右详情双栏（零弹窗管理）</td><td>中 ~18/屏</td><td>正文 + 底部批注托盘</td><td>边翻边管，效率至上</td></tr>
-  <tr><td><a href="e-editorial.html">E · 杂志</a></td><td>每周一本封面特写</td><td>刊头 + 自动特稿跨页 + 小卡流</td><td>中 ~11/屏</td><td>双栏报刊正文</td><td>想要"翻开一本读者"的仪式感</td></tr>
-  <tr><td><a href="f-timeline.html">F · 时间线</a></td><td>按"何时读"组织</td><td>阅读年轮（会话/状态变化时间轴）</td><td>中 ~14/屏</td><td>正文 + 会话进度点</td><td>复盘型：搁置了什么自己浮上来</td></tr>
-  <tr><td><a href="g-typographic.html">G · 字阵</a></td><td>文字即封面</td><td>瑞士网格文字块 + 巨大进度数字</td><td>高 ~20/屏</td><td>键位栏 + 量尺正文</td><td>工程师审美，键盘流</td></tr>
-  <tr><td><a href="h-shelves.html">H · 书架墙</a></td><td>书脊即界面</td><td>横向架板 + 竖排书脊（分类即行）</td><td>最高 ~60/屏</td><td>对开双页（中缝内阴影）</td><td>想要"一面真实的墙"的实物感</td></tr>
+  <tr><th style="width:120px">方向</th><th>一句话主张</th><th>书架骨架</th><th>密度</th><th>阅读器性格</th></tr>
+  <tr><td><a href="a-study.html">A · 书房</a></td><td>安静的私人书房</td><td>侧栏文字树 + 5 列实体书</td><td>~15/屏</td><td>经典三段单栏</td></tr>
+  <tr><td><a href="b-catalog.html">B · 编目厅</a></td><td>馆藏检索目录</td><td>编目树 + 全宽行式表</td><td>~40/屏</td><td>双栏研究式</td></tr>
+  <tr><td><a href="c-gallery.html">C · 画廊</a></td><td>封面即界面</td><td>无侧栏 + 4 列超大封面墙</td><td>~12/屏</td><td>沉浸式</td></tr>
+  <tr><td><a href="d-workspace.html">D · 工作台</a></td><td>选中即所得</td><td>左名录右详情双栏</td><td>~18/屏</td><td>底部批注托盘</td></tr>
+  <tr><td><a href="e-editorial.html">E · 杂志</a></td><td>每周一本封面特写</td><td>刊头 + 特稿跨页 + 小卡流</td><td>~11/屏</td><td>双栏报刊正文</td></tr>
+  <tr><td><a href="f-timeline.html">F · 时间线</a></td><td>按"何时读"组织</td><td>阅读年轮时间轴</td><td>~14/屏</td><td>会话进度点</td></tr>
+  <tr><td><a href="g-typographic.html">G · 字阵</a></td><td>文字即封面</td><td>瑞士网格文字块 + 巨大数字</td><td>~20/屏</td><td>键位栏正文</td></tr>
+  <tr><td><a href="h-shelves.html">H · 书架墙</a></td><td>书脊即界面</td><td>横向架板竖排书脊</td><td>~60/屏</td><td>对开双页</td></tr>
+  <tr><td><a href="i-kanban.html">I · 看板</a></td><td>状态是一堵可拖的墙</td><td>四列状态看板（拖卡=改状态）</td><td>~24/屏</td><td>本次目标制</td></tr>
+  <tr><td><a href="j-ink.html">J · 墨卷</a></td><td>为夜读而生的暗色优先</td><td>暗色侧栏 + 网格（封面降饱和）</td><td>~15/屏</td><td>夜间长读正文</td></tr>
+  <tr><td><a href="k-feed.html">K · 阅读流</a></td><td>下一本读什么，交给它</td><td>单列 feed：一屏一本 + 可解释理由</td><td>1/屏</td><td>读完即流</td></tr>
+  <tr><td><a href="l-canvas.html">L · 画布</a></td><td>空间即记忆</td><td>可缩放空间画布（区域=分类，书可拖）</td><td>画布任意</td><td>回到画布</td></tr>
+  <tr><td><a href="m-highlights.html">M · 摘录</a></td><td>笔记是一等公民</td><td>摘录流为首页（书为筛选项）</td><td>流式</td><td>摘录实时入流</td></tr>
 </table>
 
-<h2>三个方向共同的不变量（全部 8 稿遵守）</h2>
-<p class="pill">Operate 模式：10 秒找到书并开始读</p><p class="pill">书卡六要素：封面/书名/作者/进度/状态/格式</p><p class="pill">信息永不 hover-only</p><p class="pill">交互五行不变</p><p class="pill">2 万本可虚拟化</p><p class="pill">无彩色（基样张阶段才引入）</p>
-<ol>
-  <li><b>画布</b>：Windows 桌面 ≥1024px；线稿标注 1024 / 1440 两档差异。</li>
-  <li><b>常驻信息</b>：搜索、视图/排序、导入入口、库健康计数、状态栏。</li>
-  <li><b>删除三档 / 批量 / 拖拽语义二分</b>等行为契约见 SPEC §3/§17，任何方向不改。</li>
-  <li><b>基线质检承诺</b>：选定方向做成样张时，impeccable detect 的对比度/字号/内距类发现必须清零。</li>
-</ol>
+<h2>共同不变量（13 稿全部遵守）</h2>
+<p class="pill">Operate 模式：10 秒找到书并开始读</p><p class="pill">书卡六要素</p><p class="pill">信息永不 hover-only</p><p class="pill">交互五行不变</p><p class="pill">2 万本可虚拟化</p><p class="pill">无彩色（基样张才引入）</p><p class="pill">删除三档/拖拽语义等行为契约以 SPEC 为准</p>
+
+<h2>两套技能的推荐意见（按各自标准独立打分，非和稀泥）</h2>
+
+<div class="rec">
+  <h3>impeccable 视角（模式论：本产品是 Operate——扫读性、一致性、真实使用场景压倒表达欲）</h3>
+  <li><b>首推 B / D / G</b>：三者把"10 秒找到书"做到最稳——B 赢在全库扫读，D 赢在管理零跳转，G 赢在视觉噪音最低且 2 万本下性能心智最省。</li>
+  <li><b>谨慎对待 C / E</b>：表达性强，但 C 的二级页管理、E 的杂志节奏对"日常整理"是阻抗；除非你确认自己纯阅读为主。</li>
+  <li><b>J（暗色）不与布局冲突</b>：它是"世界"不是"骨架"，可在任何方向上作为夜间主题叠加——craft-floor 原话：暗色由使用场景选。你若夜里读书多，J 的正文规格（≥7:1 对比、非纯白字色）值得直接并入所选方向。</li>
+  <li><b>提示 L 的风险</b>：空间画布在 2 万本下必须区域折叠 + 惰性渲染，是 13 个方向里工程风险最高的一档。</li>
+</div>
+
+<div class="rec">
+  <h3>gpt-taste 视角（反 LLM 默认：布局随机化、单一主角、可解释的个性）</h3>
+  <li><b>首推 K / L / M</b>：三者最彻底地打破了"侧栏+网格"的工具类默认——K 单列唯一主角（决策疲劳的解药）、L 空间记忆（老 Mac 空间 Finder 正统）、M 把笔记当首页（内容优先的极致）。</li>
+  <li><b>肯定 E 的编辑部层次</b>：特稿制是 13 稿里唯一有"叙事节奏"的首页。</li>
+  <li><b>提醒 I</b>：看板在工具类产品里已被用滥，选它就要做出差异（"本次目标制"阅读器是它的差异点）。</li>
+  <li><b>动效意见</b>：本轮确定性选型给出 drag-snap——L（画布拖放）与 I（看板）最受益。</li>
+</div>
+
+<div class="rec">
+  <h3>综合推荐（两套标准交叉 + 产品事实）</h3>
+  <li><b>如果你以「读」为主</b>：M（摘录首页）——它最贴你 PRD 的终点「Library → Notes → Knowledge Graph」，且 locator 能力阶段 3 已落地，"回到原文"是现成的；配合 J 的夜间正文规格。</li>
+  <li><b>如果你以「管」为主</b>：B 或 D（impeccable 首推）——管理效率天花板。</li>
+  <li><b>想要一个"不像任何工具"的家</b>：H 或 L——隐喻做到底的两者，实物感 / 空间感独一份。</li>
+  <li><b>混搭建议</b>：骨架（A/B/D/G 任一）+ 主题（J 暗色可叠加）+ 首页模块（M 的摘录流可嵌进任何骨架的 Dashboard）——方向不必二选一，但骨架必须先定。</li>
+</div>
 
 <h2>勾选方式</h2>
-<p>回编号即可：<b>A / B / C / D / E / F / G / H</b>；可混选（「D 的书架 + C 的阅读器」）；可加局部修改（「H，但书脊横向文字改竖排中文习惯」）；都不中就给我一个参照物，我换轴再出一轮。确认前不写产品代码。</p>
+<p>回 <b>A–M</b> 任意编号；可混选（「D 骨架 + M 首页 + J 夜间」）；可局部修改；都不中给参照物换轴。<b>确认前不写产品代码。</b></p>
 </body>
 </html>

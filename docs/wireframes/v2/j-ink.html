@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 J · 墨卷 —— 为夜读而生的暗色优先</title>
+<style>
+  :root { --bg:#141414; --panel:#1d1d1d; --ink:#ececec; --ink2:#a8a8a8; --ink3:#6f6f6f; --line:#333; --line2:#2a2a2a; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 24px; background: #0d0d0d; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #0d0d0d; font-weight: 600; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 600; margin: 6px 0 6px; letter-spacing: .04em; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #000; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px #262626, 0 14px 40px rgb(0 0 0 / .5); background: var(--panel); }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  /* 书架（暗） */
+  .shel { display: flex; min-height: 650px; }
+  .side { width: 236px; flex: none; border-right: 1px solid var(--line2); padding: 24px 20px; }
+  .side .brand { font-size: 17px; font-weight: 600; letter-spacing: .08em; margin-bottom: 20px; }
+  .side .search { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; font-size: 12px; color: var(--ink3); margin-bottom: 8px; }
+  .side .grp { font-size: 10px; color: var(--ink3); letter-spacing: .18em; margin: 18px 0 6px; }
+  .side .it { font-size: 12.5px; padding: 6px 9px; color: var(--ink2); display: flex; justify-content: space-between; border-radius: 5px; }
+  .side .it.on { background: var(--ink); color: var(--bg); font-weight: 600; }
+  .side .it .n { color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .main { flex: 1; padding: 26px 32px; }
+  .titlebar { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 15px; }
+  .titlebar .t { font-size: 21px; font-weight: 600; letter-spacing: .04em; }
+  .titlebar .act { font-size: 12px; color: var(--ink2); display: flex; gap: 18px; align-items: center; }
+  .titlebar .act b { border: 1px solid var(--ink); background: var(--ink); color: var(--bg); padding: 6px 16px; border-radius: 5px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 26px 22px; margin-top: 28px; }
+  .card .cv { aspect-ratio: 2/3; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px #2e2e2e, 0 10px 26px rgb(0 0 0 / .55); }
+  .card .cv svg { width: 100%; height: 100%; display: block; }
+  .card .tt { font-size: 12.5px; font-weight: 600; margin-top: 10px; color: var(--ink); }
+  .card .au { font-size: 11px; color: var(--ink3); margin-top: 2px; }
+  .card .pg { height: 2px; background: #2e2e2e; margin-top: 8px; position: relative; }
+  .card .pg i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
+  .card .mt { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink3); margin-top: 6px; }
+  /* 阅读器（夜） */
+  .reader { height: 500px; display: flex; flex-direction: column; background: var(--panel); }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 22px; border-bottom: 1px solid var(--line2); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 42px 0; }
+  .r-text .rt { text-align: center; font-size: 17px; color: var(--ink); margin-bottom: 26px; letter-spacing: .06em; }
+  .r-text p { font-size: 13.5px; color: #c9c9c9; line-height: 2.15; margin: 0 0 16px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 22px; border-top: 1px solid var(--line2); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="a-study.html">A · 书房</a><a href="b-catalog.html">B · 编目厅</a><a href="c-gallery.html">C · 画廊</a><a href="d-workspace.html">D · 工作台</a><a href="e-editorial.html">E · 杂志</a><a href="f-timeline.html">F · 时间线</a><a href="g-typographic.html">G · 字阵</a><a href="h-shelves.html">H · 书架墙</a><a class="on" href="j-ink.html">J · 墨卷</a><a href="i-kanban.html">I · 看板</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a>
+</div>
+<div class="page">
+  <div class="k">方向 J · MID-FIDELITY · DARK-FIRST</div>
+  <h1>墨卷</h1>
+  <p class="claim">主张：你的阅读发生在夜里。整座图书馆从底色开始就是暗的——不是"白天主题加个夜间模式"，而是墨色优先的完整世界。</p>
+
+  <h2>书架 · 1024（1440 档：6 列；白天主题作为可选反转，不喧宾夺主）</h2>
+  <div class="frame"><div class="shel">
+    <div class="side">
+      <div class="brand">墨 卷</div>
+      <div class="search">搜索书名 / 作者…</div>
+      <div class="grp">书架</div>
+      <div class="it on">全部图书 <span class="n">1,423</span></div>
+      <div class="it">正在阅读 <span class="n">12</span></div>
+      <div class="it">未开始 <span class="n">980</span></div>
+      <div class="it">已读 <span class="n">302</span></div>
+      <div class="it">收藏 <span class="n">86</span></div>
+      <div class="grp">分类</div>
+      <div class="it">技术 <span class="n">512</span></div>
+      <div class="it">文学 <span class="n">401</span></div>
+      <div class="grp">需要你处理</div>
+      <div class="it">待确认 <span class="n">2</span></div>
+      <div class="it">文件丢失 <span class="n">1</span></div>
+    </div>
+    <div class="main">
+      <div class="titlebar">
+        <div class="t">全部图书</div>
+        <div class="act"><span>最近加入 ▾</span><span>网格 / 列表</span><b>导入</b></div>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="cv"><svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="360" fill="#2b2b2b"/><circle cx="150" cy="120" r="58" fill="#ececec"/><text x="24" y="320" font-size="20" fill="#ececec" font-family="Georgia,serif">三体</text></svg></div><div class="tt">三体</div><div class="au">刘慈欣</div><div class="pg"><i style="width:72%"></i></div><div class="mt"><span>阅读中 72%</span><span>EPUB</span></div></div>
+        <div class="card"><div class="cv"><svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="360" fill="#d9d9d9"/><polygon points="0,360 240,120 240,360" fill="#8f8f8f"/><text x="24" y="52" font-size="18" fill="#1c1c1c" font-family="Georgia,serif">活着</text></svg></div><div class="tt">活着</div><div class="au">余华</div><div class="pg"><i style="width:100%"></i></div><div class="mt"><span>已读</span><span>PDF</span></div></div>
+        <div class="card"><div class="cv"><svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="360" fill="#2b2b2b"/><rect x="30" y="30" width="180" height="300" fill="none" stroke="#ececec" stroke-width="2"/><text x="120" y="186" font-size="19" fill="#ececec" text-anchor="middle" font-family="Georgia,serif">人类简史</text></svg></div><div class="tt">人类简史</div><div class="au">赫拉利</div><div class="pg"></div><div class="mt"><span>未开始</span><span>EPUB</span></div></div>
+        <div class="card"><div class="cv"><svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="360" fill="#d9d9d9"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/><text x="24" y="320" font-size="17" fill="#1c1c1c" font-family="Georgia,serif">DDIA</text></svg></div><div class="tt">DDIA</div><div class="au">Kleppmann</div><div class="pg"><i style="width:45%"></i></div><div class="mt"><span>阅读中 45%</span><span>MOBI</span></div></div>
+        <div class="card"><div class="cv"><svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="360" fill="#2b2b2b"/><polygon points="0,360 240,120 240,360" fill="#444"/><text x="24" y="52" font-size="18" fill="#ececec" font-family="Georgia,serif">围城</text></svg></div><div class="tt">围城</div><div class="au">钱锺书</div><div class="pg"></div><div class="mt"><span>未开始</span><span>TXT</span></div></div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">暗色下封面自动降饱和处理（真实实现：封面图加 brightness(.85) 滤镜），避免夜里刺眼。正文对比度按 ≥7:1 设计。</p>
+
+  <h2>阅读器 · 同方向（夜间长读）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 墨卷</span><span style="color:var(--ink)">三体 · 第二章</span><span>目录　搜索　标注　Aa</span></div>
+    <div class="r-body"><div class="r-text">
+      <div class="rt">第二章 · 疯狂的年代</div>
+      <p>正文占位。夜读字色 #c9c9c9（非纯白，防眩光），行距 2.15，量尺 60ch——夜里读一小时眼睛不累是本方向的第一验收项。</p>
+      <p>选中文字浮出四个动作，浮层同样暗色。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>亮度：自动（跟随系统）</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>场景即立场</b>：craft-floor 说暗色要从使用场景选——夜读就是这个场景，暗色不是主题而是世界。</li>
+    <li><b>墨色层次</b>：三层灰（底 #141414 / 面板 #1d1d1d / 描边 #333）做出深度，不靠彩色。</li>
+    <li><b>封面降饱和</b>：夜里封面不刺眼，图书馆"闭馆灯"的隐喻。</li>
+    <li><b>可断言的验收</b>：连续夜读一小时不刺眼 + 正文对比度 ≥7:1。</li>
+  </ul>
+</div>
+</body>
+</html>

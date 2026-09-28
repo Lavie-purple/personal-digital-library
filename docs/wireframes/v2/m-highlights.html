@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 M · 摘录 —— 笔记是一等公民</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d9d9d9; --fill:#f3f3f1; --bg:#fbfbf9; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-family: Georgia, 'Times New Roman', 'SimSun', serif; font-weight: 400; font-size: 32px; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; font-family: 'Segoe UI', sans-serif; }
+  h2 { font-size: 14px; margin: 44px 0 10px; font-family: 'Segoe UI', sans-serif; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; font-family: 'Segoe UI', sans-serif; }
+  .hl-page { display: flex; min-height: 660px; }
+  .bookcol { width: 240px; flex: none; border-right: 1px solid var(--line); padding: 22px 16px; background: var(--fill); }
+  .bookcol .h { font-size: 10px; color: var(--ink3); letter-spacing: .16em; margin-bottom: 10px; }
+  .bookcol .bk { display: flex; gap: 10px; align-items: center; padding: 8px 9px; border-radius: 6px; margin-bottom: 4px; }
+  .bookcol .bk .cv { width: 26px; height: 37px; border-radius: 2px; overflow: hidden; flex: none; }
+  .bookcol .bk .cv svg { width: 100%; height: 100%; display: block; }
+  .bookcol .bk .t { font-size: 12px; line-height: 1.3; }
+  .bookcol .bk .n { font-size: 10px; color: var(--ink3); }
+  .bookcol .bk.on { background: #fff; box-shadow: inset 2px 0 0 var(--ink); }
+  .stream { flex: 1; padding: 26px 36px; }
+  .stream .st { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 6px; }
+  .stream .st .s { font-size: 13px; font-weight: 700; }
+  .stream .st .r { font-size: 11px; color: var(--ink3); }
+  .hlcard { padding: 18px 4px 16px; border-bottom: 1px solid var(--line); }
+  .hlcard .q { font-family: Georgia, serif; font-size: 16.5px; line-height: 1.65; margin: 0 0 8px; }
+  .hlcard .q::before { content: '「'; color: var(--ink3); }
+  .hlcard .q::after { content: '」'; color: var(--ink3); }
+  .hlcard .my { font-size: 12px; color: var(--ink2); background: var(--fill); border-radius: 6px; padding: 8px 12px; margin: 8px 0; display: inline-block; }
+  .hlcard .src { font-size: 11px; color: var(--ink3); }
+  .hlcard .src a { color: var(--ink2); }
+  .hlcard .acts { font-size: 11px; color: var(--ink3); margin-top: 7px; }
+  .streamfoot { display: flex; justify-content: space-between; padding: 12px 4px 0; font-size: 11px; color: var(--ink3); }
+  /* 阅读器 */
+  .reader { height: 500px; display: flex; flex-direction: column; background: #fff; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 34px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-side { width: 250px; flex: none; border-left: 1px solid var(--line); padding: 16px; background: var(--fill); }
+  .r-side .h { font-size: 10px; color: var(--ink3); letter-spacing: .16em; margin-bottom: 8px; }
+  .r-side .hl { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; margin-bottom: 8px; font-size: 11.5px; color: var(--ink2); }
+  .r-side .hl b { color: var(--ink); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; font-family: 'Segoe UI', sans-serif; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="a-study.html">A · 书房</a><a href="b-catalog.html">B · 编目厅</a><a href="c-gallery.html">C · 画廊</a><a href="d-workspace.html">D · 工作台</a><a href="e-editorial.html">E · 杂志</a><a href="f-timeline.html">F · 时间线</a><a href="g-typographic.html">G · 字阵</a><a href="h-shelves.html">H · 书架墙</a><a href="i-kanban.html">I · 看板</a><a href="j-ink.html">J · 墨卷</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a class="on" href="m-highlights.html">M · 摘录</a>
+</div>
+<div class="page">
+  <div class="k">方向 M · MID-FIDELITY · GRAYSCALE · HIGHLIGHTS-FIRST</div>
+  <h1>摘录</h1>
+  <p class="claim">主张：读书的产出（划线、笔记、念头）比藏书本身更值钱。首页不再陈列书，而是陈列你留下的痕迹——这是「图书馆 → 笔记 → 知识图谱」的第一块基石。</p>
+
+  <h2>首页 · 1024（1440 档：摘录卡加宽 + 右侧出现标签云）</h2>
+  <div class="frame"><div class="hl-page">
+    <div class="bookcol">
+      <div class="h">按书筛选</div>
+      <div class="bk on"><span class="cv" data-i="0"></span><div><div class="t">三体</div><div class="n">摘录 18 · 笔记 6</div></div></div>
+      <div class="bk"><span class="cv" data-i="1"></span><div><div class="t">Clean Code</div><div class="n">摘录 31 · 笔记 12</div></div></div>
+      <div class="bk"><span class="cv" data-i="3"></span><div><div class="t">DDIA</div><div class="n">摘录 9 · 笔记 2</div></div></div>
+      <div class="bk"><span class="cv" data-i="2"></span><div><div class="t">人类简史</div><div class="n">摘录 4 · 笔记 1</div></div></div>
+      <div class="h" style="margin-top:16px;">入口</div>
+      <div class="bk"><div class="t">馆藏目录 →</div><div class="n">全部图书 · 网格/列表</div></div>
+      <div class="bk"><div class="t">导出全部摘录 →</div><div class="n">Markdown / Obsidian</div></div>
+    </div>
+    <div class="stream">
+      <div class="st"><span class="s">最近的摘录与笔记</span><span class="r">时间 ▾ / 按书 / 按标签</span></div>
+      <div class="hlcard">
+        <p class="q">弱小和无知不是生存的障碍，傲慢才是。</p>
+        <div class="my">我的笔记：这句话放在 DDIA 的评审里也成立。</div>
+        <div class="src">—— 三体 · 第 2 章 · 09-28 · <a>回到原文 ↑</a></div>
+        <div class="acts">复制　导出　加入「技术」标签　删除</div>
+      </div>
+      <div class="hlcard">
+        <p class="q">任何傻瓜都能写出计算机能理解的代码；好的程序员写出人能理解的代码。</p>
+        <div class="src">—— Clean Code · Ch.2 · 09-26 · <a>回到原文 ↑</a></div>
+        <div class="acts">复制　导出　删除</div>
+      </div>
+      <div class="hlcard">
+        <p class="q">引文占位：一段还没写笔记的高亮，只等某个深夜的念头。</p>
+        <div class="src">—— DDIA · Ch.4 · 09-24 · <a>回到原文 ↑</a></div>
+        <div class="acts">写笔记　复制　删除</div>
+      </div>
+      <div class="streamfoot"><span>共 62 条摘录 · 21 条笔记</span><span>全站搜索含摘录全文（FTS）</span></div>
+    </div>
+  </div></div>
+  <p class="note">每条摘录可回到原文（locator 已是产品能力）。馆藏目录是入口不是首页——这是与其他所有方向最大的立场差异。</p>
+
+  <h2>阅读器 · 同方向（摘录实时入流）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 摘录流</span><span style="color:var(--ink)">三体 · 第二章</span><span>目录　搜索　38%</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。选中文字 → 复制 / 高亮 / 笔记 / 书签；每一次高亮即时出现在右侧"本章入流"，与首页摘录流同源。</p>
+      <p>导出为 Markdown 时保留 locator 注释，未来接入 Obsidian / 知识图谱不断链。</p>
+    </div></div>
+    <div class="r-side">
+      <div class="h">本章入流（3）</div>
+      <div class="hl"><b>「弱小和无知不是……」</b>刚高亮 · 已同步到首页</div>
+      <div class="hl"><b>「引文占位……」</b>含笔记 1 条</div>
+    </div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>立场最强</b>：别的方向把笔记当附录，这里把笔记当首页——你的 PRD 终点（知识图谱）从此有起点。</li>
+    <li><b>衬线引文 + 无衬线界面</b>：引文用印刷品质感呈现，配得上你划下的每一句话。</li>
+    <li><b>回链是硬能力</b>：locator 体系已在阶段 3 落地，"回到原文"不是承诺而是现成功能。</li>
+    <li><b>导出不断链</b>：Markdown 摘录带定位注释，Obsidian / 图谱接入零改造。</li>
+  </ul>
+</div>
+</body>
+</html>

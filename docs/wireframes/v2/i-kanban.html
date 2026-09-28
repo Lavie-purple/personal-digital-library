@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 I · 看板 —— 阅读状态是一堵可拖的墙</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d7d7d7; --fill:#f2f2f1; --bg:#fafafa; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .topbar .t { font-size: 16px; font-weight: 700; }
+  .topbar .r { display: flex; gap: 16px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .topbar .b { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 5px; font-weight: 600; }
+  .board { display: flex; gap: 0; }
+  .col { flex: 1; border-right: 1px solid var(--line); min-height: 470px; display: flex; flex-direction: column; background: var(--bg); }
+  .col:last-child { border-right: none; }
+  .col-h { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+  .col-h .n { font-size: 12.5px; font-weight: 700; }
+  .col-h .c { font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .col-b { padding: 10px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+  .bcard { background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 9px 10px; display: flex; gap: 10px; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+  .bcard .cv { width: 30px; height: 43px; border-radius: 2px; overflow: hidden; flex: none; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+  .bcard .cv svg { width: 100%; height: 100%; display: block; }
+  .bcard .tt { font-size: 12px; font-weight: 600; line-height: 1.3; }
+  .bcard .au { font-size: 10.5px; color: var(--ink3); margin-top: 1px; }
+  .bcard .pg { height: 2px; background: #e5e5e5; margin-top: 6px; position: relative; }
+  .bcard .pg i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
+  .bcard.drag { border-style: dashed; transform: rotate(-2deg); }
+  .drop { border: 1.5px dashed #bbb; border-radius: 7px; padding: 14px; text-align: center; font-size: 10.5px; color: var(--ink3); }
+  /* 阅读器 */
+  .reader { height: 480px; display: flex; flex-direction: column; background: #fff; }
+  .r-goal { display: flex; align-items: center; gap: 14px; padding: 11px 22px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-goal .pill { border: 1px solid var(--ink); border-radius: 14px; padding: 3px 14px; color: var(--ink); font-weight: 600; }
+  .r-goal .bar { flex: 1; height: 3px; background: #e8e8e8; position: relative; }
+  .r-goal .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: var(--ink); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 32px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 22px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="a-study.html">A · 书房</a><a href="b-catalog.html">B · 编目厅</a><a href="c-gallery.html">C · 画廊</a><a href="d-workspace.html">D · 工作台</a><a href="e-editorial.html">E · 杂志</a><a href="f-timeline.html">F · 时间线</a><a href="g-typographic.html">G · 字阵</a><a href="h-shelves.html">H · 书架墙</a><a class="on" href="i-kanban.html">I · 看板</a><a href="j-ink.html">J · 墨卷</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a>
+</div>
+<div class="page">
+  <div class="k">方向 I · MID-FIDELITY · GRAYSCALE</div>
+  <h1>看板</h1>
+  <p class="claim">主张：阅读状态不该是下拉框里的字段，而是一堵能拖的墙。把书从未读拖到在读，拖到已读——进度即位置，整理即动作。</p>
+
+  <h2>书架 · 1024（1440 档：五列含「暂停/弃读」，列宽相等）</h2>
+  <div class="frame">
+    <div class="topbar">
+      <span class="t">全部图书 · 看板</span>
+      <div class="r"><span>拖动卡片 = 改状态（写库，可撤销）</span><span class="s" style="border:1px solid #c6c6c6; border-radius:5px; padding:5px 12px;">搜索…</span><span class="b">＋ 导入</span></div>
+    </div>
+    <div class="board">
+      <div class="col">
+        <div class="col-h"><span class="n">未开始</span><span class="c">980</span></div>
+        <div class="col-b">
+          <div class="bcard"><span class="cv" data-i="2"></span><div><div class="tt">人类简史</div><div class="au">赫拉利</div></div></div>
+          <div class="bcard"><span class="cv" data-i="4"></span><div><div class="tt">围城</div><div class="au">钱锺书</div></div></div>
+          <div class="drop">拖到这里 = 开始读</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="col-h"><span class="n">正在阅读</span><span class="c">12</span></div>
+        <div class="col-b">
+          <div class="bcard drag"><span class="cv" data-i="0"></span><div><div class="tt">三体</div><div class="au">刘慈欣 · 72%</div><div class="pg"><i style="width:72%"></i></div></div></div>
+          <div class="bcard"><span class="cv" data-i="3"></span><div><div class="tt">DDIA</div><div class="au">Kleppmann · 45%</div><div class="pg"><i style="width:45%"></i></div></div></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="col-h"><span class="n">已读</span><span class="c">302</span></div>
+        <div class="col-b">
+          <div class="bcard"><span class="cv" data-i="1"></span><div><div class="tt">活着</div><div class="au">余华</div></div></div>
+          <div class="bcard"><span class="cv" data-i="5"></span><div><div class="tt">The Pragmatic Prog.</div><div class="au">A. Hunt</div></div></div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="col-h"><span class="n">暂停 / 弃读</span><span class="c">30</span></div>
+        <div class="col-b">
+          <div class="bcard"><span class="cv" data-i="2"></span><div><div class="tt">Deep Learning</div><div class="au">Goodfellow</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">拖拽悬停时目标列出现虚线落点（如图「拖到这里」）。卡片其余信息（格式/文件状态）点开卡侧滑显示——看板管状态，详情不占版面。每屏约 24 卡。</p>
+
+  <h2>阅读器 · 同方向（本次目标制）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-goal"><span>本次目标</span><span class="pill">推进到 80%</span><div class="bar"><i></i></div><span>72% → 80%</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。看板方向的阅读器带"本次目标"：打开书时根据剩余量建议一个小目标，达成即入卡统计。</p>
+      <p>选中文字 → 复制 / 高亮 / 笔记 / 书签。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>达成目标后自动回看板</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>状态是可拖的实体</b>：管理动作从"填表"变成"摆放"。</li>
+    <li><b>四列即全貌</b>：不需要学习任何筛选器。</li>
+    <li><b>本次目标制</b>：把"读完一本书"拆成一次次可达成的推送。</li>
+  </ul>
+  <p class="note" style="margin-top:10px;">代价：分类/标签等维度退到卡片详情里；卡片信息量小于其他方向（可用列筛选补）。</p>
+</div>
+<script>
+  const MINI = [
+    `<rect width="240" height="360" fill="#232323"/><text x="22" y="250" font-size="26" fill="#f2f2f2" font-family="Georgia,serif">三</text>`,
+    `<rect width="240" height="360" fill="#efefee"/><circle cx="150" cy="120" r="58" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#e4e4e3"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#1c1c1c"/><polygon points="0,360 240,120 240,360" fill="#3d3d3d"/>`,
+    `<rect width="240" height="360" fill="#efefee"/><rect x="0" y="0" width="240" height="14" fill="#1c1c1c"/><rect x="0" y="346" width="240" height="14" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#232323"/><circle cx="120" cy="140" r="70" fill="none" stroke="#f2f2f2" stroke-width="2"/>`,
+  ];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${MINI[Number(el.dataset.i) % MINI.length]}</svg>`;
+  });
+</script>
+</body>
+</html>

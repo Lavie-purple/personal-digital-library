@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 L · 画布 —— 空间即记忆</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d7d7d7; --fill:#f4f4f2; --bg:#fcfcfa; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .canvas { position: relative; height: 660px; background-image: radial-gradient(#cfcfcf 1px, transparent 1px); background-size: 22px 22px; }
+  .cv-top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; font-size: 12px; color: var(--ink2); }
+  .cv-top .t { font-weight: 700; font-size: 14px; color: var(--ink); }
+  .cv-top .r { display: flex; gap: 12px; align-items: center; }
+  .cv-top .s { border: 1px solid #c6c6c6; border-radius: 5px; padding: 5px 12px; color: var(--ink3); background: #fff; }
+  .cv-top .b { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 5px 14px; border-radius: 5px; font-weight: 600; }
+  .zone { position: absolute; border: 1.5px solid var(--line); border-radius: 12px; background: rgb(255 255 255 / .82); }
+  .zone .zh { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; font-size: 11.5px; font-weight: 700; border-bottom: 1px solid var(--line); }
+  .zone .zh span { color: var(--ink3); font-weight: 400; font-size: 10.5px; }
+  .zone .zc { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; }
+  .bk { display: block; width: 46px; border-radius: 3px; overflow: hidden; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+  .bk svg { width: 100%; display: block; }
+  .bk.wide { width: 92px; }
+  .loose { position: absolute; }
+  .zoom { position: absolute; right: 16px; bottom: 14px; display: flex; gap: 6px; }
+  .zoom span { border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 5px 11px; font-size: 12px; color: var(--ink2); }
+  .cv-foot { display: flex; justify-content: space-between; padding: 10px 18px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); background: #fff; }
+  /* 阅读器 */
+  .reader { height: 460px; display: flex; flex-direction: column; background: #fff; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 32px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="a-study.html">A · 书房</a><a href="b-catalog.html">B · 编目厅</a><a href="c-gallery.html">C · 画廊</a><a href="d-workspace.html">D · 工作台</a><a href="e-editorial.html">E · 杂志</a><a href="f-timeline.html">F · 时间线</a><a href="g-typographic.html">G · 字阵</a><a href="h-shelves.html">H · 书架墙</a><a href="i-kanban.html">I · 看板</a><a href="j-ink.html">J · 墨卷</a><a href="k-feed.html">K · 阅读流</a><a class="on" href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a>
+</div>
+<div class="page">
+  <div class="k">方向 L · MID-FIDELITY · GRAYSCALE · SPATIAL</div>
+  <h1>画布</h1>
+  <p class="claim">主张：你对"哪本书在哪"的记忆是空间的，不是列表的。整座图书馆是一张可缩放的画布——区域是你的分类，书是可拖的实体，位置即你亲手整理的结果。</p>
+
+  <h2>书架 · 1024（1440 档：同画布更宽，区域自由缩放）</h2>
+  <div class="frame"><div class="canvas">
+    <div class="cv-top">
+      <span class="t">我的图书馆 · 画布</span>
+      <div class="r"><span>缩放 78% · 十字线对齐 开</span><span class="s">搜索…</span><span class="b">＋ 导入</span></div>
+    </div>
+    <div class="zone" style="left:26px; top:64px; width:430px;">
+      <div class="zh">技术区 <span>512 册 · 双击进列表</span></div>
+      <div class="zc">
+        <span class="bk" data-i="1"></span><span class="bk" data-i="3"></span><span class="bk wide" data-i="2"></span><span class="bk" data-i="4"></span><span class="bk" data-i="1"></span><span class="bk" data-i="3"></span><span class="bk" data-i="4"></span>
+      </div>
+    </div>
+    <div class="zone" style="left:490px; top:64px; width:400px;">
+      <div class="zh">文学区 <span>401 册</span></div>
+      <div class="zc">
+        <span class="bk" data-i="0"></span><span class="bk" data-i="1"></span><span class="bk wide" data-i="0"></span><span class="bk" data-i="5"></span><span class="bk" data-i="1"></span>
+      </div>
+    </div>
+    <div class="zone" style="left:26px; top:330px; width:360px;">
+      <div class="zh">在读 · 靠手边 <span>12 册</span></div>
+      <div class="zc">
+        <span class="bk" data-i="0"></span><span class="bk" data-i="3"></span><span class="bk" data-i="2"></span>
+      </div>
+    </div>
+    <div class="zone" style="left:26px; top:560px; width:360px; border-style: dashed;">
+      <div class="zh">待整理 <span>7 册（新扫描落在这里）</span></div>
+      <div class="zc"><span class="bk" data-i="2"></span><span class="bk" data-i="4"></span><span class="bk" data-i="1"></span></div>
+    </div>
+    <div class="loose" style="left:560px; top:330px; width:52px;"><span class="bk" data-i="0"></span></div>
+    <div class="zoom"><span>＋</span><span>－</span><span>⌂</span><span>适应画布</span></div>
+  </div>
+  <div class="cv-foot"><span>拖书 = 换区域/换位置（写库，可撤销）· 拖区框 = 移动整区</span><span>双击书 = 打开阅读 · 缩放范围 40%–200%</span></div></div>
+  <p class="note">点阵底纹是画布的本体语义（白板类工具的合法纹理，craft-floor 允许"有真实画布承载的网格"）。位置持久化在库内——你的摆放就是你的分类法。</p>
+
+  <h2>阅读器 · 同方向</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 回到画布</span><span style="color:var(--ink)">三体 · 第二章</span><span>目录　搜索　标注　38%</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。阅读器与其他方向结构一致（60ch 量尺 + 四动作浮层）；区别是「回到画布」——从哪里抽的书，回到哪里去。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>技术区 · 靠手边 · 第 2 格</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>空间记忆</b>：人类对"在哪"的记忆远强于"在第几行"——这是老 Mac 空间 Finder 的正统继承。</li>
+    <li><b>摆放即整理</b>：拖一本书到文学区，分类与位置同时完成，所见即所得。</li>
+    <li><b>缩放即概览</b>：缩到 40% 看全馆版图，放大看一格一本书。</li>
+    <li><b>待整理区</b>：新扫描的书自动落在虚线区，"还没归位"成为看得见的状态。</li>
+  </ul>
+  <p class="note" style="margin-top:10px;">代价：大库（2 万本）需要区域折叠 + 惰性渲染；列表/看板视图仍保留为切换项，画布是默认不是唯一。</p>
+</div>
+<script>
+  const MINI = [
+    `<rect width="240" height="360" fill="#232323"/><text x="22" y="250" font-size="26" fill="#f2f2f2" font-family="Georgia,serif">三</text>`,
+    `<rect width="240" height="360" fill="#efefee"/><circle cx="150" cy="120" r="58" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#e4e4e3"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#1c1c1c"/><polygon points="0,360 240,120 240,360" fill="#3d3d3d"/>`,
+    `<rect width="240" height="360" fill="#efefee"/><rect x="0" y="0" width="240" height="14" fill="#1c1c1c"/><rect x="0" y="346" width="240" height="14" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#232323"/><circle cx="120" cy="140" r="70" fill="none" stroke="#f2f2f2" stroke-width="2"/>`,
+  ];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${MINI[Number(el.dataset.i) % MINI.length]}</svg>`;
+  });
+</script>
+</body>
+</html>
