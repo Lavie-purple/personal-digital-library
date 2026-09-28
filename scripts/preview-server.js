@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   let rel;
   if (urlPath === '/') rel = 'index.html';
-  else if (urlPath === '/wireframes') rel = 'docs/wireframes/v2/00-约束清单.html';
+  else if (urlPath === '/wireframes') rel = 'docs/wireframes/v2/index.html';
   else rel = urlPath.replace(/^\/+/, '');
 
   const filePath = rel.startsWith('docs/')

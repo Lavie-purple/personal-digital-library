@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 H · 书架墙 —— 书脊即界面</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d7d7d7; --fill:#f2f2f1; --bg:#fbfaf7; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: var(--bg); }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  /* 书架墙 */
+  .shelfwall { padding: 26px 30px 10px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 12px; color: var(--ink2); }
+  .topbar .t { font-size: 17px; font-weight: 700; }
+  .topbar .r { display: flex; gap: 16px; align-items: center; }
+  .topbar .s { border: 1px solid #c6c6c6; border-radius: 5px; padding: 6px 12px; color: var(--ink3); background: #fff; }
+  .topbar .b { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 5px; font-weight: 600; }
+  .shelfrow { margin-bottom: 6px; }
+  .shelf-label { font-size: 10.5px; color: var(--ink3); letter-spacing: .1em; margin: 10px 2px 6px; display: flex; justify-content: space-between; }
+  .books { display: flex; align-items: flex-end; gap: 0; padding: 0 4px; border-bottom: 8px solid var(--ink); min-height: 190px; }
+  .spine { writing-mode: vertical-rl; display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border: 1px solid var(--line); border-bottom: none; background: #fff; margin-right: 3px; cursor: default; }
+  .spine .st { font-size: 9px; color: var(--ink3); letter-spacing: .1em; }
+  .spine .tt { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spine.thin { width: 34px; }
+  .spine.mid { width: 46px; }
+  .spine.fat { width: 60px; }
+  .spine.dark { background: var(--ink); color: #f2f2f2; }
+  .spine.dark .st { color: #999; }
+  .spine.on { background: var(--ink); color: #fff; transform: translateY(-8px); box-shadow: 0 6px 12px rgb(0 0 0 / .18); }
+  .spine.on .st { color: #bbb; }
+  .bookinfo { background: #fff; border-top: 1px solid var(--line); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink2); }
+  .bookinfo b { color: var(--ink); }
+  .bookinfo .r { display: flex; gap: 14px; }
+  .statline { display: flex; justify-content: space-between; padding: 9px 30px; font-size: 10.5px; color: var(--ink3); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  /* 阅读器：对开双页 */
+  .reader { height: 500px; display: flex; flex-direction: column; background: var(--bg); }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 22px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); background: #fff; }
+  .spread { flex: 1; display: flex; justify-content: center; background: var(--fill); }
+  .page-col { width: 44ch; background: #fff; padding: 40px 34px; font-size: 12.5px; color: #3a3a3a; line-height: 2; }
+  .page-col.l { border-right: 1px solid #b9b9b9; box-shadow: inset -14px 0 18px -14px rgb(0 0 0 / .18); }
+  .page-col.r { box-shadow: inset 14px 0 18px -14px rgb(0 0 0 / .18); }
+  .page-col p { margin: 0 0 13px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 22px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); background: #fff; }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a>
+  <a href="a-study.html">A · 书房</a>
+  <a href="b-catalog.html">B · 编目厅</a>
+  <a href="c-gallery.html">C · 画廊</a>
+  <a href="d-workspace.html">D · 工作台</a>
+  <a href="e-editorial.html">E · 杂志</a>
+  <a href="f-timeline.html">F · 时间线</a>
+  <a href="g-typographic.html">G · 字阵</a>
+  <a class="on" href="h-shelves.html">H · 书架墙</a>
+</div>
+<div class="page">
+  <div class="k">方向 H · MID-FIDELITY · GRAYSCALE</div>
+  <h1>书架墙</h1>
+  <p class="claim">主张：把界面造成一面真实的墙——书脊排上架板，抽出一本才开始阅读。密度最高的方案，也是最有"实物感"的方案。</p>
+
+  <h2>书架 · 1024（1440 档：每行容纳更多书脊，行高加至 230px）</h2>
+  <div class="frame">
+    <div class="shelfwall">
+      <div class="topbar">
+        <span class="t">全部图书</span>
+        <div class="r"><span>按分类上架：技术 / 文学 / 论文 ▾</span><span class="s">搜索…</span><span class="b">＋ 导入</span></div>
+      </div>
+      <div class="shelfrow">
+        <div class="shelf-label"><span>技术 · 512 册</span><span>行 1 / 9（横向滚动）</span></div>
+        <div class="books">
+          <div class="spine thin"><span class="tt">DDIA</span><span class="st">45%</span></div>
+          <div class="spine fat dark"><span class="tt">Clean Code</span><span class="st">已读</span></div>
+          <div class="spine mid"><span class="tt">Deep Learning</span><span class="st">15%</span></div>
+          <div class="spine thin"><span class="tt">SICP</span><span class="st">未读</span></div>
+          <div class="spine mid"><span class="tt">设计模式</span><span class="st">未读</span></div>
+          <div class="spine fat on"><span class="tt">三体</span><span class="st">72%</span></div>
+          <div class="spine thin"><span class="tt">球状闪电</span><span class="st">未读</span></div>
+          <div class="spine mid"><span class="tt">代码大全</span><span class="st">未读</span></div>
+        </div>
+      </div>
+      <div class="shelfrow">
+        <div class="shelf-label"><span>文学 · 401 册</span><span>行 1 / 6（横向滚动）</span></div>
+        <div class="books">
+          <div class="spine mid"><span class="tt">活着</span><span class="st">已读</span></div>
+          <div class="spine fat"><span class="tt">围城</span><span class="st">未读</span></div>
+          <div class="spine thin dark"><span class="tt">呐喊</span><span class="st">已读</span></div>
+          <div class="spine mid"><span class="tt">边城</span><span class="st">未读</span></div>
+          <div class="spine fat"><span class="tt">百年孤独</span><span class="st">未读</span></div>
+          <div class="spine thin"><span class="tt">背影</span><span class="st">未读</span></div>
+        </div>
+      </div>
+      <div class="bookinfo"><span><b>三体</b> · 刘慈欣 · EPUB+PDF · 阅读中 72% —— 选中书脊即在此显示档案条</span><span class="r"><span>打开阅读</span><span>档案…</span><span>移动…</span></span></div>
+    </div>
+    <div class="statline"><span>每屏约 50–70 册（横向滚动按行推进）· 虚拟化按行</span><span>丢 1 · 重复 3 · 待确认 2</span></div>
+  </div>
+  <p class="note">书脊宽 = 书厚（按文件大小分三档）；「正在读」的书脊默认外倾 8px。上方信息条随选中书脊实时更新，动作不藏。</p>
+
+  <h2>阅读器 · 同方向（对开双页）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 书架墙</span><span style="color:var(--ink)">三体 · 第二章</span><span>目录　搜索　标注　Aa</span></div>
+    <div class="spread">
+      <div class="page-col l"><p>左页占位。对开双页是"翻开一本书"的空间隐喻；PDF 天然双页，EPUB/TXT 亦可按此分栏。</p><p>中缝有内阴影，模拟纸张弯折。</p></div>
+      <div class="page-col r"><p>右页占位。选中文字 → 复制 / 高亮 / 笔记 / 书签。</p><p>翻页 = 左右键 / 点击书页外缘。</p></div>
+    </div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>合上书 ←</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>实物隐喻做到底</b>：书脊、架板、外倾的抽书动作、对开双页——界面即家具。</li>
+    <li><b>密度冠军</b>：每屏 50–70 册，比编目厅更高，且不失"书的实体感"。</li>
+    <li><b>分类即行</b>：分类不是树，是一排排架子——整理 = 把书插到哪一行的决定。</li>
+    <li><b>信息条兜底</b>：书脊放不下的信息全部落到底部档案条，不 hover-only。</li>
+  </ul>
+</div>
+</body>
+</html>

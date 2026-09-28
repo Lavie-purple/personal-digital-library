@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 G · 字阵 —— 文字即封面</title>
+<style>
+  :root { --ink:#111; --ink2:#4a4a4a; --ink3:#8f8f8f; --line:#c9c9c9; --bg:#fff; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 24px; background: var(--ink); font-size: 12px; }
+  .switcher a { color: #b5b5b5; text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: #fff; color: var(--ink); font-weight: 600; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 34px; font-weight: 800; margin: 6px 0 6px; letter-spacing: -0.02em; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid var(--ink); border-radius: 0; overflow: hidden; box-shadow: 6px 6px 0 rgb(0 0 0 / .08); }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  /* 字阵书架 */
+  .head { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid var(--ink); padding: 18px 22px 12px; }
+  .head .t { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .head .meta { font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .head .meta b { border: 1px solid var(--ink); padding: 5px 14px; font-weight: 700; margin-left: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--ink); }
+  .tile { border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 16px 16px 14px; min-height: 168px; display: flex; flex-direction: column; }
+  .tile:nth-child(4n) { border-right: none; }
+  .tile .idx { font-size: 10px; color: var(--ink3); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+  .tile .tt { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+  .tile .au { font-size: 11px; color: var(--ink3); margin-top: 4px; }
+  .tile .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; }
+  .tile .st { font-size: 10.5px; color: var(--ink2); }
+  .tile .pct { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  .tile .pct small { font-size: 11px; font-weight: 400; color: var(--ink3); margin-left: 2px; }
+  .tile.on { background: var(--ink); color: #fff; }
+  .tile.on .au, .tile.on .idx, .tile.on .st { color: #a8a8a8; }
+  .tile.on .pct { color: #fff; }
+  .tile.on .pct small { color: #a8a8a8; }
+  .footbar { display: flex; justify-content: space-between; padding: 10px 22px; font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  /* 阅读器：键位栏 */
+  .reader { height: 500px; display: flex; }
+  .r-keys { width: 168px; flex: none; border-right: 1px solid var(--ink); padding: 16px 14px; background: var(--ink); color: #bbb; font-size: 11px; }
+  .r-keys b { color: #fff; display: block; margin-bottom: 10px; font-size: 12px; }
+  .r-keys .kk { display: flex; justify-content: space-between; padding: 3px 0; }
+  .r-keys kbd { border: 1px solid #555; border-radius: 3px; padding: 0 6px; font-family: Consolas, monospace; font-size: 10px; color: #fff; }
+  .r-main { flex: 1; display: flex; flex-direction: column; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 62ch; padding: 36px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--ink); font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a>
+  <a href="a-study.html">A · 书房</a>
+  <a href="b-catalog.html">B · 编目厅</a>
+  <a href="c-gallery.html">C · 画廊</a>
+  <a href="d-workspace.html">D · 工作台</a>
+  <a href="e-editorial.html">E · 杂志</a>
+  <a href="f-timeline.html">F · 时间线</a>
+  <a class="on" href="g-typographic.html">G · 字阵</a>
+  <a href="h-shelves.html">H · 书架墙</a>
+</div>
+<div class="page">
+  <div class="k">方向 G · MID-FIDELITY · GRAYSCALE · SWISS GRID</div>
+  <h1>字阵</h1>
+  <p class="claim">主张：把封面全部撤掉——书名的大字就是封面。1px 黑线划出的瑞士网格里，每个格子是一本书，右下角一个巨大的进度数字。</p>
+
+  <h2>书架 · 1024（1440 档：5–6 列，格子更高）</h2>
+  <div class="frame">
+    <div class="head">
+      <span class="t">全部图书</span>
+      <span class="meta">1,423 册 · 在读 12 · 待确认 2　排序 标题 A→Z　<b>＋ 导入</b></span>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="idx">001 / EPUB+PDF</div><div class="tt">三体</div><div class="au">刘慈欣</div><div class="foot"><span class="st">阅读中</span><span class="pct">72<small>%</small></span></div></div>
+      <div class="tile"><div class="idx">002 / PDF</div><div class="tt">活着</div><div class="au">余华</div><div class="foot"><span class="st">已读</span><span class="pct">100<small>%</small></span></div></div>
+      <div class="tile"><div class="idx">003 / EPUB</div><div class="tt">人类简史</div><div class="au">尤瓦尔·赫拉利</div><div class="foot"><span class="st">未开始</span><span class="pct">0<small>%</small></span></div></div>
+      <div class="tile on"><div class="idx">004 / MOBI</div><div class="tt">DDIA</div><div class="au">M. Kleppmann</div><div class="foot"><span class="st">阅读中</span><span class="pct">45<small>%</small></span></div></div>
+      <div class="tile"><div class="idx">005 / TXT</div><div class="tt">围城</div><div class="au">钱锺书</div><div class="foot"><span class="st">未开始</span><span class="pct">0<small>%</small></span></div></div>
+      <div class="tile"><div class="idx">006 / EPUB</div><div class="tt">The Pragmatic Programmer</div><div class="au">A. Hunt</div><div class="foot"><span class="st">暂停</span><span class="pct">31<small>%</small></span></div></div>
+      <div class="tile"><div class="idx">007 / PDF</div><div class="tt">Deep Learning</div><div class="au">I. Goodfellow</div><div class="foot"><span class="st">弃读</span><span class="pct">15<small>%</small></span></div></div>
+      <div class="tile"><div class="idx">008 / EPUB</div><div class="tt">球状闪电</div><div class="au">刘慈欣</div><div class="foot"><span class="st">未开始</span><span class="pct">0<small>%</small></span></div></div>
+    </div>
+    <div class="footbar"><span>每屏 20 格（2 行 × 8 列余量）· 网格虚拟化</span><span>搜索…　排序　批量</span></div>
+  </div>
+  <p class="note">反选格 = 黑底白字（全页唯一强调）。封面模式可切换（缩略图角标），但默认文字阵——这是本方向的立场。</p>
+
+  <h2>阅读器 · 同方向（键位栏 + 量尺正文）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-keys">
+      <b>键位</b>
+      <div class="kk"><span>下一页</span><kbd>J</kbd></div>
+      <div class="kk"><span>上一页</span><kbd>K</kbd></div>
+      <div class="kk"><span>目录</span><kbd>T</kbd></div>
+      <div class="kk"><span>搜索</span><kbd>/</kbd></div>
+      <div class="kk"><span>高亮</span><kbd>H</kbd></div>
+      <div class="kk"><span>笔记</span><kbd>N</kbd></div>
+      <div class="kk"><span>返回</span><kbd>ESC</kbd></div>
+    </div>
+    <div class="r-main">
+      <div class="r-top"><span>← 字阵</span><span style="color:var(--ink)">三体 · 第二章</span><span>38%</span></div>
+      <div class="r-body"><div class="r-text">
+        <p>正文占位。62ch 量尺 + 左侧黑底键位栏——为键盘流读者准备的阅读机器。</p>
+        <p>选中文字 → 复制 / 高亮 / 笔记 / 书签；全部动作有键位。</p>
+      </div></div>
+      <div class="r-bot"><span>PAGE 2 / 7</span><span>PROGRESS 38%</span><span>SESSION 24 MIN</span></div>
+    </div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>极端即性格</b>：撤掉所有封面与装饰，1px 网格 + 大号黑体字 + 巨大进度数字——瑞士国际主义的桌面版。</li>
+    <li><b>数字是英雄</b>：右下角 26px 进度百分数，每格一个，扫一眼即全局。</li>
+    <li><b>反选即强调</b>：黑底白字格子，全页唯一的重音。</li>
+    <li><b>键位栏</b>：为"读工具"而非"读摆设"的人准备。</li>
+  </ul>
+</div>
+</body>
+</html>

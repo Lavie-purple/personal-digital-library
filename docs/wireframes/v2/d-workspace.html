@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 D · 工作台 —— 双栏即所得</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#969696; --line:#d7d7d7; --fill:#f2f2f1; --bg:#fbfbfa; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  /* 双栏工作台 */
+  .ws { display: flex; min-height: 640px; }
+  .list { flex: 1.1; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .list .bar { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink2); background: #fff; }
+  .list .bar .s { flex: 1; border: 1px solid #c6c6c6; border-radius: 5px; padding: 6px 10px; color: var(--ink3); background: #fff; }
+  .rows { overflow: hidden; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 11px 16px; border-bottom: 1px solid #ececec; font-size: 12.5px; }
+  .row .cb { width: 13px; height: 13px; border: 1px solid #b5b5b5; border-radius: 3px; flex: none; }
+  .row .cv { width: 30px; height: 43px; border-radius: 2px; overflow: hidden; flex: none; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+  .row .cv svg { width: 100%; height: 100%; display: block; }
+  .row .tt { flex: 1; min-width: 0; }
+  .row .tt b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .tt span { color: var(--ink3); font-size: 11px; }
+  .row .fm { color: var(--ink3); font-size: 10.5px; }
+  .row.on { background: #fff; box-shadow: inset 3px 0 0 var(--ink); background: var(--fill); }
+  .detail { flex: 1; padding: 26px 28px; background: #fff; }
+  .detail .head { display: flex; gap: 20px; }
+  .detail .cv-lg { width: 132px; flex: none; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 3px rgb(0 0 0 / .18), 0 12px 28px rgb(0 0 0 / .12); }
+  .detail .cv-lg svg { width: 100%; display: block; }
+  .detail h3 { margin: 2px 0 4px; font-size: 18px; }
+  .detail .au { color: var(--ink3); font-size: 12px; margin-bottom: 12px; }
+  .detail .kv { font-size: 12px; color: var(--ink2); line-height: 1.9; }
+  .detail .kv b { color: var(--ink3); font-weight: 400; display: inline-block; width: 72px; }
+  .detail .acts { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .detail .acts span { border: 1px solid var(--ink); padding: 7px 14px; border-radius: 5px; font-size: 12px; }
+  .detail .acts span.pri { background: var(--ink); color: #fff; font-weight: 600; }
+  .detail .path { margin-top: 16px; font-size: 11px; color: var(--ink3); border-top: 1px dashed var(--line); padding-top: 10px; word-break: break-all; }
+  /* 阅读器：正文 + 底部批注托盘 */
+  .reader { height: 500px; display: flex; flex-direction: column; background: #fff; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 62ch; padding: 34px 0 18px; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .tray { border-top: 1px solid var(--line); background: var(--fill); padding: 12px 20px; display: flex; gap: 12px; }
+  .tray .an { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; font-size: 11px; color: var(--ink2); }
+  .tray .an b { display: block; color: var(--ink); margin-bottom: 2px; }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a>
+  <a href="a-study.html">A · 书房</a>
+  <a href="b-catalog.html">B · 编目厅</a>
+  <a href="c-gallery.html">C · 画廊</a>
+  <a class="on" href="d-workspace.html">D · 工作台</a>
+  <a href="e-editorial.html">E · 杂志</a>
+  <a href="f-timeline.html">F · 时间线</a>
+  <a href="g-typographic.html">G · 字阵</a>
+  <a href="h-shelves.html">H · 书架墙</a>
+</div>
+<div class="page">
+  <div class="k">方向 D · MID-FIDELITY · GRAYSCALE</div>
+  <h1>工作台</h1>
+  <p class="claim">主张：左边翻名录，右边看全貌——选中即所得。把"找书"和"看书档案"并排放着，管理动作永远一步到位。</p>
+
+  <h2>书架 · 1024（1440 档：列表列距放宽，详情加简介区）</h2>
+  <div class="frame"><div class="ws">
+    <div class="list">
+      <div class="bar"><span class="s">搜索书名 / 作者…</span><span>全部 1,423 ▾</span></div>
+      <div class="rows">
+        <div class="row"><span class="cb"></span><span class="cv" data-i="0"></span><span class="tt"><b>三体</b><span>刘慈欣</span></span><span class="fm">EPUB</span><span style="color:var(--ink3); font-size:11px;">72%</span></div>
+        <div class="row on"><span class="cb"></span><span class="cv" data-i="1"></span><span class="tt"><b>Clean Code</b><span>Robert C. Martin</span></span><span class="fm">PDF</span><span style="color:var(--ink3); font-size:11px;">100%</span></div>
+        <div class="row"><span class="cb"></span><span class="cv" data-i="2"></span><span class="tt"><b>人类简史</b><span>尤瓦尔·赫拉利</span></span><span class="fm">EPUB</span><span style="color:var(--ink3); font-size:11px;">0%</span></div>
+        <div class="row"><span class="cb"></span><span class="cv" data-i="3"></span><span class="tt"><b>DDIA</b><span>M. Kleppmann</span></span><span class="fm">MOBI</span><span style="color:var(--ink3); font-size:11px;">45%</span></div>
+        <div class="row"><span class="cb"></span><span class="cv" data-i="4"></span><span class="tt"><b>围城</b><span>钱锺书</span></span><span class="fm">TXT</span><span style="color:var(--ink3); font-size:11px;">0%</span></div>
+        <div class="row"><span class="cb"></span><span class="cv" data-i="5"></span><span class="tt"><b>活着</b><span>余华</span></span><span class="fm">EPUB</span><span style="color:var(--ink3); font-size:11px;">100%</span></div>
+      </div>
+    </div>
+    <div class="detail">
+      <div class="head">
+        <div class="cv-lg" data-i="1"></div>
+        <div style="flex:1;">
+          <h3>Clean Code</h3>
+          <div class="au">Robert C. Martin · Prentice Hall · 2008</div>
+          <div class="kv">
+            <div><b>状态</b>已读 · 进度 100%</div>
+            <div><b>累计</b>9 小时 40 分 · 6 次会话</div>
+            <div><b>文件</b>PDF · 3.2 MB · AVAILABLE</div>
+            <div><b>标签</b>技术 / 必读</div>
+          </div>
+        </div>
+      </div>
+      <div class="acts"><span class="pri">打开阅读</span><span>移动文件…</span><span>重命名</span><span>编辑元数据</span><span>删除…</span></div>
+      <div class="path">D:\Books\Tech\Clean Code.pdf —— 路径与数据库一致（上次校验 09-29）</div>
+    </div>
+  </div></div>
+  <p class="note">选中行 = 浅灰底 + 左缘黑条。复选框支持批量（批量栏出现在顶栏）。每屏约 18 行。</p>
+
+  <h2>阅读器 · 同方向（正文 + 底部批注托盘）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 工作台</span><span style="color:var(--ink)">Clean Code · Chapter 2</span><span>目录　搜索　62%</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。62ch 量尺；选中文字 → 复制 / 高亮 / 笔记 / 书签。</p>
+      <p>本方向的阅读器性格：批注不挂侧边，而是沉到底部托盘横排——像工作台面摊开的索引卡。</p>
+    </div></div>
+    <div class="tray">
+      <div class="an"><b>「引文占位……」</b>我的笔记占位一行</div>
+      <div class="an"><b>「引文占位……」</b>高亮 · 09-28</div>
+      <div class="an"><b>书签</b>第 2 章 · 62%</div>
+    </div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>选中即所得</b>：零弹窗、零跳转——管理工作像整理一张桌面。</li>
+    <li><b>工具的诚实</b>：路径、校验时间直接摆在详情里，不藏进二级页。</li>
+    <li><b>批注托盘</b>：索引卡式的底部托盘，阅读与笔记一屏共存。</li>
+    <li><b>密度适中</b>：每屏 18 行 × 即时详情，管理效率最高的骨架。</li>
+  </ul>
+</div>
+<script>
+  const MINI = [
+    `<rect width="240" height="360" fill="#232323"/><text x="22" y="250" font-size="26" fill="#f2f2f2" font-family="Georgia,serif">三</text>`,
+    `<rect width="240" height="360" fill="#efefee"/><circle cx="150" cy="120" r="58" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#e4e4e3"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#1c1c1c"/><polygon points="0,360 240,120 240,360" fill="#3d3d3d"/>`,
+    `<rect width="240" height="360" fill="#efefee"/><rect x="0" y="0" width="240" height="14" fill="#1c1c1c"/><rect x="0" y="346" width="240" height="14" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#232323"/><circle cx="120" cy="140" r="70" fill="none" stroke="#f2f2f2" stroke-width="2"/>`,
+  ];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${MINI[Number(el.dataset.i) % MINI.length]}</svg>`;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 F · 时间线 —— 以「何时读」组织藏书</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d7d7d7; --fill:#f2f2f1; --bg:#fcfcfb; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .tl { display: flex; min-height: 660px; }
+  .side { width: 190px; flex: none; border-right: 1px solid var(--line); padding: 20px 14px; }
+  .side .brand { font-size: 13px; font-weight: 700; margin: 2px 6px 14px; }
+  .side .it { font-size: 12px; padding: 5px 8px; color: var(--ink2); border-radius: 4px; display: flex; justify-content: space-between; }
+  .side .it.on { background: var(--ink); color: #fff; font-weight: 600; }
+  .side .it .n { color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .side .it.on .n { color: #bbb; }
+  .side .hint { font-size: 10.5px; color: var(--ink3); margin: 18px 6px 0; line-height: 1.8; }
+  .stream { flex: 1; padding: 24px 34px; }
+  .tgroup { display: flex; gap: 20px; }
+  .tgroup + .tgroup { margin-top: 8px; }
+  .when { width: 86px; flex: none; text-align: right; padding-top: 14px; }
+  .when .d { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .when .w { font-size: 10px; color: var(--ink3); letter-spacing: .1em; }
+  .rail { width: 1px; background: var(--line); position: relative; }
+  .rail i { position: absolute; left: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); top: 20px; }
+  .rail i.hollow { background: #fff; border: 1.5px solid var(--ink); }
+  .entries { flex: 1; padding-bottom: 22px; }
+  .ent { display: flex; gap: 14px; align-items: center; padding: 11px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .05); margin-bottom: 10px; }
+  .ent .cv { width: 34px; height: 49px; border-radius: 2px; overflow: hidden; flex: none; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
+  .ent .cv svg { width: 100%; height: 100%; display: block; }
+  .ent .tt { flex: 1; min-width: 0; }
+  .ent .tt b { font-size: 13px; display: block; }
+  .ent .tt span { font-size: 11px; color: var(--ink3); }
+  .ent .delta { font-size: 11px; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ent .delta b { font-weight: 700; }
+  .ent .nts { font-size: 10.5px; border: 1px solid var(--line); border-radius: 9px; padding: 2px 9px; color: var(--ink2); white-space: nowrap; }
+  /* 阅读器：会话进度点 */
+  .reader { height: 500px; display: flex; flex-direction: column; background: #fff; }
+  .r-sess { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  .r-sess .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+  .r-sess .dot.hollow { background: #fff; border: 1.5px solid var(--ink); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 34px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 22px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a>
+  <a href="a-study.html">A · 书房</a>
+  <a href="b-catalog.html">B · 编目厅</a>
+  <a href="c-gallery.html">C · 画廊</a>
+  <a href="d-workspace.html">D · 工作台</a>
+  <a href="e-editorial.html">E · 杂志</a>
+  <a class="on" href="f-timeline.html">F · 时间线</a>
+  <a href="g-typographic.html">G · 字阵</a>
+  <a href="h-shelves.html">H · 书架墙</a>
+</div>
+<div class="page">
+  <div class="k">方向 F · MID-FIDELITY · GRAYSCALE</div>
+  <h1>时间线</h1>
+  <p class="claim">主张：藏书不按"架"组织，按"你何时读过"组织。首页是一条阅读年轮——今天读的、上周读完的、两个月没碰的，一目了然。</p>
+
+  <h2>书架 · 1024（1440 档：条目里增加封面缩略与书摘预览）</h2>
+  <div class="frame"><div class="tl">
+    <div class="side">
+      <div class="brand">阅读年轮</div>
+      <div class="it on">全部活动 <span class="n">86</span></div>
+      <div class="it">今天 <span class="n">2</span></div>
+      <div class="it">本周 <span class="n">9</span></div>
+      <div class="it">本月 <span class="n">21</span></div>
+      <div class="it">更早 <span class="n">54</span></div>
+      <div class="hint">组织方式 = 阅读会话与状态变化的时间轴；按"馆藏结构"浏览的入口收在右上「馆藏 ▾」。</div>
+    </div>
+    <div class="stream">
+      <div class="tgroup">
+        <div class="when"><div class="d">09-29</div><div class="w">今天</div></div>
+        <div class="rail"><i></i></div>
+        <div class="entries">
+          <div class="ent"><span class="cv" data-i="0"></span><span class="tt"><b>三体</b><span>刘慈欣 · EPUB</span></span><span class="delta">读到 <b>72%</b>（+8%）</span><span class="nts">笔记 2</span></div>
+          <div class="ent"><span class="cv" data-i="1"></span><span class="tt"><b>活着</b><span>余华 · EPUB</span></span><span class="delta">标记 <b>已读</b></span><span class="nts">笔记 5</span></div>
+        </div>
+      </div>
+      <div class="tgroup">
+        <div class="when"><div class="d">09-27</div><div class="w">本周</div></div>
+        <div class="rail"><i class="hollow"></i></div>
+        <div class="entries">
+          <div class="ent"><span class="cv" data-i="3"></span><span class="tt"><b>DDIA</b><span>M. Kleppmann · MOBI</span></span><span class="delta">读到 <b>45%</b>（+22%）</span><span class="nts">笔记 1</span></div>
+          <div class="ent"><span class="cv" data-i="2"></span><span class="tt"><b>人类简史</b><span>赫拉利 · EPUB</span></span><span class="delta">新入馆 · 未开始</span><span class="nts">—</span></div>
+        </div>
+      </div>
+      <div class="tgroup">
+        <div class="when"><div class="d">08 月</div><div class="w">更早</div></div>
+        <div class="rail"><i class="hollow"></i></div>
+        <div class="entries">
+          <div class="ent"><span class="cv" data-i="4"></span><span class="tt"><b>围城</b><span>钱锺书 · TXT</span></span><span class="delta">暂停于 0%（搁置 41 天）</span><span class="nts">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <p class="note">条目 = 阅读事件（进度变化 / 状态变化 / 入馆）。搁置天数自动计算——"两个月没碰"会自己浮上来。</p>
+
+  <h2>阅读器 · 同方向（会话进度点）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-sess"><span class="dot"></span><span>本次会话 24 分 · +8%</span><span style="margin-left:auto">第 2 / 7 章</span><span>目录　搜索　标注</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。顶部一排"会话进度点"是本方向性格：每次打开书都是时间线上一个新的节点。</p>
+      <p>选中文字 → 复制 / 高亮 / 笔记 / 书签；笔记自动带时间戳，落回年轮。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>关闭并回到年轮</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>反常规的组织轴</b>：不问"书在哪类"，先问"我和它的最近一次接触"——复盘型读者的母语。</li>
+    <li><b>搁置即显形</b>：41 天没动的书自动带着天数浮上来，催读不催命。</li>
+    <li><b>留白在轴线上</b>：日期列 / 轴线 / 条目三段节奏，视觉安静。</li>
+    <li><b>数据现成</b>：reading_session 表本就记录一切，此方向零额外成本。</li>
+  </ul>
+</div>
+<script>
+  const MINI = [
+    `<rect width="240" height="360" fill="#232323"/><text x="22" y="250" font-size="26" fill="#f2f2f2" font-family="Georgia,serif">三</text>`,
+    `<rect width="240" height="360" fill="#efefee"/><circle cx="150" cy="120" r="58" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#e4e4e3"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/>`,
+    `<rect width="240" height="360" fill="#1c1c1c"/><polygon points="0,360 240,120 240,360" fill="#3d3d3d"/>`,
+    `<rect width="240" height="360" fill="#efefee"/><rect x="0" y="0" width="240" height="14" fill="#1c1c1c"/><rect x="0" y="346" width="240" height="14" fill="#1c1c1c"/>`,
+  ];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${MINI[Number(el.dataset.i) % MINI.length]}</svg>`;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 E · 杂志 —— 每周一本封面特写</title>
+<style>
+  :root { --ink:#161616; --ink2:#4e4e4e; --ink3:#999; --line:#d9d9d9; --fill:#f3f3f2; --bg:#fdfdfc; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, 'Times New Roman', 'SimSun', serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .ui, .switcher { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 10px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; font-family: 'Segoe UI', sans-serif; }
+  h1 { font-size: 40px; font-weight: 400; margin: 6px 0 6px; letter-spacing: .02em; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; font-family: 'Segoe UI', sans-serif; }
+  h2 { font-size: 14px; margin: 44px 0 10px; font-family: 'Segoe UI', sans-serif; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: var(--bg); }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; font-family: 'Segoe UI', sans-serif; }
+  /* 杂志书架 */
+  .mag { padding: 30px 40px 26px; }
+  .masthead { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid var(--ink); padding-bottom: 12px; }
+  .masthead .m { font-size: 30px; letter-spacing: .3em; }
+  .masthead .d { font-size: 11px; color: var(--ink3); font-family: 'Segoe UI', sans-serif; }
+  .feature { display: flex; gap: 36px; padding: 30px 0 34px; border-bottom: 1px solid var(--ink); }
+  .feature .cv { width: 260px; flex: none; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 3px rgb(0 0 0 / .16), 0 16px 36px rgb(0 0 0 / .13); }
+  .feature .cv svg { width: 100%; display: block; }
+  .feature .fk { font-size: 10px; color: var(--ink3); letter-spacing: .22em; margin-bottom: 10px; font-family: 'Segoe UI', sans-serif; }
+  .feature .ft { font-size: 27px; line-height: 1.25; margin: 0 0 10px; }
+  .feature .fq { font-size: 14.5px; font-style: italic; color: var(--ink2); line-height: 1.8; margin: 0 0 14px; }
+  .feature .fm { font-size: 12px; color: var(--ink3); font-family: 'Segoe UI', sans-serif; }
+  .sect { display: flex; justify-content: space-between; align-items: baseline; padding: 18px 0 14px; }
+  .sect .s { font-size: 13px; font-weight: 700; letter-spacing: .06em; font-family: 'Segoe UI', sans-serif; }
+  .sect .more { font-size: 11px; color: var(--ink3); font-family: 'Segoe UI', sans-serif; }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 24px 20px; padding-bottom: 8px; }
+  .fcard .cv { aspect-ratio: 2/3; border-radius: 3px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .16); }
+  .fcard .cv svg { width: 100%; height: 100%; display: block; }
+  .fcard .tt { font-size: 12.5px; margin-top: 9px; }
+  .fcard .au { font-size: 10.5px; color: var(--ink3); margin-top: 2px; font-family: 'Segoe UI', sans-serif; }
+  .magfoot { display: flex; justify-content: space-between; border-top: 3px solid var(--ink); margin-top: 6px; padding-top: 10px; font-size: 10.5px; color: var(--ink3); font-family: 'Segoe UI', sans-serif; }
+  /* 阅读器：双栏正文 */
+  .reader { height: 500px; display: flex; flex-direction: column; background: var(--bg); }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 22px; border-bottom: 1px solid var(--ink); font-size: 11.5px; color: var(--ink2); font-family: 'Segoe UI', sans-serif; }
+  .r-cols { flex: 1; display: flex; justify-content: center; gap: 44px; padding: 30px 0; }
+  .r-cols .col { width: 34ch; font-size: 12.5px; color: #3a3a3a; line-height: 1.95; }
+  .r-cols .col p { margin: 0 0 13px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 22px; border-top: 1px solid var(--ink); font-size: 11px; color: var(--ink3); font-family: 'Segoe UI', sans-serif; }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; font-family: 'Segoe UI', sans-serif; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a>
+  <a href="a-study.html">A · 书房</a>
+  <a href="b-catalog.html">B · 编目厅</a>
+  <a href="c-gallery.html">C · 画廊</a>
+  <a href="d-workspace.html">D · 工作台</a>
+  <a class="on" href="e-editorial.html">E · 杂志</a>
+  <a href="f-timeline.html">F · 时间线</a>
+  <a href="g-typographic.html">G · 字阵</a>
+  <a href="h-shelves.html">H · 书架墙</a>
+</div>
+<div class="page">
+  <div class="k">方向 E · MID-FIDELITY · GRAYSCALE</div>
+  <h1>读 · 记</h1>
+  <p class="claim">主张：书架每周值得一个封面故事。首页像一本杂志的跨页——正在读的那本书是本周特稿，其余退为下期预告。</p>
+
+  <h2>书架 · 1024（1440 档：特稿区封面 320px，下排 6 列）</h2>
+  <div class="frame"><div class="mag">
+    <div class="masthead"><span class="m">读 · 记</span><span class="d">第 39 周 · 2026-09-29 · 馆藏 1,423</span></div>
+    <div class="feature">
+      <div class="cv" data-i="0"></div>
+      <div style="flex:1;">
+        <div class="fk">本周特稿 · 正在读</div>
+        <p class="ft">三体：文明的重压之下，<br/>人性与生存的排他解</p>
+        <p class="fq">「引文占位：上周读到的一句原文，放在这里作为本期卷首语……」</p>
+        <p class="fm">刘慈欣 · EPUB · 进度 72% · 已读 4 小时 12 分 · 笔记 6 条</p>
+      </div>
+    </div>
+    <div class="sect"><span class="s">仍在架上</span><span class="more">全部 1,423 · 在读 12 · 未读 980 · 待确认 2 ▾</span></div>
+    <div class="flow">
+      <div class="fcard"><div class="cv" data-i="1"></div><div class="tt">活着</div><div class="au">余华 · 已读</div></div>
+      <div class="fcard"><div class="cv" data-i="2"></div><div class="tt">Clean Code</div><div class="au">R. Martin · PDF</div></div>
+      <div class="fcard"><div class="cv" data-i="3"></div><div class="tt">人类简史</div><div class="au">赫拉利 · 未开始</div></div>
+      <div class="fcard"><div class="cv" data-i="4"></div><div class="tt">DDIA</div><div class="au">Kleppmann · 45%</div></div>
+      <div class="fcard"><div class="cv" data-i="5"></div><div class="tt">围城</div><div class="au">钱锺书 · 未开始</div></div>
+    </div>
+    <div class="magfoot"><span>搜索…</span><span>排序：最近阅读</span><span>导入 ＋</span></div>
+  </div></div>
+  <p class="note">特稿 = 进度最高的一次会话所在的"在读"书，自动选出。每屏 1 特稿 + 10 卡。搜索/排序沉到页脚细栏。</p>
+
+  <h2>阅读器 · 同方向（双栏报刊正文）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 读 · 记</span><span>三体 · 第二章 疯狂的年代</span><span>目录　搜索　标注　38%</span></div>
+    <div class="r-cols">
+      <div class="col"><p>双栏报刊正文占位。宽屏下两栏 34ch 并排，栏间一条细规线；窄屏自动退单栏。</p><p>首字下沉样式在基线阶段决定。选中文字 → 复制 / 高亮 / 笔记 / 书签。</p></div>
+      <div class="col"><p>页眉为刊名式细栏，页脚为黑规则线——杂志的骨，阅读的肉。</p><p>批注仍落右缘，不进正文流。</p></div>
+    </div>
+    <div class="r-bot"><span>上一页</span><span>38% · 第 2 / 7 章</span><span>下一页</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>叙事层级</b>：一本特稿 + 一排预告——首页第一次有了"本期主角"。</li>
+    <li><b>衬线正文 + 无衬线界面字</b>：两族字体各司其职（正式字体在基线阶段选）。</li>
+    <li><b>黑规则线的编辑部风</b>：3px 刊头线 / 1px 分节线，粗细节奏即权威感。</li>
+    <li><b>自动特稿</b>：不用你经营，你的阅读行为自动生成首页。</li>
+  </ul>
+</div>
+<script>
+  const CV = [
+    `<rect width="240" height="360" fill="#232323"/><text x="22" y="250" font-size="30" fill="#f2f2f2" font-family="Georgia,serif">三体</text><rect x="22" y="270" width="110" height="6" fill="#f2f2f2"/>`,
+    `<rect width="240" height="360" fill="#efefee"/><circle cx="150" cy="120" r="58" fill="#1c1c1c"/><text x="24" y="320" font-size="20" fill="#1c1c1c" font-family="Georgia,serif">活着</text>`,
+    `<rect width="240" height="360" fill="#1c1c1c"/><polygon points="0,360 240,120 240,360" fill="#3d3d3d"/><text x="24" y="52" font-size="18" fill="#f2f2f2" font-family="Georgia,serif">Clean Code</text>`,
+    `<rect width="240" height="360" fill="#e4e4e3"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/><text x="24" y="320" font-size="17" fill="#1c1c1c" font-family="Georgia,serif">人类简史</text>`,
+    `<rect width="240" height="360" fill="#efefee"/><rect x="30" y="30" width="180" height="300" fill="none" stroke="#1c1c1c" stroke-width="2"/><text x="120" y="186" font-size="20" fill="#1c1c1c" text-anchor="middle" font-family="Georgia,serif">DDIA</text>`,
+    `<rect width="240" height="360" fill="#232323"/><circle cx="120" cy="140" r="70" fill="none" stroke="#f2f2f2" stroke-width="2"/><text x="120" y="330" font-size="19" fill="#f2f2f2" text-anchor="middle" font-family="Georgia,serif">围城</text>`,
+  ];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${CV[Number(el.dataset.i) % CV.length]}</svg>`;
+  });
+</script>
+</body>
+</html>
