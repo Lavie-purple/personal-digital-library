@@ -32,8 +32,8 @@ function allowedPath(absPath) {
 function registerFileProtocol() {
   protocol.handle('pdl-file', async (request) => {
     try {
-      const raw = decodeURIComponent(new URL(request.url).pathname.replace(/^\/+/, ''));
-      const absPath = path.normalize(raw);
+      // 渲染层编码整条绝对路径：pdl-file://<encodeURIComponent(absPath)>
+      const absPath = path.normalize(decodeURIComponent(request.url.slice('pdl-file://'.length)));
       if (!allowedPath(absPath)) {
         return new Response(`路径不在允许范围（数据目录/库根）：${absPath}`, { status: 403 });
       }
