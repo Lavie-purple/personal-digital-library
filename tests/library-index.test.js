@@ -1,0 +1,155 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert');
+
+const { makeTempWorkspace, makeTestContext, makeEntry } = require('./helpers');
+
+test('createBookWithFile：书 + 文件 + 进度 + 来源一次成账', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const entry = await makeEntry(ws.root, '三体 - 刘慈欣.epub', 'content');
+    const { bookId, fileId } = libraryIndex.createBookWithFile({
+      fields: { title: { value: '三体', source: 'import' }, author: { value: '刘慈欣', source: 'filename' } },
+      entry,
+      format: 'epub',
+      hash: 'H1',
+    });
+
+    const book = ws.db.prepare('SELECT * FROM book WHERE id = ?').get(bookId);
+    assert.equal(book.title, '三体');
+    assert.equal(book.norm_title, '三体');
+    assert.equal(book.norm_author, '刘慈欣');
+    assert.ok(ws.db.prepare('SELECT id FROM reading_progress WHERE book_id = ?').get(bookId), '必须同步建进度行');
+
+    const sources = ws.db
+      .prepare('SELECT field, source FROM meta_field_source WHERE entity_type = ? AND entity_id = ?')
+      .all('book', bookId);
+    assert.deepEqual(Object.fromEntries(sources.map((s) => [s.field, s.source])), {
+      title: 'import',
+      author: 'filename',
+    });
+
+    const file = ws.db.prepare('SELECT * FROM book_file WHERE id = ?').get(fileId);
+    assert.equal(file.status, 'AVAILABLE');
+    assert.equal(file.size, entry.size);
+    assert.ok(file.file_modified_at, '文件时间戳必须落库');
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('setField：user 锁定后 import/自动流程不得覆盖（SPEC §3 锁死项 3）', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const entry = await makeEntry(ws.root, 'a.epub', 'content');
+    const { bookId } = libraryIndex.createBookWithFile({
+      fields: { title: { value: '旧书名', source: 'import' }, author: { value: '张三', source: 'import' } },
+      entry,
+      format: 'epub',
+    });
+
+    assert.equal(libraryIndex.setField('book', bookId, 'author', '李四（手改）', 'user'), 'updated');
+
+    // 自动合并/重扫带来的 import 值必须被拒（两层防线都要在）
+    assert.equal(libraryIndex.setField('book', bookId, 'author', '王五', 'import'), 'kept_user', 'setField 直接拒绝');
+    assert.equal(libraryIndex.mergeMetadata(bookId, { author: { value: '王五', source: 'import' } }).author, 'unchanged', '字段非空时合并层短路');
+    assert.equal(ws.db.prepare('SELECT author FROM book WHERE id = ?').get(bookId).author, '李四（手改）');
+    assert.equal(
+      ws.db.prepare("SELECT source FROM meta_field_source WHERE entity_id = ? AND field = 'author'").get(bookId).source,
+      'user'
+    );
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('mergeMetadata：只填空字段，已有 import 值不覆盖', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const entry = await makeEntry(ws.root, 'a.epub', 'content');
+    const { bookId } = libraryIndex.createBookWithFile({
+      fields: { title: { value: '书名', source: 'import' } },
+      entry,
+      format: 'epub',
+    });
+    const r = libraryIndex.mergeMetadata(bookId, {
+      isbn: { value: '9787536692930', source: 'import' },
+      title: { value: '另一个名字', source: 'import' },
+    });
+    assert.equal(r.isbn, 'updated');
+    assert.equal(r.title, 'unchanged');
+    assert.equal(ws.db.prepare('SELECT title, isbn FROM book WHERE id = ?').get(bookId).title, '书名');
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('分类/标签/书架：ensure 幂等 + 挂载', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const entry = await makeEntry(ws.root, 'a.epub', 'content');
+    const { bookId } = libraryIndex.createBookWithFile({ fields: { title: { value: '书', source: 'import' } }, entry, format: 'epub' });
+
+    const catId1 = libraryIndex.ensureCategory(['技术', '编程']);
+    const catId2 = libraryIndex.ensureCategory(['技术', '编程']);
+    assert.equal(catId1, catId2, 'ensureCategory 必须幂等');
+    const tech = ws.db.prepare("SELECT id FROM category WHERE name = '技术' AND parent_id IS NULL").get();
+    assert.ok(tech, '父分类必须存在');
+    libraryIndex.assignCategory(bookId, catId1);
+    assert.equal(ws.db.prepare('SELECT category_id FROM book WHERE id = ?').get(bookId).category_id, catId1);
+
+    libraryIndex.attachTag(bookId, '科幻');
+    libraryIndex.attachTag(bookId, '科幻');
+    assert.equal(ws.db.prepare('SELECT COUNT(*) n FROM tag').get().n, 1);
+    assert.equal(ws.db.prepare('SELECT COUNT(*) n FROM book_tag').get().n, 1);
+
+    const shelfId = libraryIndex.createShelf('我的精选');
+    libraryIndex.assignShelf(bookId, shelfId);
+    assert.equal(ws.db.prepare('SELECT COUNT(*) n FROM book_shelf').get().n, 1);
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('Review 处置：merged 并书 / rejected 保留两书', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const e1 = await makeEntry(ws.root, '三体.epub', 'A');
+    const e2 = await makeEntry(ws.root, '三体2.mobi', 'B');
+    const a = libraryIndex.createBookWithFile({ fields: { title: { value: '三体', source: 'import' } }, entry: e1, format: 'epub' });
+    const b = libraryIndex.createBookWithFile({ fields: { title: { value: '三体', source: 'import' } }, entry: e2, format: 'mobi' });
+    const reviewId = libraryIndex.enqueueReview({
+      existingBookId: a.bookId,
+      incomingBookId: b.bookId,
+      incomingFileId: b.fileId,
+      matchType: 'likely_same_book',
+      score: 100,
+    });
+
+    // rejected：两书保留
+    libraryIndex.resolveReview(reviewId, 'rejected');
+    assert.equal(ws.db.prepare('SELECT COUNT(*) n FROM book').get().n, 2);
+    assert.equal(libraryIndex.listPendingReviews().length, 0);
+
+    // merged：另起一对，文件并入保留书，被并书删除
+    const reviewId2 = libraryIndex.enqueueReview({
+      existingBookId: a.bookId,
+      incomingBookId: b.bookId,
+      incomingFileId: b.fileId,
+      matchType: 'likely_same_book',
+      score: 100,
+    });
+    libraryIndex.resolveReview(reviewId2, 'merged');
+    assert.equal(ws.db.prepare('SELECT id FROM book WHERE id = ?').get(b.bookId), undefined, '被并书必须删除');
+    const filesOfA = ws.db.prepare('SELECT COUNT(*) n FROM book_file WHERE book_id = ?').get(a.bookId).n;
+    assert.equal(filesOfA, 2, '两本书的文件必须都归到保留书');
+  } finally {
+    await ws.cleanup();
+  }
+});
