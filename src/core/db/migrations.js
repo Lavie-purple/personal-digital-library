@@ -1,0 +1,218 @@
+'use strict';
+
+/**
+ * Schema 迁移器（SPEC §9 / 01-开工令 #13）。
+ * 规则：
+ *  - 每个迁移一个版本号，正向执行，整体事务；执行完登记 schema_version
+ *  - 只增不破：已发布版本禁止修改 DDL，改动走新版本
+ *  - 禁止降级：库版本高于程序支持版本时拒绝打开（可能是新版程序建的库）
+ *  - 时间戳口径：全库统一 UTC ISO-8601（strftime '%Y-%m-%dT%H:%M:%SZ'）
+ */
+
+const CURRENT_SCHEMA_VERSION = 1;
+
+const MIGRATIONS = [
+  {
+    version: 1,
+    name: 'core-tables',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE book (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          subtitle TEXT,
+          author TEXT,
+          author_id INTEGER,                          -- 预留 Author Entity 升级空间（SPEC §9）
+          publisher TEXT,
+          publication_date TEXT,
+          language TEXT,
+          isbn TEXT,
+          description TEXT,
+          cover_path TEXT,
+          category_id INTEGER REFERENCES category(id) ON DELETE SET NULL,
+          rating INTEGER CHECK (rating BETWEEN 0 AND 5),
+          reading_status TEXT NOT NULL DEFAULT 'UNREAD'
+            CHECK (reading_status IN ('UNREAD','READING','COMPLETED','PAUSED','ABANDONED')),
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          last_read_at TEXT
+        );
+
+        CREATE TABLE book_file (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          book_id INTEGER NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+          path TEXT NOT NULL UNIQUE,
+          filename TEXT NOT NULL,
+          format TEXT NOT NULL CHECK (format IN ('pdf','epub','mobi','txt')),
+          size INTEGER,
+          hash TEXT,                                  -- sha256，扫描/导入时计算（分批后台化）
+          file_created_at TEXT,                       -- 文件系统口径：文件创建时间
+          file_modified_at TEXT,                      -- 文件系统口径：文件最后修改时间（≠ 记录时间）
+          last_scanned_at TEXT,
+          status TEXT NOT NULL DEFAULT 'AVAILABLE'
+            CHECK (status IN ('AVAILABLE','MISSING','MOVED','DUPLICATE','UNSUPPORTED','ERROR')),
+          status_detail TEXT,                         -- 状态原因（错误原文等）
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+        );
+
+        CREATE TABLE meta_field_source (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          entity_type TEXT NOT NULL CHECK (entity_type IN ('book','book_file')),
+          entity_id INTEGER NOT NULL,
+          field TEXT NOT NULL,
+          source TEXT NOT NULL CHECK (source IN ('user','import','filename','external')),
+          updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          UNIQUE (entity_type, entity_id, field)
+        );
+
+        CREATE TABLE category (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          parent_id INTEGER REFERENCES category(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+        );
+
+        CREATE TABLE tag (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL UNIQUE
+        );
+
+        CREATE TABLE book_tag (
+          book_id INTEGER NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+          tag_id INTEGER NOT NULL REFERENCES tag(id) ON DELETE CASCADE,
+          PRIMARY KEY (book_id, tag_id)
+        );
+
+        -- 系统书架是查询口径不落冗余（SPEC §9）；shelf 表登记名称用于与自定义书架混排
+        CREATE TABLE shelf (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL UNIQUE,
+          kind TEXT NOT NULL CHECK (kind IN ('system','custom')),
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE book_shelf (
+          book_id INTEGER NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+          shelf_id INTEGER NOT NULL REFERENCES shelf(id) ON DELETE CASCADE,
+          added_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          PRIMARY KEY (book_id, shelf_id)
+        );
+
+        CREATE TABLE reading_progress (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          book_id INTEGER NOT NULL UNIQUE REFERENCES book(id) ON DELETE CASCADE,
+          file_id INTEGER REFERENCES book_file(id) ON DELETE SET NULL,
+          progress INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 10000),  -- 万分比；≥9900 视为可自动完成
+          position TEXT,                              -- JSON：格式专属定位（PDF{page}/EPUB{cfi}/TXT{line,charOffset}/MOBI{chapterIdx,charOffset}）
+          last_opened_at TEXT,
+          total_reading_time_ms INTEGER NOT NULL DEFAULT 0,
+          last_session_duration_ms INTEGER NOT NULL DEFAULT 0
+        );
+
+        -- 阅读时长的唯一数据源（单口径，SPEC §9）
+        CREATE TABLE reading_session (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          book_id INTEGER NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+          file_id INTEGER REFERENCES book_file(id) ON DELETE SET NULL,
+          started_at TEXT NOT NULL,
+          ended_at TEXT,
+          duration_ms INTEGER
+        );
+
+        CREATE TABLE annotation (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          book_id INTEGER NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+          file_id INTEGER REFERENCES book_file(id) ON DELETE SET NULL,
+          type TEXT NOT NULL CHECK (type IN ('highlight','note','bookmark')),
+          content TEXT,                               -- 用户笔记正文
+          selected_text TEXT,                         -- 原文引文
+          locator TEXT NOT NULL,                      -- JSON：格式专属定位，点击笔记回原文的依据
+          color TEXT,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+        );
+
+        -- 操作日志：只追加，禁止 UPDATE/DELETE（SPEC §3 锁死项 9）
+        CREATE TABLE operation_journal (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          ts TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          action TEXT NOT NULL,
+          target TEXT NOT NULL,
+          path_from TEXT,
+          path_to TEXT,
+          result TEXT NOT NULL CHECK (result IN ('OK','ERROR')),
+          detail TEXT                                 -- JSON：错误原文 / 附加信息
+        );
+
+        CREATE TABLE scan_checkpoint (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          root TEXT NOT NULL UNIQUE,
+          batch_no INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running','done','aborted')),
+          updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+        );
+
+        CREATE TABLE kv (
+          key TEXT PRIMARY KEY,
+          value TEXT
+        );
+
+        CREATE INDEX idx_book_title        ON book(title);
+        CREATE INDEX idx_book_author       ON book(author);
+        CREATE INDEX idx_book_category     ON book(category_id);
+        CREATE INDEX idx_book_file_book    ON book_file(book_id);
+        CREATE INDEX idx_book_file_hash    ON book_file(hash);
+        CREATE INDEX idx_book_file_status  ON book_file(status);
+        CREATE INDEX idx_journal_ts        ON operation_journal(ts);
+
+        INSERT INTO shelf (name, kind, sort_order) VALUES
+          ('最近加入', 'system', 1),
+          ('最近阅读', 'system', 2),
+          ('正在阅读', 'system', 3),
+          ('未开始',   'system', 4),
+          ('已读',     'system', 5),
+          ('暂停',     'system', 6),
+          ('弃读',     'system', 7),
+          ('收藏',     'system', 8),
+          ('未分类',   'system', 9);
+      `);
+    },
+  },
+];
+
+/**
+ * 按版本号顺序执行未应用的迁移。
+ * @param {import('better-sqlite3').Database} db
+ * @returns {number[]} 本次实际应用的版本号列表
+ */
+function runMigrations(db) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS schema_version (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+    )
+  `);
+  const current = db.prepare('SELECT MAX(version) AS v FROM schema_version').get().v || 0;
+  if (current > CURRENT_SCHEMA_VERSION) {
+    throw new Error(
+      `数据库版本 ${current} 高于程序支持的版本 ${CURRENT_SCHEMA_VERSION}，禁止降级打开` +
+        `（该库可能由更新版本的程序创建）`
+    );
+  }
+  const applied = [];
+  for (const migration of MIGRATIONS) {
+    if (migration.version <= current) continue;
+    db.transaction(() => {
+      migration.up(db);
+      db.prepare('INSERT INTO schema_version (version, name) VALUES (?, ?)').run(
+        migration.version,
+        migration.name
+      );
+    })();
+    applied.push(migration.version);
+  }
+  return applied;
+}
+
+module.exports = { runMigrations, CURRENT_SCHEMA_VERSION, MIGRATIONS };
