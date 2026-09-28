@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>线稿 v2 · 约束清单（探索前锁定）</title>
+<style>
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #141414; margin: 40px auto; max-width: 860px; line-height: 1.7; }
+  h1 { font-size: 22px; } h2 { font-size: 15px; margin-top: 32px; border-bottom: 1px solid #1a1a1a; padding-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  td, th { border: 1px solid #d9d9d9; padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: #f4f4f4; width: 180px; }
+  .muted { color: #8a8a8a; }
+</style>
+</head>
+<body>
+<h1>线稿 v2 · 一页纸约束清单</h1>
+<p class="muted">01-开工令 #25：设计探索前先定约束，每轮只出 2–3 个方向差异明显的变体。以下为<b>三个方向共同的不变量</b>；差异只在版式骨架、密度、封面权重、导航形态。</p>
+
+<h2>不变量（三个方向都必须满足）</h2>
+<table>
+  <tr><th>模式</th><td>Operate（impeccable 模式论）：访客成功 = 10 秒内找到书并进入阅读，或完成一次整理任务。品牌感让位于可扫读性，品味藏在间距与字重里。</td></tr>
+  <tr><th>画布</th><td>Windows 桌面，最小 1024px；线稿两档 1024 / 1440（差异逐稿标注）。</td></tr>
+  <tr><th>线稿纪律</th><td>纯黑白灰、无图标（一律文字标签）、占位文案；<b>品味只由骨架表达</b>：栅格、留白节奏、字重字号对比、对齐系统。色彩与正式字体在视觉基线阶段才出现。</td></tr>
+  <tr><th>常驻信息</th><td>搜索、视图切换、导入入口、库健康计数、状态栏；任何信息不得 hover-only（SPEC §17）。</td></tr>
+  <tr><th>书卡最小信息集</th><td>封面 / 书名 / 作者 / 进度 / 状态 / 格式（六项，位置与权重可变，不可省略）。</td></tr>
+  <tr><th>交互五行</th><td>默认态 / 单击选中 / 双击阅读 / 再点取消 / 空结果交代（SPEC §17，不变）。</td></tr>
+  <tr><th>量级红线</th><td>设计点 2 万本：列表与网格必须可虚拟化；线稿标注每屏密度，供性能反算。</td></tr>
+  <tr><th>阅读器</th><td>EPUB=重排正文（65–75ch 量尺）、PDF=页画布、TXT=等宽；进度常驻可见；目录/搜索/标注三件套入口齐。</td></tr>
+</table>
+
+<h2>本轮三个方向（差异轴）</h2>
+<table>
+  <tr><th></th><th>方向 A · 书房</th><th>方向 B · 编目厅</th><th>方向 C · 画廊</th></tr>
+  <tr><td>一句话</td><td>安静的私人书房：留白与衬线气质</td><td>图书馆检索目录：秩序与密度</td><td>封面画廊：封面即界面</td></tr>
+  <tr><td>导航形态</td><td>左侧栏 240px 文字树</td><td>左栏 200px 编目树 + 常驻表头</td><td>无侧栏，顶部一行文字页签</td></tr>
+  <tr><td>主视图</td><td>大卡片网格（5 列@1024）</td><td>行式编目表（全宽）</td><td>超大封面墙（4 列@1024）</td></tr>
+  <tr><td>密度</td><td>中低（每屏 ~15 本）</td><td>高（每屏 ~40 本）</td><td>低（每屏 ~12 本）</td></tr>
+  <tr><td>阅读器</td><td>经典三段·单栏正文</td><td>双栏研究式·批注常驻</td><td>沉浸满幅·工具按需浮现</td></tr>
+  <tr><td>适合你，如果</td><td>你把藏书当书房陈设，读多于管</td><td>你把藏书当资产编目，管多于读</td><td>你先被封面打动，再决定读什么</td></tr>
+</table>
+
+<h2>勾选方式</h2>
+<p>回复编号即可，例如「B」或「A，但侧栏换到右侧」；也可以「A 的书架 + C 的阅读器」拆开混选。确认后我把该方向细化为视觉基线样张（那时才引入配色与正式字体），再继续阅读器实现。</p>
+<p class="muted">文件：01-方向A-书房.html · 02-方向B-编目厅.html · 03-方向C-画廊.html</p>
+
+<h2>基线阶段质检承诺（impeccable detect 已跑，逐条消化）</h2>
+<p class="muted">线稿为文档载体，刻意用了小字号与浅灰注释（检测 121 条 warning 的主要来源）；以下在视觉基样张阶段必须全部消除：① 正文/UI 文本对比度 ≥4.5:1（大字 ≥3:1）；② UI 文本 ≥12px、正文 13–14px；③ 卡片内边距放大到不局促；④ 弃用宽字距小标签（kicker 类，craft-floor 亦禁）；⑤ em-dash 密度降下来。验收时用同一检测器复跑至零 error、warning 仅剩线稿文档自身。</p>
+</body>
+</html>

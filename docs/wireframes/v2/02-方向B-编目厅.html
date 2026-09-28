@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 B · 编目厅 —— 图书馆检索目录</title>
+<style>
+  :root { --ink:#141414; --ink2:#555; --ink3:#8a8a8a; --line:#1a1a1a; --line2:#ddd; --fill:#f4f4f4; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: #fff; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 40px 32px 80px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .12em; }
+  h1 { font-size: 26px; font-weight: 700; margin: 6px 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 14px; margin: 48px 0 8px; }
+  .claim { font-size: 14px; color: var(--ink2); margin-bottom: 20px; }
+  .frame { border: 1.5px solid var(--line); margin: 8px 0 6px; }
+  .note { font-size: 11px; color: var(--ink3); margin: 4px 0 0; }
+  .shel { display: flex; height: 620px; }
+  .side { width: 208px; flex: none; border-right: 1px solid var(--line2); padding: 18px 14px; }
+  .side .brand { font-size: 13px; font-weight: 700; letter-spacing: .02em; margin-bottom: 16px; }
+  .side .search { border: 1px solid var(--line); padding: 6px 9px; font-size: 11px; color: var(--ink3); margin-bottom: 14px; }
+  .side .grp { font-size: 10px; color: var(--ink3); margin: 12px 0 4px; }
+  .side .it { font-size: 11.5px; padding: 3px 6px; color: var(--ink2); display: flex; justify-content: space-between; }
+  .side .it.l2 { padding-left: 18px; }
+  .side .it.on { background: var(--ink); color: #fff; }
+  .side .it .n { color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .side .it.on .n { color: #ccc; }
+  .main { flex: 1; display: flex; flex-direction: column; }
+  .toolbar { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-bottom: 1px solid var(--line2); font-size: 11.5px; }
+  .toolbar .t { font-weight: 700; font-size: 13px; margin-right: auto; }
+  .toolbar .b { border: 1px solid var(--line); padding: 4px 12px; font-weight: 600; }
+  table.cat { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.cat th { text-align: left; font-size: 10px; color: var(--ink3); font-weight: 600; letter-spacing: .06em; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  table.cat td { padding: 7px 10px; border-bottom: 1px solid var(--line2); }
+  table.cat tr.hl td { background: var(--fill); }
+  .cv-mini { width: 26px; height: 38px; border: 1px solid var(--line2); background: var(--fill); display: inline-block; vertical-align: middle; }
+  .tt-cell { font-weight: 600; }
+  .au-cell { color: var(--ink2); }
+  .pg-cell { font-variant-numeric: tabular-nums; }
+  .pgbar { width: 90px; height: 3px; background: var(--fill); position: relative; display: inline-block; vertical-align: middle; margin-right: 8px; }
+  .pgbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
+  .st { font-size: 10px; border: 1px solid var(--line2); padding: 1px 8px; color: var(--ink2); }
+  .st.rd { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; padding: 8px 18px; font-size: 10.5px; color: var(--ink3); border-top: 1px solid var(--line2); }
+  .reader { display: flex; height: 480px; }
+  .r-main { flex: 1.9; display: flex; flex-direction: column; border-right: 1px solid var(--line2); }
+  .r-top { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--line2); font-size: 11px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 58ch; padding: 34px 0; }
+  .r-text p { font-size: 12px; color: var(--ink2); line-height: 1.95; margin: 0 0 13px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 9px 16px; border-top: 1px solid var(--line2); font-size: 11px; color: var(--ink3); }
+  .r-side { flex: 1; padding: 16px; font-size: 11.5px; }
+  .r-side .h { font-size: 10px; color: var(--ink3); letter-spacing: .1em; margin: 14px 0 6px; }
+  .r-side .an { border: 1px solid var(--line2); padding: 8px 10px; margin-bottom: 8px; color: var(--ink2); }
+  ul.why { font-size: 12.5px; color: var(--ink2); line-height: 1.9; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="k">方向 B · WIREFRAME · GRAYSCALE</div>
+  <h1>编目厅</h1>
+  <p class="claim">主张：你的藏书是一座需要编目的馆。行式检索目录 + 常驻表头 + 表格化数字，让两万本藏书一屏扫尽——秩序本身即品味。</p>
+
+  <h2>书架 · 1024</h2>
+  <div class="frame">
+    <div class="shel">
+      <div class="side">
+        <div class="brand">PERSONAL LIBRARY</div>
+        <div class="search">检索…</div>
+        <div class="grp">馆藏状态</div>
+        <div class="it on">全部 <span class="n">1423</span></div>
+        <div class="it">在读 <span class="n">12</span></div>
+        <div class="it">未读 <span class="n">980</span></div>
+        <div class="it">已读 <span class="n">302</span></div>
+        <div class="grp">分类法</div>
+        <div class="it l2">技术 <span class="n">512</span></div>
+        <div class="it l2">文学 <span class="n">401</span></div>
+        <div class="it l2">论文 <span class="n">288</span></div>
+        <div class="grp">馆务</div>
+        <div class="it">待确认 <span class="n">2</span></div>
+        <div class="it">丢失 / 错误 <span class="n">1</span></div>
+      </div>
+      <div class="main">
+        <div class="toolbar">
+          <span class="t">全部图书</span>
+          <span>排序：加入时间 ▾</span>
+          <span>视图：▤ 目录 / ▦ 网格</span>
+          <span class="b">＋ 收录</span>
+        </div>
+        <table class="cat">
+          <tr><th></th><th>书名 / 作者</th><th>格式</th><th>进度</th><th>状态</th><th>最近阅读</th></tr>
+          <tr><td><span class="cv-mini"></span></td><td class="tt-cell">书名占位<br/><span class="au-cell">作者占位</span></td><td>EPUB+PDF</td><td class="pg-cell"><span class="pgbar"><i style="width:72%"></i></span>72%</td><td><span class="st">阅读中</span></td><td class="pg-cell">09-29</td></tr>
+          <tr class="hl"><td><span class="cv-mini"></span></td><td class="tt-cell">书名占位<br/><span class="au-cell">作者占位</span></td><td>PDF</td><td class="pg-cell"><span class="pgbar"><i style="width:100%"></i></span>100%</td><td><span class="st rd">已读</span></td><td class="pg-cell">09-28</td></tr>
+          <tr><td><span class="cv-mini"></span></td><td class="tt-cell">书名占位<br/><span class="au-cell">作者占位</span></td><td>EPUB</td><td class="pg-cell"><span class="pgbar"></span>0%</td><td><span class="st">未开始</span></td><td class="pg-cell">—</td></tr>
+          <tr><td><span class="cv-mini"></span></td><td class="tt-cell">书名占位<br/><span class="au-cell">作者占位</span></td><td>MOBI</td><td class="pg-cell"><span class="pgbar"><i style="width:45%"></i></span>45%</td><td><span class="st">暂停</span></td><td class="pg-cell">09-25</td></tr>
+          <tr><td><span class="cv-mini"></span></td><td class="tt-cell">书名占位<br/><span class="au-cell">作者占位</span></td><td>TXT</td><td class="pg-cell"><span class="pgbar"></span>0%</td><td><span class="st">未开始</span></td><td class="pg-cell">—</td></tr>
+        </table>
+        <div class="foot"><span>馆藏 1,423 · 文件 1,510 · 重复待清 3</span><span>每屏约 40 本 · 列可虚拟化</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">1024 档：行式目录为主视图（网格降为切换项）；1440 档增加「出版社 / 语言」两列。每屏约 40 本——高密度。</p>
+
+  <h2>阅读器 · 同方向（双栏研究式）</h2>
+  <div class="frame">
+    <div class="reader">
+      <div class="r-main">
+        <div class="r-top"><span>← 馆藏</span><span>书名占位 · 第二章</span><span>38% · 2/7 章</span></div>
+        <div class="r-body"><div class="r-text">
+          <p>正文占位。左栏正文保持 58ch 量尺；选中文字 → 复制 / 高亮 / 笔记 / 书签。</p>
+          <p>右侧批注栏常驻：这是研究式阅读的骨架——边读边记，笔记与目录始终在一眼范围内。</p>
+        </div></div>
+        <div class="r-bot"><span>上一章</span><span>进度条 ——————————</span><span>下一章</span></div>
+      </div>
+      <div class="r-side">
+        <b style="font-size:12px;">本章目录</b>
+        <div class="h">标注（3）</div>
+        <div class="an">「原文引文占位……」<br/>我的笔记占位一行</div>
+        <div class="an">「原文引文占位……」<br/>高亮 · 无笔记</div>
+        <div class="h">书架动作</div>
+        <div>加入收藏 · 移动文件 · 导出笔记</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>秩序即品味</b>：常驻表头、对齐的表格化数字（tabular-nums）、统一种列宽——像一份被认真维护的馆藏目录。</li>
+    <li><b>反白选中行</b>：hover / 选中整行用黑底白字，一处分量足的强调胜过十处淡点缀。</li>
+    <li><b>小封面 26px</b>：封面在目录里是索引符号，不是主角——与方向 A/C 恰好相反的价值观。</li>
+    <li><b>批注常驻右栏</b>：阅读即研究，笔记不用唤出。</li>
+  </ul>
+</div>
+</body>
+</html>

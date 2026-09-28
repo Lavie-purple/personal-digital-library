@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>方向 C · 画廊 —— 封面即界面</title>
+<style>
+  :root { --ink:#141414; --ink2:#555; --ink3:#8a8a8a; --line:#1a1a1a; --line2:#ddd; --fill:#f4f4f4; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: #fff; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 40px 32px 80px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .12em; }
+  h1 { font-size: 26px; font-weight: 300; margin: 6px 0 4px; letter-spacing: .01em; }
+  h1 b { font-weight: 700; }
+  h2 { font-size: 14px; margin: 48px 0 8px; }
+  .claim { font-size: 14px; color: var(--ink2); margin-bottom: 20px; }
+  .frame { border: 1.5px solid var(--line); margin: 8px 0 6px; }
+  .note { font-size: 11px; color: var(--ink3); margin: 4px 0 0; }
+  .wall { display: flex; flex-direction: column; }
+  .tabs { display: flex; align-items: center; gap: 26px; padding: 20px 30px 16px; border-bottom: 1px solid var(--line2); }
+  .tabs .brand { font-size: 13px; font-weight: 300; letter-spacing: .2em; margin-right: 8px; }
+  .tabs .tb { font-size: 12px; color: var(--ink3); padding-bottom: 3px; }
+  .tabs .tb.on { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--ink); }
+  .tabs .search { margin-left: auto; border: 1px solid var(--line); padding: 6px 12px; font-size: 11.5px; color: var(--ink3); width: 200px; text-align: center; }
+  .tabs .plus { border: 1px solid var(--line); padding: 6px 14px; font-size: 12px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 34px 30px; padding: 30px; align-content: start; }
+  .pcard .cv { aspect-ratio: 2/3; border: 1px solid var(--line2); background: var(--fill); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--ink3); }
+  .pcard .cap { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; }
+  .pcard .tt { font-size: 12px; font-weight: 600; }
+  .pcard .pct { font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .pcard .au { font-size: 10.5px; color: var(--ink3); margin-top: 2px; }
+  .stat { display: flex; justify-content: space-between; padding: 9px 30px; font-size: 10.5px; color: var(--ink3); border-top: 1px solid var(--line2); }
+  .reader { height: 480px; position: relative; display: flex; flex-direction: column; }
+  .r-ghost { display: flex; justify-content: space-between; padding: 12px 22px; font-size: 11px; color: var(--ink3); border-bottom: 1px dashed var(--line2); }
+  .r-body { flex: 1; display: flex; justify-content: center; align-items: stretch; }
+  .r-text { width: 60ch; padding: 40px 0; }
+  .r-text p { font-size: 12px; color: var(--ink2); line-height: 2.05; margin: 0 0 15px; }
+  .r-hud { position: absolute; right: 18px; bottom: 16px; font-size: 11px; color: var(--ink2); border: 1px solid var(--line2); padding: 4px 10px; background: #fff; }
+  .r-foot { display: flex; justify-content: center; padding: 10px; border-top: 1px dashed var(--line2); font-size: 10.5px; color: var(--ink3); gap: 30px; }
+  ul.why { font-size: 12.5px; color: var(--ink2); line-height: 1.9; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="k">方向 C · WIREFRAME · GRAYSCALE</div>
+  <h1><b>画廊</b>（Gallery Wall）</h1>
+  <p class="claim">主张：先被封面打动，再决定读什么。去掉侧栏，封面放大到接近实体书，其余一切退成一条细线——美术馆挂画的逻辑。</p>
+
+  <h2>书架 · 1024</h2>
+  <div class="frame">
+    <div class="wall">
+      <div class="tabs">
+        <span class="brand">藏 · 书</span>
+        <span class="tb on">全部</span><span class="tb">在读</span><span class="tb">未读</span><span class="tb">已读</span><span class="tb">收藏</span>
+        <span class="tb">更多 ▾（分类 / 标签 / 书架 / 馆务，点开为整页目录，非弹层）</span>
+        <span class="search">搜索…</span>
+        <span class="plus">＋ 导入</span>
+      </div>
+      <div class="grid">
+        <div class="pcard"><div class="cv">封面占位</div><div class="cap"><span class="tt">书名占位</span><span class="pct">72%</span></div><div class="au">作者占位 · EPUB</div></div>
+        <div class="pcard"><div class="cv">封面占位</div><div class="cap"><span class="tt">书名占位</span><span class="pct">100%</span></div><div class="au">作者占位 · PDF</div></div>
+        <div class="pcard"><div class="cv">封面占位</div><div class="cap"><span class="tt">书名占位</span><span class="pct">—</span></div><div class="au">作者占位 · EPUB</div></div>
+        <div class="pcard"><div class="cv">封面占位</div><div class="cap"><span class="tt">书名占位</span><span class="pct">31%</span></div><div class="au">作者占位 · PDF</div></div>
+        <div class="pcard"><div class="cv">封面占位</div><div class="cap"><span class="tt">书名占位</span><span class="pct">45%</span></div><div class="au">作者占位 · MOBI</div></div>
+        <div class="pcard"><div class="cv">封面占位</div><div class="cap"><span class="tt">书名占位</span><span class="pct">—</span></div><div class="au">作者占位 · TXT</div></div>
+        <div class="pcard"><div class="cv">封面占位</div><div class="cap"><span class="tt">书名占位</span><span class="pct">100%</span></div><div class="au">作者占位 · TXT</div></div>
+        <div class="pcard"><div class="cv">封面占位</div><div class="cap"><span class="tt">书名占位</span><span class="pct">15%</span></div><div class="au">作者占位 · PDF</div></div>
+      </div>
+      <div class="stat"><span>全部 1,423 · 在读 12 · 待确认 2 · 丢失 1</span><span>每屏约 12 本 · 1440 档 6 列</span></div>
+    </div>
+  </div>
+  <p class="note">侧栏的全部内容（分类树 / 标签 / 书架 / 馆务）收进「更多 ▾」整页目录——线稿阶段这一取舍需要你点头。状态行常驻底部，保证计数不 hover-only。</p>
+
+  <h2>阅读器 · 同方向（沉浸式）</h2>
+  <div class="frame">
+    <div class="reader">
+      <div class="r-ghost"><span>← 书架</span><span>目录</span><span>搜索</span><span>标注</span><span>Aa</span></div>
+      <div class="r-body"><div class="r-text">
+        <p>正文占位。阅读时界面几乎不存在：无侧板、无双层顶栏，五个入口化作一条细虚线。</p>
+        <p>选中文字浮出：复制 / 高亮 / 笔记 / 书签。页码与百分比常驻右下角小牌——永远可读，但绝不打扰。</p>
+      </div></div>
+      <div class="r-hud">72% · 第 2 / 7 章</div>
+      <div class="r-foot"><span>──────　进度线　──────</span></div>
+    </div>
+  </div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>封面即界面</b>：4 列超大封面（1024），封面占据卡片 80% 面积——对一本书最大的尊重是把它放大。</li>
+    <li><b>字重三档只用三档</b>：细（品牌/大标题）· 半粗（书名）· 灰小（元数据），克制到吝啬。</li>
+    <li><b>导航做减法</b>：一行页签 + 一个居中搜索，其余收进整页目录——高级感的第一来源是"没有"。</li>
+    <li><b>阅读器近零 chrome</b>：虚线细条 + 右下常驻 HUD，正文量尺 60ch。</li>
+  </ul>
+  <p class="note" style="margin-top:10px;">风险提示：此方向把管理类操作（批量/分类/文件位置）都推到二级整页目录——如果你日常以"整理"为主而非"阅读"为主，B 方向更合适。</p>
+</div>
+</body>
+</html>
