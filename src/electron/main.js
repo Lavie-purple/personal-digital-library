@@ -13,7 +13,8 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const gotLock = app.requestSingleInstanceLock();
-app.setName('PersonalDigitalLibrary'); // SPEC §6：数据目录 %APPDATA%/PersonalDigitalLibrary（userData 跟随应用名）
+// SPEC §6：数据目录固定 %APPDATA%/PersonalDigitalLibrary（setName 在部分版本不影响已解析的 userData，显式 setPath 才可靠）
+app.setPath('userData', path.join(app.getPath('appData'), 'PersonalDigitalLibrary'));
 if (!gotLock) {
   app.quit();
 }
