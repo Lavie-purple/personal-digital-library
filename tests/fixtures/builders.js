@@ -7,7 +7,7 @@ const { buildZip } = require('../../src/core/util/zip');
  * 这些夹具同时验证"我们写入的结构"与"提取器的解析"双向一致。
  */
 
-/** EPUB2（meta name=cover）与 EPUB3（properties=cover-image）两种封面声明。 */
+/** EPUB2（meta name=cover）与 EPUB3（properties=cover-image）两种封面声明；支持多章节 + toc.ncx。 */
 function buildEpub({
   title = '三体',
   author = '刘慈欣',
@@ -19,8 +19,20 @@ function buildEpub({
   coverBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), // JPEG 魔数即够（只验提取不验图像）
   legacyCover = true,
   epub3Cover = true,
+  chapters = [{ id: 'ch1', title: '第一章', html: '<html><body><p>第一章内容</p></body></html>' }],
 } = {}) {
   const metaCover = legacyCover ? '<meta name="cover" content="cover-img"/>' : '';
+  const chapterManifest = chapters
+    .map((c) => `    <item id="${c.id}" href="${c.id}.xhtml" media-type="application/xhtml+xml"/>`)
+    .join('\n');
+  const chapterFiles = chapters.map((c) => ({ name: `OEBPS/${c.id}.xhtml`, data: c.html }));
+  const spineRefs = chapters.map((c) => `<itemref idref="${c.id}"/>`).join('');
+  const ncxPoints = chapters
+    .map((c, i) => `    <navPoint id="np-${i}" playOrder="${i + 1}">
+      <navLabel><text>${c.title}</text></navLabel>
+      <content src="${c.id}.xhtml"/>
+    </navPoint>`)
+    .join('\n');
   const opf = `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" unique-identifier="bookid" version="2.0">
   <metadata>
@@ -35,10 +47,19 @@ function buildEpub({
   </metadata>
   <manifest>
     <item id="cover-img" href="cover.jpg" media-type="image/jpeg"${epub3Cover ? ' properties="cover-image"' : ''}/>
-    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+${chapterManifest}
   </manifest>
-  <spine><itemref idref="ch1"/></spine>
+  <spine toc="ncx">${spineRefs}</spine>
 </package>`;
+  const ncx = `<?xml version="1.0" encoding="UTF-8"?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
+  <head><meta name="dtb:uid" content="${isbn}"/></head>
+  <docTitle><text>${title}</text></docTitle>
+  <navMap>
+${ncxPoints}
+  </navMap>
+</ncx>`;
   return buildZip([
     { name: 'mimetype', data: 'application/epub+zip' },
     {
@@ -49,8 +70,9 @@ function buildEpub({
 </container>`,
     },
     { name: 'OEBPS/content.opf', data: opf },
-    { name: 'OEBPS/ch1.xhtml', data: '<html><body>第一章</body></html>' },
+    { name: 'OEBPS/toc.ncx', data: ncx },
     { name: 'OEBPS/cover.jpg', data: coverBytes },
+    ...chapterFiles,
   ]);
 }
 
@@ -129,27 +151,59 @@ function buildMobi({ title = '三体', author = '刘慈欣', publisher = '重庆
   return Buffer.concat([dbHeader, rec0Info, rec1Info, record0, textRecord]);
 }
 
-/** 最小合法 PDF：目录/页/Info 字典 + xref（偏移程序化计算，保证 xref 精确）。 */
-function buildPdf({ title = 'San Ti', author = 'Liu Cixin', subject = 'Science Fiction Fixture' } = {}) {
+/** 最小合法 PDF：目录/页/Info 字典 + xref（偏移程序化计算，保证 xref 精确）；支持多页与书签（大纲）。 */
+function buildPdf({ title = 'San Ti', author = 'Liu Cixin', subject = 'Science Fiction Fixture', pages = 1, outline = null } = {}) {
   const escape = (s) => s.replace(/([\\()])/g, '\\$1');
-  const content = 'BT /F1 12 Tf 72 720 Td (Hello) Tj ET';
-  const objects = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>',
-    `<< /Title (${escape(title)}) /Author (${escape(author)}) /Subject (${escape(subject)}) >>`,
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-  ];
+  const bodies = [];
+  const ref = (n) => `${n} 0 R`;
+
+  // 对象编号：1 目录、2 页表、页与内容流成对跟随、Info、Outlines 及其条目
+  const pageRefs = [];
+  const firstPageObj = 3;
+  for (let i = 0; i < pages; i++) {
+    const pageNum = firstPageObj + i * 2;
+    const contentNum = pageNum + 1;
+    pageRefs.push(ref(pageNum));
+    const content = `BT /F1 12 Tf 72 720 Td (Page ${i + 1}) Tj ET`;
+    bodies[pageNum - 1] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${ref(contentNum)} >>`;
+    bodies[contentNum - 1] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+  }
+
+  const infoNum = firstPageObj + pages * 2;
+  bodies[infoNum - 1] = `<< /Title (${escape(title)}) /Author (${escape(author)}) /Subject (${escape(subject)}) >>`;
+
+  let outlinesNum = null;
+  if (outline && outline.length) {
+    outlinesNum = infoNum + 1;
+    const itemNums = outline.map((_, i) => outlinesNum + 1 + i);
+    bodies[outlinesNum - 1] =
+      `<< /Type /Outlines /First ${ref(itemNums[0])} /Last ${ref(itemNums[itemNums.length - 1])} /Count ${itemNums.length} >>`;
+    outline.forEach((item, i) => {
+      const targetPageNum = firstPageObj + item.pageIndex * 2;
+      // pdf.js 按 /Next /Prev 链遍历兄弟书签，缺链只会看到第一条
+      let node =
+        `<< /Title (${escape(item.title)}) /Parent ${ref(outlinesNum)} /Dest [${ref(targetPageNum)} /XYZ null null null]`;
+      if (i > 0) node += ` /Prev ${ref(itemNums[i - 1])}`;
+      if (i < itemNums.length - 1) node += ` /Next ${ref(itemNums[i + 1])}`;
+      node += ' >>';
+      bodies[itemNums[i] - 1] = node;
+    });
+  }
+
+  bodies[0] =
+    `<< /Type /Catalog /Pages 2 0 R${outlinesNum ? ` /Outlines ${ref(outlinesNum)} /PageMode /UseOutlines` : ''} >>`;
+  bodies[1] = `<< /Type /Pages /Kids [${pageRefs.join(' ')}] /Count ${pages} >>`;
+
   let body = '%PDF-1.4\n';
   const offsets = [];
-  objects.forEach((obj, i) => {
+  bodies.forEach((obj, i) => {
     offsets.push(body.length);
     body += `${i + 1} 0 obj\n${obj}\nendobj\n`;
   });
   const xrefStart = body.length;
-  let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  let xref = `xref\n0 ${bodies.length + 1}\n0000000000 65535 f \n`;
   for (const off of offsets) xref += `${String(off).padStart(10, '0')} 00000 n \n`;
-  const trailer = `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 4 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  const trailer = `trailer\n<< /Size ${bodies.length + 1} /Root 1 0 R /Info ${ref(infoNum)} >>\nstartxref\n${xrefStart}\n%%EOF`;
   return Buffer.from(body + xref + trailer, 'latin1');
 }
 
