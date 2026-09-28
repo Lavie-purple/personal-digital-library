@@ -1,17 +1,57 @@
 'use strict';
-// Electron 主进程入口（壳）。
-// 架构约束（docs/architecture.md）：核心业务在 src/core，禁止 require('electron')；
-// 主进程只负责窗口、生命周期与 IPC 装配，业务能力经 FileSystemService 等服务暴露。
-const { app, BrowserWindow } = require('electron');
+
+const { app, BrowserWindow, protocol, ipcMain, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+const { AppServices } = require('./services');
+const { registerIpcHandlers } = require('./ipc');
+
+// 自定义协议要赶在 app ready 前注册为特权协议（封面/书文件经它供给渲染层，且受目录白名单约束）
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'pdl-file', privileges: { standard: false, secure: true, supportFetchAPI: true, stream: true } },
+]);
+
+const gotLock = app.requestSingleInstanceLock();
+app.setName('PersonalDigitalLibrary'); // SPEC §6：数据目录 %APPDATA%/PersonalDigitalLibrary（userData 跟随应用名）
+if (!gotLock) {
+  app.quit();
+}
+
+let services = null;
+let mainWindow = null;
+
+function allowedPath(absPath) {
+  // 白名单：数据目录（封面/派生文件）+ 已登记的库根（书文件）。其余一律拒绝。
+  const normalized = path.normalize(absPath).toLowerCase();
+  const roots = [services.userDataDir, ...services.getRoots()].map((p) => path.normalize(p).toLowerCase());
+  return roots.some((root) => normalized === root || normalized.startsWith(root + path.sep));
+}
+
+function registerFileProtocol() {
+  protocol.handle('pdl-file', async (request) => {
+    try {
+      const raw = decodeURIComponent(new URL(request.url).pathname.replace(/^\/+/, ''));
+      const absPath = path.normalize(raw);
+      if (!allowedPath(absPath)) {
+        return new Response(`路径不在允许范围（数据目录/库根）：${absPath}`, { status: 403 });
+      }
+      if (!fs.existsSync(absPath)) {
+        return new Response(`文件不存在：${absPath}`, { status: 404 });
+      }
+      return net.fetch(pathToFileURL(absPath).toString());
+    } catch (err) {
+      return new Response(`pdl-file 协议错误：${err && err.message ? err.message : err}`, { status: 500 });
+    }
+  });
+}
 
 function createWindow() {
-  const win = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
-    minWidth: 1024, // SPEC §4 默认值：最小窗口宽度 1024px
-    minHeight: 640,
+    minWidth: services.config.minWindowWidth,
+    minHeight: services.config.minWindowHeight,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -19,24 +59,43 @@ function createWindow() {
       sandbox: true,
     },
   });
-
-  const rendererIndex = path.join(__dirname, '..', 'renderer', 'index.html');
-  if (fs.existsSync(rendererIndex)) {
-    win.loadFile(rendererIndex);
-  } else {
-    win.loadURL(
-      'data:text/html;charset=utf-8,' +
-        encodeURIComponent(
-          '<h1>Personal Digital Library</h1><p>核心层开发中（阶段 1）：UI 未接入。</p>'
-        )
-    );
-  }
+  mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(async () => {
+  // 冒烟自检：不开窗口，验证原生模块与服务装配，打印后退出（PDL_SMOKE=1）
+  if (process.env.PDL_SMOKE === '1') {
+    services = new AppServices({ userDataDir: app.getPath('userData') });
+    const result = services.selfCheck();
+    console.log(`SMOKE: ${JSON.stringify(result)}`);
+    app.exit(result.ok ? 0 : 1);
+    return;
+  }
+
+  services = new AppServices({ userDataDir: app.getPath('userData') });
+  registerFileProtocol();
+  registerIpcHandlers(ipcMain, services, {
+    dialog,
+    shell: require('electron').shell,
+    getWebContents: () => mainWindow && mainWindow.webContents,
+  });
+  createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('second-instance', () => {
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+  }
+});
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
-});
-app.on('second-instance', () => {
-  // 单实例约定：重复启动聚焦已有窗口（配合 requestSingleInstanceLock 使用，UI 阶段接入）
 });

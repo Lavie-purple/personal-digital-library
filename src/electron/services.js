@@ -1,0 +1,256 @@
+'use strict';
+
+const path = require('node:path');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const { loadConfig } = require('../core/config');
+const { openDatabase } = require('../core/db/connection');
+const LibraryIndexService = require('../core/services/library-index.service');
+const DedupService = require('../core/services/dedup.service');
+const ImportService = require('../core/services/import.service');
+const ScannerService = require('../core/services/scanner.service');
+const FileSystemService = require('../core/services/file-system.service');
+const ReadingProgressService = require('../core/services/reading-progress.service');
+const AnnotationService = require('../core/services/annotation.service');
+const { createReader } = require('../core/reader');
+
+const OPEN_FORMAT_PRIORITY = ['epub', 'pdf', 'txt', 'mobi']; // 打开顺序偏好（MOBI 适配器就绪前会明确报暂无）
+
+/**
+ * 应用服务容器：Electron 主进程唯一的业务装配点。
+ * 渲染层一律经 IPC 白名单（ipc.js）访问，禁止直接触碰本对象以外的 fs/db。
+ */
+class AppServices {
+  constructor({ userDataDir }) {
+    this.userDataDir = userDataDir;
+    const { values: config, configPath } = loadConfig(userDataDir);
+    this.config = config;
+    this.configPath = configPath;
+    this.coversDir = path.join(userDataDir, 'covers');
+    this.dbPath = path.join(userDataDir, 'library.db');
+
+    const { db, appliedMigrations } = openDatabase(this.dbPath);
+    this.db = db;
+    this.libraryIndex = new LibraryIndexService({ db });
+    this.dedup = new DedupService({ db });
+    this.importService = new ImportService({ db, libraryIndex: this.libraryIndex, dedup: this.dedup, coversDir: this.coversDir });
+    this.scanner = new ScannerService({ db, importService: this.importService, batchSize: config.scanBatchSize });
+    this.fileSystem = new FileSystemService({ db, trashAdapter: null }); // trashAdapter 由 main.js 注入 shell.trashItem
+    this.readingProgress = new ReadingProgressService({ db });
+    this.annotations = new AnnotationService({ db });
+
+    this.readerHandles = new Map(); // handle → { adapter }
+    this.nextHandle = 1;
+    this.appliedMigrations = appliedMigrations;
+  }
+
+  injectTrashAdapter(trashAdapter) {
+    this.fileSystem.trashAdapter = trashAdapter;
+  }
+
+  // ── 库根目录（kv 存储；逻辑分类 ≠ 物理路径，库根只是"允许扫描/移动的范围"）──
+
+  getRoots() {
+    const row = this.db.prepare("SELECT value FROM kv WHERE key = 'library.roots'").get();
+    return row ? JSON.parse(row.value) : [];
+  }
+
+  async addRoot(dir) {
+    const stat = await fsp.stat(dir).catch(() => null);
+    if (!stat || !stat.isDirectory()) throw new Error(`目录不存在或不可访问：${dir}`);
+    const roots = this.getRoots();
+    if (!roots.includes(dir)) {
+      roots.push(dir);
+      this.db
+        .prepare("INSERT INTO kv (key, value) VALUES ('library.roots', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .run(JSON.stringify(roots));
+    }
+    return roots;
+  }
+
+  async removeRoot(dir) {
+    const roots = this.getRoots().filter((r) => r !== dir);
+    this.db
+      .prepare("INSERT INTO kv (key, value) VALUES ('library.roots', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .run(JSON.stringify(roots));
+    return roots;
+  }
+
+  // ── 书架查询 ──
+
+  /** 视图过滤的 WHERE 片段与参数（口径见 SPEC §9：系统书架 = 查询口径不落冗余）。 */
+  #viewFilter(view, query) {
+    const clauses = [];
+    const params = [];
+    switch (view) {
+      case 'reading': clauses.push("b.reading_status = 'READING'"); break;
+      case 'unread': clauses.push("b.reading_status = 'UNREAD'"); break;
+      case 'completed': clauses.push("b.reading_status = 'COMPLETED'"); break;
+      case 'paused': clauses.push("b.reading_status = 'PAUSED'"); break;
+      case 'abandoned': clauses.push("b.reading_status = 'ABANDONED'"); break;
+      case 'favorites': clauses.push('EXISTS (SELECT 1 FROM book_shelf bs JOIN shelf s ON s.id = bs.shelf_id WHERE bs.book_id = b.id AND s.name = ? AND s.kind = ?)'); params.push('收藏', 'system'); break;
+      case 'uncategorized': clauses.push('b.category_id IS NULL'); break;
+      case 'recent': /* 最近加入：按添加时间排序即可 */ break;
+      default: break; // all
+    }
+    if (query) {
+      clauses.push('(b.title LIKE ? OR b.author LIKE ?)');
+      const like = `%${query}%`;
+      params.push(like, like);
+    }
+    return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
+  }
+
+  listBooks({ view = 'all', query = '', sort = 'addedDesc', offset = 0, limit = 60 } = {}) {
+    const { where, params } = this.#viewFilter(view, query);
+    const orderSql =
+      sort === 'titleAsc' ? 'b.title COLLATE NOCASE ASC'
+      : sort === 'lastReadDesc' ? 'b.last_read_at DESC'
+      : 'b.created_at DESC, b.id DESC';
+    const rows = this.db
+      .prepare(
+        `SELECT b.id, b.title, b.author, b.cover_path, b.reading_status, b.last_read_at, b.created_at,
+                COALESCE(rp.progress, 0) AS progress,
+                (SELECT GROUP_CONCAT(DISTINCT bf.format) FROM book_file bf WHERE bf.book_id = b.id AND bf.status != 'DUPLICATE') AS formats
+         FROM book b
+         LEFT JOIN reading_progress rp ON rp.book_id = b.id
+         ${where}
+         ORDER BY ${orderSql}
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, limit, offset);
+    return rows.map((r) => ({ ...r, formats: r.formats ? r.formats.split(',') : [] }));
+  }
+
+  countBooks({ view = 'all', query = '' } = {}) {
+    const { where, params } = this.#viewFilter(view, query);
+    return this.db.prepare(`SELECT COUNT(*) AS n FROM book b ${where}`).get(...params).n;
+  }
+
+  getBook(id) {
+    const book = this.db.prepare('SELECT * FROM book WHERE id = ?').get(id);
+    if (!book) return null;
+    const files = this.db
+      .prepare("SELECT id, path, filename, format, size, status, status_detail AS statusDetail, file_modified_at FROM book_file WHERE book_id = ? AND status != 'DUPLICATE' ORDER BY id")
+      .all(id);
+    const progress = this.db.prepare('SELECT progress, position, last_opened_at, total_reading_time_ms FROM reading_progress WHERE book_id = ?').get(id) || null;
+    const annotationRows = this.annotations.listAnnotations(id);
+    const category = book.category_id ? this.db.prepare('SELECT id, name, parent_id FROM category WHERE id = ?').get(book.category_id) : null;
+    const tags = this.db.prepare('SELECT t.id, t.name FROM tag t JOIN book_tag bt ON bt.tag_id = t.id WHERE bt.book_id = ?').all(id);
+    return { ...book, files, progress, annotations: annotationRows, category, tags };
+  }
+
+  /** 库健康四计数（SPEC §17 Dashboard）。口径：元数据缺失 = 作者或出版社为空。 */
+  health() {
+    const count = (sql, ...params) => this.db.prepare(sql).get(...params).n;
+    return {
+      missing: count("SELECT COUNT(*) AS n FROM book_file WHERE status = 'MISSING'"),
+      duplicates: count("SELECT COUNT(*) AS n FROM book_file WHERE status = 'DUPLICATE'"),
+      errors: count("SELECT COUNT(*) AS n FROM book_file WHERE status = 'ERROR'"),
+      uncategorized: count('SELECT COUNT(*) AS n FROM book WHERE category_id IS NULL'),
+      metadataMissing: count("SELECT COUNT(*) AS n FROM book WHERE author IS NULL OR author = '' OR publisher IS NULL OR publisher = ''"),
+      reviewPending: count('SELECT COUNT(*) AS n FROM review_queue WHERE resolved_at IS NULL'),
+      totalBooks: count('SELECT COUNT(*) AS n FROM book'),
+      totalFiles: count('SELECT COUNT(*) AS n FROM book_file'),
+    };
+  }
+
+  listReviews() {
+    return this.libraryIndex.listPendingReviews();
+  }
+
+  resolveReview(id, resolution) {
+    return this.libraryIndex.resolveReview(id, resolution);
+  }
+
+  // ── 阅读器句柄管理（locator 数学只在这里做，渲染层只上报比例/页码）──
+
+  async openReader(bookId) {
+    const files = this.db
+      .prepare("SELECT id, path, format FROM book_file WHERE book_id = ? AND status = 'AVAILABLE' ORDER BY id")
+      .all(bookId);
+    if (!files.length) throw new Error(`该书没有可打开的可用文件：book#${bookId}`);
+    files.sort((a, b) => OPEN_FORMAT_PRIORITY.indexOf(a.format) - OPEN_FORMAT_PRIORITY.indexOf(b.format));
+    const file = files[0];
+
+    const adapter = createReader(file.format);
+    await adapter.open(file.path);
+    const handle = this.nextHandle++;
+    this.readerHandles.set(handle, { adapter, bookId, fileId: file.id, format: file.format });
+
+    const session = this.readingProgress.openBook(bookId, file.id);
+    const info = adapter.getDocumentInfo();
+    const toc = await adapter.getToc();
+    const sections =
+      file.format === 'epub'
+        ? this.readerHandles.get(handle).adapter.sections.map((s, i) => ({ index: i, title: (this.readerHandles.get(handle).adapter.getToc().find((t) => t.locator.sectionIndex === i) || {}).title || null, html: s.html, textLength: s.text.length }))
+        : null;
+    return {
+      handle,
+      sessionId: session.sessionId,
+      fileId: file.id,
+      format: file.format,
+      filePath: file.path,
+      info,
+      toc,
+      sections,
+      resume: session.resume,
+      position: session.position,
+      progress: session.progress,
+      title: this.db.prepare('SELECT title FROM book WHERE id = ?').get(bookId).title,
+    };
+  }
+
+  /** 渲染层上报 { sectionIndex?, page?, ratio? } → 主进程换算 locator 并落库。 */
+  async saveReaderProgress(handle, payload) {
+    const entry = this.readerHandles.get(handle);
+    if (!entry) throw new Error(`阅读句柄不存在或已关闭：handle=${handle}`);
+    const { adapter } = entry;
+    let locator;
+    if (entry.format === 'pdf') {
+      locator = adapter.normalizeLocator({ kind: 'pdf', page: payload.page || 1 });
+    } else {
+      const textLength = entry.format === 'epub' ? adapter.sections[payload.sectionIndex || 0].text.length : adapter.text.length;
+      const charOffset = Math.max(0, Math.min(textLength, Math.round((payload.ratio || 0) * textLength)));
+      const base = { charOffset };
+      locator = entry.format === 'epub'
+        ? adapter.normalizeLocator({ kind: 'epub', sectionIndex: payload.sectionIndex || 0, ...base, anchorText: adapter.sections[payload.sectionIndex || 0].text.slice(charOffset, charOffset + 32) })
+        : adapter.normalizeLocator({ kind: 'txt', ...base });
+    }
+    const progress = adapter.computeProgress(locator);
+    this.readingProgress.saveProgress(entry.bookId, { fileId: entry.fileId, locator, progress });
+    return { progress, locator };
+  }
+
+  async closeReader(handle, { sessionId, payload = null }) {
+    const entry = this.readerHandles.get(handle);
+    let last = null;
+    if (entry && payload) {
+      last = await this.saveReaderProgress(handle, payload).catch(() => null);
+    }
+    if (entry) {
+      await entry.adapter.close().catch(() => {});
+      this.readerHandles.delete(handle);
+    }
+    if (sessionId != null) this.readingProgress.closeBook(sessionId, { locator: last ? last.locator : null, progress: last ? last.progress : null });
+    return { ok: true };
+  }
+
+  // ── 冒烟自检（PDL_SMOKE=1：不开窗口，验证原生模块与服务装配，打印后退出）──
+
+  selfCheck() {
+    const tables = this.db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table'").get().n;
+    const betterSqlite = (() => { try { return require('better-sqlite3/package.json').version; } catch { return 'unknown'; } })();
+    return {
+      ok: tables >= 15,
+      dbPath: this.dbPath,
+      appliedMigrations: this.appliedMigrations,
+      tables,
+      betterSqlite3: betterSqlite,
+      services: ['libraryIndex', 'dedup', 'importService', 'scanner', 'fileSystem', 'readingProgress', 'annotations'].filter((k) => this[k]).length,
+      roots: this.getRoots().length,
+    };
+  }
+}
+
+module.exports = { AppServices };

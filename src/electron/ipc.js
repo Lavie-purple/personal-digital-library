@@ -1,0 +1,78 @@
+'use strict';
+
+/**
+ * IPC 白名单（docs/architecture.md §6）：channel 命名 domain:action，全部显式注册；
+ * 渲染层经 preload 的 contextBridge 拿到的是固定方法集，不是通用 invoke。
+ */
+
+function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents }) {
+  const handle = (channel, fn) => {
+    ipcMain.handle(channel, async (_event, payload) => {
+      try {
+        return { ok: true, data: await fn(payload || {}) };
+      } catch (err) {
+        // 错误原文必须回显（AGENTS.md 排障纪律）：message 带底层原因
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    });
+  };
+
+  handle('dialog:pickFolder', async () => {
+    const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
+    if (result.canceled || !result.filePaths.length) return null;
+    return result.filePaths[0];
+  });
+
+  handle('settings:get', () => ({
+    userDataDir: services.userDataDir,
+    coversDir: services.coversDir,
+    config: services.config,
+    configPath: services.configPath,
+  }));
+
+  handle('library:listRoots', () => services.getRoots());
+  handle('library:addRoot', ({ dir }) => services.addRoot(dir));
+  handle('library:removeRoot', ({ dir }) => services.removeRoot(dir));
+
+  handle('scan:start', async ({ roots } = {}) => {
+    const targets = roots && roots.length ? roots : services.getRoots();
+    if (!targets.length) throw new Error('尚未登记任何图书馆目录，请先添加');
+    const sender = getWebContents();
+    const report = await services.scanner.scanRoots(targets, {
+      onProgress: (progress) => {
+        if (sender && !sender.isDestroyed()) sender.send('scan:progress', progress);
+      },
+    });
+    return report;
+  });
+
+  handle('library:listBooks', ({ view, query, sort, offset, limit }) =>
+    services.listBooks({ view, query, sort, offset, limit }));
+  handle('library:countBooks', ({ view, query }) => services.countBooks({ view, query }));
+  handle('library:getBook', ({ id }) => services.getBook(id));
+  handle('library:health', () => services.health());
+
+  handle('review:list', () => services.listReviews());
+  handle('review:resolve', ({ id, resolution }) => services.resolveReview(id, resolution));
+
+  handle('fs:moveFile', async ({ fileId, targetDir }) => {
+    const result = await services.fileSystem.move(fileId, targetDir);
+    return result;
+  });
+  handle('fs:renameFile', ({ fileId, newFilename }) => services.fileSystem.rename(fileId, newFilename));
+  handle('fs:deleteFile', ({ fileId, mode }) => services.fileSystem.deleteFile(fileId, { mode }));
+
+  handle('reader:open', ({ bookId }) => services.openReader(bookId));
+  handle('reader:saveProgress', ({ handle, payload }) => services.saveReaderProgress(handle, payload));
+  handle('reader:close', ({ handle, sessionId, payload }) => services.closeReader(handle, { sessionId, payload }));
+
+  handle('annotations:add', (p) => services.annotations.addAnnotation(p));
+  handle('annotations:list', ({ bookId }) => services.annotations.listAnnotations(bookId));
+
+  // 回收站适配器注入（SPEC §4 默认值 7）
+  if (shell && typeof shell.trashItem === 'function') {
+    services.injectTrashAdapter({ trash: (filePath) => shell.trashItem(filePath) });
+  }
+}
+
+module.exports = { registerIpcHandlers };
