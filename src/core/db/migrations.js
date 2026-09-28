@@ -9,7 +9,7 @@
  *  - 时间戳口径：全库统一 UTC ISO-8601（strftime '%Y-%m-%dT%H:%M:%SZ'）
  */
 
-const CURRENT_SCHEMA_VERSION = 1;
+const CURRENT_SCHEMA_VERSION = 2;
 
 const MIGRATIONS = [
   {
@@ -178,6 +178,40 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 2,
+    name: 'review-queue-and-normalized-columns',
+    up: (db) => {
+      db.exec(`
+        -- Needs Review 队列（SPEC §13：likely/possible 不得自动合并，等用户确认）
+        CREATE TABLE review_queue (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          existing_book_id INTEGER NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+          incoming_book_id INTEGER NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+          incoming_file_id INTEGER NOT NULL REFERENCES book_file(id) ON DELETE CASCADE,
+          match_type TEXT NOT NULL CHECK (match_type IN ('likely_same_book','possible_same_book')),
+          score INTEGER,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          resolved_at TEXT,
+          resolution TEXT CHECK (resolution IN ('merged','rejected'))
+        );
+
+        -- 归一化列：去重查询的索引基础（禁止 O(n²) 的关键）
+        ALTER TABLE book ADD COLUMN norm_title TEXT;
+        ALTER TABLE book ADD COLUMN norm_author TEXT;
+        CREATE INDEX idx_book_norm_title_author ON book(norm_title, norm_author);
+        CREATE INDEX idx_book_isbn ON book(isbn);
+        CREATE INDEX idx_book_file_path_prefix ON book_file(path);
+      `);
+      // 存量数据回填归一化列（当前均为空库，仍按可重跑逻辑写）
+      const normalize = require('../util/normalize').normalizeText;
+      const rows = db.prepare('SELECT id, title, author FROM book').all();
+      const update = db.prepare('UPDATE book SET norm_title = ?, norm_author = ? WHERE id = ?');
+      for (const row of rows) {
+        update.run(normalize(row.title), normalize(row.author), row.id);
+      }
+    },
+  },
 ];
 
 /**
@@ -186,6 +220,12 @@ const MIGRATIONS = [
  * @returns {number[]} 本次实际应用的版本号列表
  */
 function runMigrations(db) {
+  // 顺序守卫：迁移必须按版本号升序排列（排列错误 = 全新库上先跑依赖表的新版本）
+  for (let i = 1; i < MIGRATIONS.length; i++) {
+    if (MIGRATIONS[i].version <= MIGRATIONS[i - 1].version) {
+      throw new Error(`迁移数组顺序错误：${MIGRATIONS[i - 1].version} 之后出现 ${MIGRATIONS[i].version}`);
+    }
+  }
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_version (
       version INTEGER PRIMARY KEY,

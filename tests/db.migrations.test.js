@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const { makeTempWorkspace } = require('./helpers');
 const { openDatabase, CURRENT_SCHEMA_VERSION } = require('../src/core/db/connection');
+const { runMigrations, MIGRATIONS } = require('../src/core/db/migrations');
 
 const EXPECTED_TABLES = [
   'schema_version',
@@ -23,12 +24,13 @@ const EXPECTED_TABLES = [
   'operation_journal',
   'scan_checkpoint',
   'kv',
+  'review_queue',
 ];
 
-test('全新库：v1 一次应用、登记版本、建齐全部表', async () => {
+test('全新库：迁移按序一次应用、登记版本、建齐全部表', async () => {
   const ws = await makeTempWorkspace();
   try {
-    assert.deepEqual(ws.appliedMigrations, [1]);
+    assert.deepEqual(ws.appliedMigrations, [1, 2]);
     assert.equal(
       ws.db.prepare('SELECT MAX(version) AS v FROM schema_version').get().v,
       CURRENT_SCHEMA_VERSION
@@ -40,6 +42,34 @@ test('全新库：v1 一次应用、登记版本、建齐全部表', async () =>
     for (const t of EXPECTED_TABLES) {
       assert.ok(tables.includes(t), `缺表：${t}`);
     }
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('升级路径：真实 v1 旧库打开后自动补 v2', async () => {
+  const ws = await makeTempWorkspace();
+  const oldDbPath = path.join(ws.root, 'old.db');
+  try {
+    // 手工构造 v1 库：只回放 MIGRATIONS 中 version=1 的 up 并登记版本 1
+    const v1 = MIGRATIONS.find((m) => m.version === 1);
+    const Database = require('better-sqlite3');
+    const old = new Database(oldDbPath);
+    old.exec(`CREATE TABLE schema_version (
+      version INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+    )`);
+    old.transaction(() => {
+      v1.up(old);
+      old.prepare('INSERT INTO schema_version (version, name) VALUES (1, ?)').run(v1.name);
+    })();
+    old.close();
+
+    const reopened = openDatabase(oldDbPath);
+    assert.deepEqual(reopened.appliedMigrations, [2]);
+    assert.ok(reopened.db.prepare("SELECT name FROM sqlite_master WHERE name = 'review_queue'").get());
+    reopened.db.close();
   } finally {
     await ws.cleanup();
   }
@@ -90,7 +120,7 @@ test('禁止降级：库版本高于程序支持版本时拒绝打开', async ()
   const ws = await makeTempWorkspace();
   const dbPath = path.join(ws.root, 'library.db');
   try {
-    ws.db.prepare('UPDATE schema_version SET version = 99').run();
+    ws.db.prepare('UPDATE schema_version SET version = 99 WHERE version = (SELECT MAX(version) FROM schema_version)').run();
     ws.db.close();
     assert.throws(() => openDatabase(dbPath), /禁止降级/);
   } finally {
