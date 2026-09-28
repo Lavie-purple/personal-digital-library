@@ -1,0 +1,27 @@
+/* ==========================================================================
+   视觉基线 v1（样张 · 待用户确认后锁定——04-流程路线图 环节4「视觉样张先锁后铺」）
+   基调：纸质图书馆——暖纸底色、皮革棕主色、低饱和、细边框；信息密度优先。
+   动效：仅 hover 抬升与进度条过渡，120ms ease-out，不做装饰性动画。
+   ========================================================================== */
+:root {
+  --font-ui: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+  --bg: #f6f4f0;
+  --surface: #fffdf9;
+  --surface-2: #efece6;
+  --ink: #24211c;
+  --ink-muted: #7a7468;
+  --line: #e3ddd2;
+  --line-strong: #cfc7b8;
+  --accent: #8a5a2b;
+  --accent-hover: #744a22;
+  --accent-ink: #fffdf9;
+  --ok: #4c7a3d;
+  --warn: #a3641f;
+  --danger: #a23b2e;
+  --radius-card: 10px;
+  --radius-ctl: 6px;
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px;
+  --shadow-card: 0 1px 2px rgb(36 33 28 / .06), 0 4px 14px rgb(36 33 28 / .05);
+  --shadow-pop: 0 6px 24px rgb(36 33 28 / .14);
+  --dur: 120ms;
+}

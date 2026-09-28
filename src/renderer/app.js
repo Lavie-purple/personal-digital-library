@@ -1,0 +1,360 @@
+import { api, IS_MOCK, STATUS_ZH } from './api.js';
+
+const state = {
+  view: 'all',
+  query: '',
+  sort: 'addedDesc',
+  mode: 'grid',
+  books: [],
+  total: 0,
+  offset: 0,
+  limit: 60,
+  selected: new Set(),
+  scanning: false,
+};
+
+const $ = (sel) => document.querySelector(sel);
+const content = $('#content');
+
+const VIEWS = [
+  ['all', '全部图书'], ['recent', '最近加入'], ['reading', '正在阅读'],
+  ['unread', '未开始'], ['completed', '已读'], ['paused', '暂停'], ['abandoned', '弃读'],
+  ['favorites', '收藏'],
+];
+
+function coverSrc(book) {
+  if (!book.cover_path) return null;
+  // 真实模式：封面走 pdl-file 白名单协议；mock 模式：已是 data URI
+  if (book.cover_path.startsWith('data:')) return book.cover_path;
+  return `pdl-file://${encodeURIComponent(book.cover_path)}`;
+}
+
+function statusChip(status) {
+  const zh = STATUS_ZH[status] || status;
+  return `<span class="chip status-${status}">${zh}</span>`;
+}
+
+function renderViewNav() {
+  $('#view-nav').innerHTML =
+    `<div class="group-title">书架</div>` +
+    VIEWS.map(([view, label]) =>
+      `<button class="nav-item ${state.view === view ? 'active' : ''}" data-view="${view}">${label} <span class="count" data-count="${view}"></span></button>`
+    ).join('');
+  $('#view-nav').querySelectorAll('[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.view = btn.dataset.view;
+      state.offset = 0;
+      renderViewNav();
+      refresh().then(renderGrid);
+    });
+  });
+}
+
+async function renderCounts() {
+  for (const [view] of VIEWS) {
+    const n = await api.countBooks({ view, query: '' });
+    const el = document.querySelector(`[data-count="${view}"]`);
+    if (el) el.textContent = n;
+  }
+}
+
+function cardHtml(book) {
+  const src = coverSrc(book);
+  const pct = (book.progress / 100).toFixed(1);
+  const cover = src
+    ? `<img src="${src}" alt="" loading="lazy" />`
+    : `<div class="cover-fallback">暂无封面<br/>${book.formats.join(' · ')}</div>`;
+  const body = `
+    <div class="rc-main">
+      <div class="title">${escapeHtml(book.title)}</div>
+      <div class="author">${escapeHtml(book.author || '佚名')}</div>
+      <div class="progress-track"><div class="progress-bar" style="width:${(book.progress / 100).toFixed(1)}%"></div></div>
+      <div class="meta-row">${statusChip(book.reading_status)}<span class="formats">${book.formats.join(' / ')}</span></div>
+    </div>`;
+  if (state.mode === 'list') {
+    return `<div class="card row-card ${state.selected.has(book.id) ? 'selected' : ''}" data-id="${book.id}">
+      <div class="cover">${cover}</div>${body}<div class="rc-side"><span class="formats">${pct}%</span></div></div>`;
+  }
+  return `<div class="card ${state.selected.has(book.id) ? 'selected' : ''}" data-id="${book.id}">
+    <div class="cover">${cover}</div>
+    <div class="title">${escapeHtml(book.title)}</div>
+    <div class="author">${escapeHtml(book.author || '佚名')}</div>
+    <div class="progress-track"><div class="progress-bar" style="width:${pct}%"></div></div>
+    <div class="meta-row">${statusChip(book.reading_status)}<span class="formats">${book.formats.join(' / ')}</span></div>
+  </div>`;
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function refresh() {
+  state.total = await api.countBooks({ view: state.view, query: state.query });
+}
+
+function renderGrid({ append = false } = {}) {
+  if (!append) {
+    state.books = [];
+    state.offset = 0;
+  }
+  const fragment = document.createElement('div');
+  fragment.innerHTML = state.books.map(cardHtml).join('');
+  if (!append) {
+    content.innerHTML = '';
+    if (state.total === 0) {
+      content.innerHTML = `<div class="empty">
+        <div class="empty-title">${state.query ? '无匹配书籍' : '图书馆还是空的'}</div>
+        <div>${state.query ? '换个关键词，或点右侧「清除筛选」。' : '点右上角「导入 / 扫描」，把散落的 PDF / EPUB / MOBI / TXT 收进来。'}</div>
+      </div>`;
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = `grid ${state.mode === 'list' ? 'list-view' : ''}`;
+    grid.id = 'grid';
+    content.appendChild(grid);
+    const sentinel = document.createElement('div');
+    sentinel.className = 'sentinel';
+    sentinel.id = 'sentinel';
+    content.appendChild(sentinel);
+    bindCardEvents();
+    bindSentinel();
+  }
+  const grid = $('#grid');
+  while (fragment.firstChild) grid.appendChild(fragment.firstChild);
+}
+
+async function loadMore() {
+  if (state.loading || state.books.length >= state.total) return;
+  state.loading = true;
+  const page = await api.listBooks({ view: state.view, query: state.query, sort: state.sort, offset: state.offset, limit: state.limit });
+  state.books.push(...page);
+  state.offset += page.length;
+  renderGrid({ append: state.offset > page.length });
+  $('#stat-books').textContent = `藏书 ${state.books.length} / ${state.total}（口径：Book 数，不含重复文件）`;
+  state.loading = false;
+}
+
+function bindSentinel() {
+  const old = $('#sentinel');
+  if (!old || old.dataset.bound) return;
+  old.dataset.bound = '1';
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) loadMore();
+  });
+  io.observe(old);
+}
+
+function bindCardEvents() {
+  $('#grid').onclick = (event) => {
+    const card = event.target.closest('.card');
+    if (!card) return;
+    const id = Number(card.dataset.id);
+    if (event.ctrlKey || event.metaKey) {
+      state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id);
+      card.classList.toggle('selected');
+    } else {
+      openDetail(id);
+    }
+  };
+}
+
+// ── 详情抽屉 ──
+
+async function openDetail(bookId) {
+  const book = await api.getBook(bookId);
+  const missingFile = book.files.find((f) => f.status === 'MISSING' || f.status === 'ERROR');
+  const overlay = $('#overlay-root');
+  const cover = coverSrc(book);
+  overlay.innerHTML = `
+    <div class="drawer-mask" id="drawer-mask"></div>
+    <div class="drawer">
+      <h3>${escapeHtml(book.title)}</h3>
+      <div class="sub">${escapeHtml(book.author || '佚名')}${book.publisher ? ' · ' + escapeHtml(book.publisher) : ''}</div>
+      ${cover ? `<img class="cover-lg" src="${cover}" alt="" />` : ''}
+      <dl class="kv">
+        <dt>阅读状态</dt><dd>${STATUS_ZH[book.reading_status] || book.reading_status}</dd>
+        <dt>进度</dt><dd>${((book.progress?.progress || 0) / 100).toFixed(1)}%</dd>
+        <dt>累计阅读</dt><dd>${Math.round((book.progress?.total_reading_time_ms || 0) / 60000)} 分钟</dd>
+        <dt>语言</dt><dd>${escapeHtml(book.language || '—')}</dd>
+        <dt>出版日期</dt><dd>${escapeHtml(book.publication_date || '—')}</dd>
+        <dt>ISBN</dt><dd>${escapeHtml(book.isbn || '—')}</dd>
+        <dt>分类</dt><dd>${book.category ? escapeHtml(book.category.name) : '未分类'}</dd>
+        <dt>标签</dt><dd>${book.tags.map((t) => escapeHtml(t.name)).join('、') || '—'}</dd>
+      </dl>
+      ${missingFile ? '<div class="missing-banner">有文件丢失或错误——文件仍在原位置时可用「重新定位」修复。</div>' : ''}
+      <div class="section-title">文件（${book.files.length}）</div>
+      ${book.files.map((f) => `
+        <div class="file-row">
+          <div class="f-status st-${f.status}">[${f.status}] ${escapeHtml(f.filename)} · ${f.format.toUpperCase()} · ${(f.size / 1048576).toFixed(1)} MB</div>
+          <div class="f-path">${escapeHtml(f.path)}</div>
+          <div style="margin-top:6px; display:flex; gap:6px;">
+            <button class="btn small" data-act="move" data-file="${f.id}">移动到…</button>
+            <button class="btn small" data-act="rename" data-file="${f.id}">重命名</button>
+            <button class="btn small danger" data-act="delete" data-file="${f.id}">删除</button>
+          </div>
+        </div>`).join('')}
+      <div class="section-title">标注（${book.annotations.length}）</div>
+      ${book.annotations.map((a) => `<div class="file-row">[${a.type}] ${escapeHtml(a.selected_text || '')}<br/>${escapeHtml(a.content || '')}</div>`).join('') || '<div class="sub">暂无标注——阅读时选中文本即可添加。</div>'}
+      <div class="actions">
+        <button class="btn primary" id="btn-read">打开阅读</button>
+        <button class="btn" id="btn-close-drawer">关闭</button>
+      </div>
+    </div>`;
+  $('#drawer-mask').onclick = closeDrawer;
+  $('#btn-close-drawer').onclick = closeDrawer;
+  $('#btn-read').onclick = () => {
+    alert('阅读器在阶段 4 后半接入（当前先锁书架视觉基线）');
+  };
+  overlay.querySelectorAll('[data-act]').forEach((btn) => {
+    btn.onclick = () => handleFileAction(btn.dataset.act, Number(btn.dataset.file), book);
+  });
+}
+
+function closeDrawer() {
+  $('#overlay-root').innerHTML = '';
+}
+
+async function handleFileAction(act, fileId, book) {
+  if (act === 'move') {
+    const dir = await api.pickFolder();
+    if (!dir) return;
+    if (!confirm(`移动真实文件到：\n${dir}\n\n确认执行（先校验 → 移动 → 校验 → 才写数据库）。`)) return;
+    const r = await api.moveFile(fileId, dir);
+    r.ok === false ? alert(`移动失败：${r.error}`) : refreshAll();
+  } else if (act === 'rename') {
+    const file = book.files.find((f) => f.id === fileId);
+    const name = prompt('新文件名：', file.filename);
+    if (!name || name === file.filename) return;
+    const r = await api.renameFile(fileId, name);
+    r.ok === false ? alert(`重命名失败：${r.error}`) : refreshAll();
+  } else if (act === 'delete') {
+    // 删除三档（SPEC 锁死项 5）：这里提供两档，永久删除须二次输入确认
+    const mode = confirm('「确定」= 移出库并删文件（进回收站，可恢复）\n「取消」= 仅移出库，文件不动') ? 'trash' : 'library-only';
+    if (mode === 'library-only') {
+      alert('仅移出库：文件保留（该操作在阶段 4 后半接入完整实现）');
+      return;
+    }
+    const r = await api.deleteFile(fileId, { mode });
+    r.ok === false ? alert(`删除失败：${r.error}`) : (closeDrawer(), refreshAll());
+  }
+}
+
+async function refreshAll() {
+  closeDrawer();
+  await Promise.all([renderCounts(), refresh()]);
+  renderGrid();
+  renderHealth();
+}
+
+// ── 健康盒 ──
+
+async function renderHealth() {
+  const h = await api.getHealth();
+  $('#health-box').innerHTML = `
+    <div class="h-row"><span>藏书</span><span>${h.totalBooks}</span></div>
+    <div class="h-row"><span>文件丢失</span><span class="${h.missing ? 'h-danger' : ''}">${h.missing}</span></div>
+    <div class="h-row"><span>疑似重复</span><span class="${h.duplicates ? 'h-warn' : ''}">${h.duplicates}</span></div>
+    <div class="h-row"><span>待人工确认</span><span class="${h.reviewPending ? 'h-warn' : ''}">${h.reviewPending}</span></div>
+    <div class="h-row"><span>未分类</span><span>${h.uncategorized}</span></div>
+    <div class="h-row"><span>元数据缺失</span><span>${h.metadataMissing}</span></div>`;
+  $('#count-uncategorized').textContent = h.uncategorized;
+}
+
+// ── 扫描弹层 ──
+
+async function openScanModal() {
+  const roots = await api.listRoots();
+  const overlay = $('#overlay-root');
+  overlay.innerHTML = `
+    <div class="modal-mask" id="modal-mask">
+      <div class="modal">
+        <h3>导入 / 扫描</h3>
+        <div class="sub" style="color:var(--ink-muted); font-size:12px;">登记图书馆目录（主图书馆 + 外部目录都可），扫描只读文件、绝不移动。</div>
+        <button class="btn" id="btn-add-root">＋ 添加文件夹…</button>
+        <div class="roots-list" id="roots-list"></div>
+        <div class="progress-track"><div class="progress-bar" id="scan-bar" style="width:0%"></div></div>
+        <div class="scan-log" id="scan-log"></div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button class="btn primary" id="btn-start-scan">开始扫描</button>
+          <button class="btn" id="btn-scan-close">关闭</button>
+        </div>
+      </div>
+    </div>`;
+  const renderRoots = (list) => {
+    $('#roots-list').innerHTML = list.length
+      ? list.map((r) => `<div class="r-item"><span>${escapeHtml(r)}</span><button class="btn small" data-rm="${escapeHtml(r)}">移除</button></div>`).join('')
+      : '<div class="r-item" style="color:var(--ink-muted)">尚未登记目录——先「添加文件夹」</div>';
+    $('#roots-list').querySelectorAll('[data-rm]').forEach((b) => {
+      b.onclick = async () => { renderRoots(await api.removeRoot(b.dataset.rm)); };
+    });
+  };
+  renderRoots(roots);
+  $('#modal-mask').onclick = (e) => { if (e.target.id === 'modal-mask') overlay.innerHTML = ''; };
+  $('#btn-scan-close').onclick = () => { overlay.innerHTML = ''; refreshAll(); };
+  $('#btn-add-root').onclick = async () => {
+    const dir = await api.pickFolder();
+    if (dir) renderRoots(await api.addRoot(dir));
+  };
+  $('#btn-start-scan').onclick = async () => {
+    const current = await api.listRoots();
+    if (!current.length) { alert('先添加至少一个文件夹'); return; }
+    $('#btn-start-scan').disabled = true;
+    $('#scan-log').textContent = '';
+    state.scanning = true;
+    setScanBusy(true);
+    try {
+      const report = await api.startScan(current);
+      $('#scan-log').textContent =
+        `发现 ${report.discovered} · 新入库 ${report.imported} · 归并 ${report.attached} · 重复 ${report.duplicates} · 待确认 ${report.review} · 无变化 ${report.unchanged} · 跳过 ${report.skipped} · 错误 ${report.errors.length}` +
+        (report.errors.length ? `\n${report.errors.slice(0, 5).map((e) => `${e.path}: ${e.error}`).join('\n')}` : '');
+      await refreshAll();
+    } catch (err) {
+      $('#scan-log').textContent = `扫描失败：${err.message}`;
+    } finally {
+      state.scanning = false;
+      setScanBusy(false);
+      $('#btn-start-scan').disabled = false;
+    }
+  };
+  if (!IS_MOCK) {
+    api.onScanProgress(({ root, batchDone, of }) => {
+      $('#scan-bar').style.width = `${Math.round((batchDone / Math.max(1, of)) * 100)}%`;
+      $('#scan-log').textContent = `扫描中：${root}\n批次 ${batchDone} / ${of}`;
+    });
+  }
+}
+
+function setScanBusy(busy) {
+  $('#scan-dot').classList.toggle('busy', busy);
+  $('#scan-status').textContent = busy ? '扫描任务：进行中…' : '扫描任务：空闲';
+}
+
+// ── 启动 ──
+
+$('#search-input').addEventListener('input', (e) => {
+  state.query = e.target.value.trim();
+  refreshAll();
+});
+$('#sort-select').addEventListener('change', (e) => {
+  state.sort = e.target.value;
+  refreshAll();
+});
+$('#view-toggle').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  state.mode = btn.dataset.mode;
+  $('#view-toggle').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+  renderGrid();
+});
+$('#btn-scan').addEventListener('click', openScanModal);
+
+if (IS_MOCK) {
+  const banner = document.createElement('div');
+  banner.className = 'mock-banner';
+  banner.textContent = '视觉样张 · mock 预览数据（真实数据流在 Electron 内运行）';
+  document.body.appendChild(banner);
+  $('#stat-mock').style.display = '';
+}
+
+renderViewNav();
+refreshAll();
