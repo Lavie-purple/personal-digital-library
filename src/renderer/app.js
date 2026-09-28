@@ -92,35 +92,33 @@ async function refresh() {
   state.total = await api.countBooks({ view: state.view, query: state.query });
 }
 
-function renderGrid({ append = false } = {}) {
-  if (!append) {
-    state.books = [];
-    state.offset = 0;
+function renderShell() {
+  content.innerHTML = '';
+  if (state.total === 0) {
+    content.innerHTML = `<div class="empty">
+      <div class="empty-title">${state.query ? '无匹配书籍' : '图书馆还是空的'}</div>
+      <div>${state.query ? '换个关键词，或点右侧「清除筛选」。' : '点右上角「导入 / 扫描」，把散落的 PDF / EPUB / MOBI / TXT 收进来。'}</div>
+    </div>`;
+    return;
   }
-  const fragment = document.createElement('div');
-  fragment.innerHTML = state.books.map(cardHtml).join('');
-  if (!append) {
-    content.innerHTML = '';
-    if (state.total === 0) {
-      content.innerHTML = `<div class="empty">
-        <div class="empty-title">${state.query ? '无匹配书籍' : '图书馆还是空的'}</div>
-        <div>${state.query ? '换个关键词，或点右侧「清除筛选」。' : '点右上角「导入 / 扫描」，把散落的 PDF / EPUB / MOBI / TXT 收进来。'}</div>
-      </div>`;
-      return;
-    }
-    const grid = document.createElement('div');
-    grid.className = `grid ${state.mode === 'list' ? 'list-view' : ''}`;
-    grid.id = 'grid';
-    content.appendChild(grid);
-    const sentinel = document.createElement('div');
-    sentinel.className = 'sentinel';
-    sentinel.id = 'sentinel';
-    content.appendChild(sentinel);
-    bindCardEvents();
-    bindSentinel();
-  }
-  const grid = $('#grid');
-  while (fragment.firstChild) grid.appendChild(fragment.firstChild);
+  const grid = document.createElement('div');
+  grid.className = `grid ${state.mode === 'list' ? 'list-view' : ''}`;
+  grid.id = 'grid';
+  grid.innerHTML = state.books.map(cardHtml).join('');
+  content.appendChild(grid);
+  const sentinel = document.createElement('div');
+  sentinel.className = 'sentinel';
+  sentinel.id = 'sentinel';
+  content.appendChild(sentinel);
+  bindCardEvents();
+  bindSentinel();
+}
+
+/** 全量重绘（数据同时重置）；mode/query 切换走这里。 */
+function renderGrid() {
+  state.books = [];
+  state.offset = 0;
+  renderShell();
 }
 
 async function loadMore() {
@@ -129,7 +127,14 @@ async function loadMore() {
   const page = await api.listBooks({ view: state.view, query: state.query, sort: state.sort, offset: state.offset, limit: state.limit });
   state.books.push(...page);
   state.offset += page.length;
-  renderGrid({ append: state.offset > page.length });
+  const grid = $('#grid');
+  if (!grid) {
+    renderShell();
+  } else {
+    const fragment = document.createElement('div');
+    fragment.innerHTML = page.map(cardHtml).join('');
+    while (fragment.firstChild) grid.appendChild(fragment.firstChild);
+  }
   $('#stat-books').textContent = `藏书 ${state.books.length} / ${state.total}（口径：Book 数，不含重复文件）`;
   state.loading = false;
 }
