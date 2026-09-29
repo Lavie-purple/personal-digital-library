@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Q · 观测台 —— 你的阅读，量化可见</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#dcdcdc; --fill:#f2f2f1; --bg:#fcfcfa; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 9px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .dial { font-size: 12px; color: var(--ink2); background: var(--fill); border-radius: 8px; padding: 10px 16px; margin: 0 0 20px; }
+  .dial b { color: var(--ink); }
+  /* 观测台 */
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 15px 24px; border-bottom: 1px solid var(--line); }
+  .top .t { font-size: 16px; font-weight: 700; }
+  .top .r { display: flex; gap: 12px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .top .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .top .seg span { padding: 5px 13px; }
+  .top .seg span.on { background: var(--ink); color: #fff; font-weight: 600; }
+  .obs { padding: 20px 24px 24px; }
+  .obs .h { font-size: 12px; font-weight: 700; margin: 18px 0 10px; }
+  /* 热力年历 */
+  .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 11px); gap: 3px; overflow-x: auto; padding-bottom: 6px; }
+  .heat i { width: 11px; height: 11px; border-radius: 2px; background: #ececec; }
+  .heat i.l1 { background: #c9c9c9; } .heat i.l2 { background: #8f8f8f; } .heat i.l3 { background: #4a4a4a; } .heat i.l4 { background: #111; }
+  .heatkey { display: flex; gap: 5px; align-items: center; font-size: 10px; color: var(--ink3); margin-top: 8px; }
+  .heatkey i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .duo { display: flex; gap: 14px; margin-top: 16px; }
+  .panel { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .panel .ph { font-size: 11px; color: var(--ink3); margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .bars .b { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 11.5px; }
+  .bars .bl { width: 96px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bars .bt { flex: 1; height: 10px; background: var(--fill); border-radius: 3px; position: relative; }
+  .bars .bt i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: 3px; }
+  .bars .bv { width: 52px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink3); }
+  .pace { font-size: 11.5px; color: var(--ink2); }
+  .pace .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .pace .row b { font-variant-numeric: tabular-nums; }
+  .mile { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 11px; color: var(--ink3); line-height: 1.9; }
+  /* 阅读器说明 */
+  .reader-note { border-top: 1px solid var(--line); background: var(--fill); padding: 14px 22px; font-size: 12px; color: var(--ink2); }
+  .reader-note b { color: var(--ink); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="gallery.html">画廊</a><a href="b-catalog.html">B · 编目厅</a><a href="d-workspace.html">D · 工作台</a><a href="g-typographic.html">G · 字阵</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a><a href="n-display.html">N · 陈列台</a><a href="o-command.html">O · 指挥台</a><a class="on" href="q-observatory.html">Q · 观测台</a><a href="r-constellation.html">R · 星图</a>
+</div>
+<div class="page">
+  <div class="k">方向 Q · MID-FIDELITY · GRAYSCALE · QUANTIFIED（范式：量化自我——数据全部来自 reading_session，单口径）</div>
+  <h1>观测台</h1>
+  <p class="claim">主张：你的阅读值得被看见。GitHub 贡献热力图式的阅读年历 + 每本书的配速曲线——不评价你读多快，只让「读过的每一天」有迹可循。</p>
+  <div class="dial">拨盘（视觉冒险度 <b>4</b> · 动效强度 <b>2</b> · 信息密度 <b>7</b>）——数据墨水比最大化：每一像素都是真实数据（reading_session 单口径，SPEC §9）。</div>
+
+  <h2>观测页 · 1024（1440 档：热力图整年一屏 + 右栏配速表）</h2>
+  <div class="frame">
+    <div class="top">
+      <span class="t">观测台 · 阅读</span>
+      <div class="r"><span class="seg"><span class="on">年</span><span>季</span><span>月</span></span><span>口径：会话时长（唯一数据源）</span></div>
+    </div>
+    <div class="obs">
+      <div class="h">2026 · 阅读热力（按时长分四档）</div>
+      <div class="heat">
+        <i class="l2"></i><i class="l1"></i><i></i><i class="l3"></i><i class="l1"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i><i class="l3"></i><i class="l1"></i><i></i><i class="l2"></i><i class="l4"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l1"></i><i></i><i class="l1"></i><i class="l2"></i><i class="l4"></i><i class="l3"></i><i class="l1"></i><i class="l2"></i><i></i><i class="l1"></i><i class="l3"></i><i class="l2"></i><i class="l1"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i><i class="l3"></i><i class="l1"></i><i class="l2"></i><i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><i class="l2"></i><i class="l1"></i>
+      </div>
+      <div class="heatkey"><span>少</span><i style="background:#ececec"></i><i style="background:#c9c9c9"></i><i style="background:#8f8f8f"></i><i style="background:#4a4a4a"></i><i style="background:#111"></i><span>多</span><span style="margin-left:14px">最长一天 2h 40m · 连续阅读 6 天 · 本年 143 天有阅读</span></div>
+      <div class="duo">
+        <div class="panel bars">
+          <div class="ph"><span>本月最常读</span><span>按时长</span></div>
+          <div class="b"><span class="bl">三体</span><span class="bt"><i style="width:86%"></i></span><span class="bv">9h 20m</span></div>
+          <div class="b"><span class="bl">DDIA</span><span class="bt"><i style="width:52%"></i></span><span class="bv">5h 40m</span></div>
+          <div class="b"><span class="bl">人类简史</span><span class="bt"><i style="width:30%"></i></span><span class="bv">3h 15m</span></div>
+          <div class="b"><span class="bl">Clean Code</span><span class="bt"><i style="width:18%"></i></span><span class="bv">1h 55m</span></div>
+        </div>
+        <div class="panel pace">
+          <div class="ph"><span>配速与里程碑</span><span>自动计算</span></div>
+          <div class="pace">
+            <div class="row"><span>三体 · 剩余 28%</span><b>按当前配速 ~4 天读完</b></div>
+            <div class="row"><span>DDIA · 剩余 55%</span><b>按当前配速 ~2 周</b></div>
+            <div class="row"><span>围城 · 搁置</span><b>41 天未动（要不要筛一下？）</b></div>
+          </div>
+          <div class="mile">里程碑：今年读完 87 本 · 超过去年同期 12 本 · 最长连续 6 天 · 深夜阅读占 23%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">全部数字出自 reading_session 单口径（SPEC §9）；「搁置提醒」是观测台与筛卡台的联动入口。</p>
+
+  <h2>阅读器 · 同方向</h2>
+  <div class="frame">
+    <div class="reader-note"><b>阅读器保持极简</b>（复用所选阅读视角），本方向的独特物在观测页本身；阅读会话自动成为热力图上的一个格子，无需手动记录。</div>
+  </div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>量化自我的一格一诚</b>：热力图每一格都是一次真实会话——不评价快慢，只呈现事实。</li>
+    <li><b>数据墨水比最大化</b>：Tufte 原则——每一像素墨水都承载数据，无装饰图表。</li>
+    <li><b>配速是建议不是指标</b>：「~4 天读完」是信息不是 KPI，与量化自我伦理一致。</li>
+    <li><b>搁置显形机制</b>：41 天没动的书自动浮出，并可一键送进筛卡台。</li>
+  </ul>
+</div>
+</body>
+</html>

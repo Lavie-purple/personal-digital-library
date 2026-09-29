@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>P · 筛卡台 —— 九百八十个决定，一张一张做</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d9d9d9; --fill:#f2f2f1; --bg:#f7f7f5; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 9px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .dial { font-size: 12px; color: var(--ink2); background: var(--fill); border-radius: 8px; padding: 10px 16px; margin: 0 0 20px; }
+  .dial b { color: var(--ink); }
+  /* 筛卡台 */
+  .triage { padding: 24px 30px 26px; }
+  .t-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; font-size: 12px; color: var(--ink2); }
+  .t-top .queue { font-weight: 700; color: var(--ink); font-size: 14px; }
+  .t-top .prog { flex: 1; margin: 0 20px; height: 4px; background: var(--fill); border-radius: 2px; position: relative; }
+  .t-top .prog i { position: absolute; left: 0; top: 0; bottom: 0; width: 13%; background: var(--ink); border-radius: 2px; }
+  .t-top .b { border: 1px solid var(--line); border-radius: 5px; padding: 5px 12px; }
+  .cardzone { position: relative; height: 430px; display: flex; align-items: center; justify-content: center; }
+  .stack { position: relative; width: 300px; height: 420px; }
+  .tcard { position: absolute; inset: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 18px 44px rgb(0 0 0 / .12); display: flex; flex-direction: column; align-items: center; padding: 26px 24px 20px; }
+  .tcard.under1 { transform: translateX(14px) scale(.96) rotate(2deg); opacity: .55; }
+  .tcard.under2 { transform: translateX(-12px) scale(.93) rotate(-2deg); opacity: .3; }
+  .tcard.top { transform: rotate(-1.5deg); z-index: 3; }
+  .tcard .cv { width: 170px; aspect-ratio: 2/3; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 4px rgb(0 0 0 / .2), 0 14px 30px rgb(0 0 0 / .15); }
+  .tcard .cv svg { width: 100%; height: 100%; display: block; }
+  .tcard .tt { font-size: 16px; font-weight: 700; margin-top: 16px; }
+  .tcard .au { font-size: 12px; color: var(--ink3); margin-top: 3px; }
+  .tcard .mt { font-size: 11px; color: var(--ink3); margin-top: 6px; }
+  .tcard .hint { margin-top: auto; font-size: 10.5px; color: var(--ink3); }
+  .swipes { display: flex; gap: 14px; justify-content: center; margin-top: 20px; }
+  .swipes .sw { flex: 1; max-width: 170px; text-align: center; border: 2px solid var(--ink); border-radius: 10px; padding: 12px 0; font-size: 12.5px; font-weight: 700; background: #fff; }
+  .swipes .sw small { display: block; font-weight: 400; font-size: 10px; color: var(--ink3); margin-top: 2px; }
+  .swipes .sw.go { background: var(--ink); color: #fff; }
+  .swipes .sw.go small { color: #bbb; }
+  .t-side { position: absolute; top: 50%; width: 150px; transform: translateY(-50%); font-size: 11px; color: var(--ink3); text-align: center; line-height: 1.8; }
+  .t-side.l { left: 30px; } .t-side.r { right: 30px; }
+  .t-side .lab { font-size: 12px; font-weight: 700; color: var(--ink2); border: 1.5px dashed #bbb; border-radius: 8px; padding: 12px 8px; }
+  .t-side .lab.rev { transform: rotate(-90deg); border-style: solid; border-color: var(--ink); color: var(--ink2); }
+  /* 阅读器说明 */
+  .reader-note { border-top: 1px solid var(--line); background: var(--fill); padding: 14px 22px; font-size: 12px; color: var(--ink2); }
+  .reader-note b { color: var(--ink); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="gallery.html">画廊</a><a href="b-catalog.html">B · 编目厅</a><a href="d-workspace.html">D · 工作台</a><a href="g-typographic.html">G · 字阵</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a><a href="n-display.html">N · 陈列台</a><a href="o-command.html">O · 指挥台</a><a class="on" href="p-triage.html">P · 筛卡台</a><a href="q-observatory.html">Q · 观测台</a><a href="r-constellation.html">R · 星图</a>
+</div>
+<div class="page">
+  <div class="k">方向 P · MID-FIDELITY · GRAYSCALE · TRIAGE（范式：把 980 本未读变成一系列 3 秒微决策）</div>
+  <h1>筛卡台</h1>
+  <p class="claim">主张：面对 980 本未读，任何列表都会让你瘫痪。筛卡台一次只递给你一张卡——左划弃读、右划想读、上划开始读。整理不再是任务，是刷卡。</p>
+  <div class="dial">拨盘（视觉冒险度 <b>5</b> · 动效强度 <b>3</b> · 信息密度 <b>1</b>）——每屏只有一张卡和一个决定；卡片甩出的弹簧动效是唯一动效（可中断、跟手）。</div>
+
+  <h2>工作流 · 1024（1440 档：卡与侧栏间距更大，卡组来源可并存切换）</h2>
+  <div class="frame"><div class="triage">
+    <div class="t-top">
+      <span class="queue">分拣：新扫描入库</span>
+      <div class="prog"><i></i></div>
+      <span>17 / 132</span>
+      <span class="b">队列：新入库 ▾</span>
+    </div>
+    <div class="cardzone">
+      <div class="t-side l"><div class="lab rev">弃读 ←</div><p>归入弃读架<br/>可反悔（撤销）</p></div>
+      <div class="stack">
+        <div class="tcard under2"><div class="cv" style="background:#e8e8e6"></div><div class="tt">……</div></div>
+        <div class="tcard under1"><div class="cv" data-i="4"></div><div class="tt">下一张</div></div>
+        <div class="tcard top">
+          <div class="cv" data-i="2"></div>
+          <div class="tt">三体Ⅱ：黑暗森林</div>
+          <div class="au">刘慈欣 · EPUB · 412 页</div>
+          <div class="mt">同作者已读《三体》· 收藏 · 未开始</div>
+          <div class="hint">← 弃读　　↑ 开始读　　→ 想读</div>
+        </div>
+      </div>
+      <div class="t-side r"><div class="lab">想读 →</div><p>进入「想读」架<br/>自动排进阅读流</p></div>
+    </div>
+    <div class="swipes">
+      <div class="sw">弃读<small>← / A</small></div>
+      <div class="sw go">开始读<small>↑ / S · 直接进阅读器</small></div>
+      <div class="sw">想读<small>→ / D</small></div>
+    </div>
+    <div class="reader-note"><b>队列来源可切换</b>：新扫描入库 · 980 未读 · 重复清理（3 张重复卡：保留哪一份）· 搁置复活（41 天没动的）。每张卡支持「看详情」展开文件与元数据再决定；全部决定可撤销（操作日志）。</div>
+  </div></div>
+  <p class="note">阅读器无独立形态——从筛卡台「↑ 开始读」直接进入任意视角的阅读器；分拣进度常驻阅读器顶部一行。</p>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>把大山掰成颗粒</b>：980 本未读不再是一面墙，而是一串 3 秒微决策——心理学上的「分块」。</li>
+    <li><b>一次性决策界面</b>：每屏只有一个问题，连按钮都只有三个。</li>
+    <li><b>弹簧甩卡</b>：跟手、可中断（qiaomu P-44 手势纪律 + emil 弹簧原则），甩出即写入状态。</li>
+    <li><b>重复清理的最佳形态</b>：T-04 的「保留哪一份」从表格对话框变成卡片对决。</li>
+  </ul>
+</div>
+<script>
+  const MINI = [
+    `<rect width="240" height="360" fill="#232323"/><text x="22" y="250" font-size="24" fill="#f2f2f2" font-family="Georgia,serif">三体Ⅱ</text>`,
+    `<rect width="240" height="360" fill="#e4e4e3"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/><text x="24" y="320" font-size="16" fill="#1c1c1c" font-family="Georgia,serif">下一本</text>`,
+  ];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${MINI[Number(el.dataset.i) % MINI.length]}</svg>`;
+  });
+</script>
+</body>
+</html>

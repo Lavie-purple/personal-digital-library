@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>R · 星图 —— 书与书的关系，第一次看得见</title>
+<style>
+  :root { --ink:#e8e8e8; --ink2:#a0a0a0; --ink3:#666; --line:#2a2a2a; --bg:#0d0f14; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 24px; background: #0a0c10; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 9px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #0a0c10; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 600; margin: 6px 0 6px; letter-spacing: .02em; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px #000, 0 18px 50px rgb(0 0 0 / .5); background: var(--bg); }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .dial { font-size: 12px; color: var(--ink2); background: #161921; border-radius: 8px; padding: 10px 16px; margin: 0 0 20px; }
+  .dial b { color: var(--ink); }
+  /* 星图 */
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 13px 20px; border-bottom: 1px solid var(--line); }
+  .topbar .t { font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+  .topbar .r { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .topbar .s { border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; color: var(--ink3); background: #10131a; }
+  .topbar .f { font-size: 11px; color: var(--ink3); }
+  .sky { position: relative; height: 560px; background: radial-gradient(1200px 500px at 50% -10%, #141824, var(--bg)); overflow: hidden; }
+  .sky .grid { position: absolute; inset: 0; background-image: radial-gradient(#1e2330 1px, transparent 1px); background-size: 34px 34px; opacity: .5; }
+  .edge { position: absolute; height: 1px; background: linear-gradient(90deg, transparent, #3a4358, transparent); transform-origin: 0 0; }
+  .star { position: absolute; display: flex; flex-direction: column; align-items: center; transform: translate(-50%, -50%); cursor: default; }
+  .star .dot { border-radius: 50%; background: var(--ink); box-shadow: 0 0 12px rgb(232 232 232 / .35); }
+  .star .dot.dim { background: #7a8194; box-shadow: none; }
+  .star .lb { margin-top: 7px; font-size: 10.5px; color: var(--ink2); white-space: nowrap; }
+  .star.on .lb { color: var(--ink); font-weight: 600; }
+  .star.on .dot { box-shadow: 0 0 18px rgb(232 232 232 / .6); }
+  .legend { position: absolute; left: 16px; bottom: 14px; font-size: 10.5px; color: var(--ink3); line-height: 1.9; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ink); margin-right: 5px; vertical-align: -1px; }
+  .legend i.dim { background: #7a8194; }
+  .skyinfo { position: absolute; right: 16px; top: 14px; width: 210px; border: 1px solid var(--line); border-radius: 8px; background: rgb(13 15 20 / .92); padding: 12px 14px; font-size: 11.5px; color: var(--ink2); line-height: 1.85; }
+  .skyinfo b { color: var(--ink); display: block; margin-bottom: 4px; font-size: 12px; }
+  .skyinfo .row { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 3px 0; }
+  /* 阅读器 */
+  .reader { height: 440px; display: flex; flex-direction: column; background: #fff; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 32px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="gallery.html">画廊</a><a href="b-catalog.html">B · 编目厅</a><a href="d-workspace.html">D · 工作台</a><a href="g-typographic.html">G · 字阵</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a><a href="n-display.html">N · 陈列台</a><a href="o-command.html">O · 指挥台</a><a href="p-triage.html">P · 筛卡台</a><a href="q-observatory.html">Q · 观测台</a><a class="on" href="r-constellation.html">R · 星图</a>
+</div>
+<div class="page">
+  <div class="k">方向 R · MID-FIDELITY · GRAYSCALE · GRAPH（范式：关系优先——你的 PRD 终点「知识图谱」的第一块基石）</div>
+  <h1>星图</h1>
+  <p class="claim">主张：书与书之间本来就有引力——同作者、同标签、你的笔记把它们连成星座。星图让这些关系第一次可见：每颗星是一本书，每条线是一段关系。</p>
+  <div class="dial">拨盘（视觉冒险度 <b>8</b> · 动效强度 <b>5</b> · 信息密度 <b>3</b>）——星等 = 摘录数（亮=你留下的痕迹多），连线 = 关系类型；节点可拖，布局力导向。</div>
+
+  <h2>首页 · 1024（1440 档：星域更宽，右栏出现「星座卡」详情）</h2>
+  <div class="frame">
+    <div class="topbar">
+      <span class="t">星图 · 关系宇宙</span>
+      <div class="r"><span class="f">边类型：同作者 ─ 同标签 ┈ 笔记链接 ┄</span><span class="s">搜索一颗星…</span></div>
+    </div>
+    <div class="sky">
+      <div class="grid"></div>
+      <div class="edge" style="left:300px; top:120px; width:190px; transform:rotate(24deg);"></div>
+      <div class="edge" style="left:490px; top:170px; width:170px; transform:rotate(-18deg);"></div>
+      <div class="edge" style="left:320px; top:260px; width:230px; transform:rotate(-8deg); opacity:.6;"></div>
+      <div class="edge" style="left:640px; top:300px; width:150px; transform:rotate(30deg); opacity:.5;"></div>
+      <div class="star on" style="left:300px; top:120px;"><span class="dot" style="width:22px; height:22px;"></span><span class="lb">三体</span></div>
+      <div class="star" style="left:490px; top:168px;"><span class="dot" style="width:14px; height:14px;"></span><span class="lb">球状闪电</span></div>
+      <div class="star" style="left:655px; top:132px;"><span class="dot dim" style="width:10px; height:10px;"></span><span class="lb">超新星纪元</span></div>
+      <div class="star" style="left:560px; top:305px;"><span class="dot" style="width:18px; height:18px;"></span><span class="lb">DDIA</span></div>
+      <div class="star" style="left:330px; top:332px;"><span class="dot" style="width:12px; height:12px;"></span><span class="lb">Designing Data-Intensive Applications</span></div>
+      <div class="star" style="left:795px; top:352px;"><span class="dot dim" style="width:9px; height:9px;"></span><span class="lb">Clean Code</span></div>
+      <div class="star" style="left:150px; top:395px;"><span class="dot dim" style="width:9px; height:9px;"></span><span class="lb">围城</span></div>
+      <div class="skyinfo">
+        <b>三体 · 刘慈欣</b>
+        <div class="row"><span>星等（摘录）</span><span>18</span></div>
+        <div class="row"><span>连线</span><span>3 条关系</span></div>
+        <div class="row"><span>同作者</span><span>球状闪电 · 超新星纪元</span></div>
+        <div class="row"><span>同标签「科幻」</span><span>球状闪电</span></div>
+        <div class="row"><span>状态</span><span>阅读中 72%</span></div>
+      </div>
+      <div class="legend"><i></i> 摘录多（星等亮）　<i class="dim"></i> 摘录少<br/>拖拽节点可重排 · 双击进入阅读 · 边可筛选</div>
+    </div>
+  </div>
+  <p class="note">第一版边类型 = 同作者 / 同标签（自动生成，零成本）；笔记链接边 = 你在笔记里 @ 另一本书时生成——这是知识图谱的种子。暗底是星图的物理隐喻（星空），与夜间主题独立。</p>
+
+  <h2>阅读器 · 同方向</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 星图</span><span style="color:var(--ink)">三体 · 第二章</span><span>38% · 此书的 3 条连线在侧栏常亮</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。60ch 量尺 + 四动作浮层；右缘出现「此书的星座」——同作者/同标签的书常亮，读到相关段落时对应星微闪（提示：这里与另一本书有关）。</p>
+      <p>这是「读的时候想起另一本书」的界面化——知识图谱从阅读行为里自然生长。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>回到星图 ←</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>关系第一次可见</b>：13 个方向里唯一以「书与书的关系」为主角的——列表给你清单，星图给你宇宙。</li>
+    <li><b>你的 PRD 终点的第一块基石</b>：Library → Reader → Notes → <b>Knowledge Graph</b>，星图就是第四环的雏形，数据模型（同作者/同标签边）现成。</li>
+    <li><b>星等 = 你留下的痕迹</b>：摘录越多星越亮——你的阅读行为变成可见的光。</li>
+    <li><b>暗底是物理隐喻</b>：星空本该是暗的；与夜间主题独立、可叠加。</li>
+  </ul>
+  <p class="note" style="margin-top:10px;">代价：力导向布局计算与 2 万节点的性能是主要风险——第一版按「当前筛选结果 ≤200 节点」渲染，全库星图属后续优化。</p>
+</div>
+</body>
+</html>

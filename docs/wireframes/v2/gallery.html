@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=1240" />
-<title>十方向 · 多视角架构 · 一页全览</title>
+<title>十一方向 · 多视角架构 · 一页全览</title>
 <style>
   :root { --ink:#161616; --ink2:#4e4e4e; --ink3:#8f8f8f; --line:#d9d9d9; }
   * { box-sizing: border-box; }
@@ -18,6 +18,7 @@
   .bar { display: flex; gap: 14px; align-items: center; margin: 0 0 22px; font-size: 12.5px; }
   .bar a { color: var(--ink); text-decoration: none; border: 1px solid var(--ink); padding: 6px 14px; border-radius: 5px; font-weight: 600; }
   .bar a:hover { background: var(--ink); color: #fff; }
+  .bar .note { color: var(--ink3); }
   .grp-h { font-size: 13px; font-weight: 700; margin: 26px 0 12px; display: flex; align-items: center; gap: 10px; }
   .grp-h .mode { border: 1px solid var(--ink); border-radius: 12px; padding: 2px 12px; font-size: 11px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
@@ -33,37 +34,40 @@
 </style>
 </head>
 <body>
-<h1>十方向 · 多视角架构 · 一页全览</h1>
-<p class="sub">你已拍板：<strong>产品不做单一视角，做「管理 / 阅读 / 展示」三个可切换视角</strong>——每个视角是一个完整设计方向，切换即换世界，状态各自记忆。下面按视角分组陈列 10 个方向稿。</p>
+<h1>十一方向 · 多视角架构 · 一页全览</h1>
+<p class="sub">你已拍板：产品分「管理 / 阅读 / 展示」三个核心视角 + 数据/知识二扩展。以下按视角分组陈列 11 个方向稿（O 粗野 / Q 拼贴已删，P 静默舱转为夜间主题叠加层）。</p>
 <div class="mv">
-  <h2>多视角架构（已采纳 · 将写入 SPEC v0.4）</h2>
-  <p><span class="mode">管理视角 <small>找书·看档案·移动/删除·批量</small></span><span class="mode">阅读视角 <small>续读·摘录·进度</small></span><span class="mode">展示视角 <small>封面陈列·馆况橱窗</small></span></p>
-  <p>① 顶栏常驻三段切换器，切换即时生效、无过渡动画（高频操作，emil-design-eng 纪律）；② 每个视角记忆自己的筛选/滚动/选中状态；③ 同一操作在不同视角语义一致（删除永远三档）；④ 各视角共享同一套 token 与数据，只换信息架构——「换视角」不是「换软件」。</p>
+  <h2>多视角架构（SPEC v0.4）</h2>
+  <p><span class="mode">管理 <small>找书·档案·移动·批量</small></span><span class="mode">阅读 <small>续读·摘录·进度</small></span><span class="mode">展示 <small>封面陈列·馆况橱窗</small></span><span class="mode" style="border-style:dashed">数据 <small>热力年历·配速（可嵌管理/阅读）</small></span><span class="mode" style="border-style:dashed">知识 <small>星图·关联（PRD 终点，二期）</small></span></p>
+  <p>① 切换零动画（高频操作）；② 各视角状态独立记忆；③ 操作语义跨视角一致；④ 共享 token——换视角不是换软件。</p>
 </div>
 <div class="bar">
   <a href="index.html">总览对照表 + 四套技能推荐意见</a>
-  <span style="color:var(--ink3)">已删除你未点名的 7 个方向（A/C/E/F/H/I/J，git 历史可找回）；J 的暗色规格将转为「夜间主题」叠加层，不占方向编号</span>
+  <span class="note">O 指挥台是跨视角命令入口；P 筛卡台是管理视角的分拣工作流；Q 观测台可嵌入管理/阅读的 Dashboard；R 星图是知识视角的雏形。</span>
 </div>
 
-<div class="grp-h"><span class="mode">管理视角</span>把书管明白：扫读、档案、批量动作</div>
+<div class="grp-h"><span class="mode">管理视角</span></div>
 <div class="grid" id="g-mgmt"></div>
-<div class="grp-h"><span class="mode">阅读视角</span>把书读进去：续读、摘录、流</div>
+<div class="grp-h"><span class="mode">阅读视角</span></div>
 <div class="grid" id="g-read"></div>
-<div class="grp-h"><span class="mode">展示视角</span>把书亮出来：封面陈列、馆况橱窗</div>
+<div class="grp-h"><span class="mode">展示视角</span></div>
 <div class="grid" id="g-show"></div>
+<div class="grp-h"><span class="mode" style="border-style:dashed">数据 / 知识扩展</span></div>
+<div class="grid" id="g-ext"></div>
 
 <script>
   const DIRS = {
-    'b-catalog.html':  ['B', '编目厅', '行式目录表 × 40/屏', '馆藏检索的秩序感', '管理'],
+    'b-catalog.html':  ['B', '编目厅', '行式目录 × 40/屏', '馆藏检索的秩序感', '管理'],
     'd-workspace.html':['D', '工作台', '左名录右详情，零弹窗', '管理动作一步到位', '管理'],
+    'p-triage.html':   ['P', '筛卡台', '一次一张卡 · 三向滑动', '980 本未读变成微决策', '管理'],
     'g-typographic.html':['G', '字阵', '瑞士网格文字块', '文字即封面', '阅读'],
     'k-feed.html':     ['K', '阅读流', '一屏一本 + 可解释理由', '决策焦虑的解药', '阅读'],
     'l-canvas.html':   ['L', '画布', '可缩放空间画布', '位置即记忆', '阅读'],
     'm-highlights.html':['M', '摘录', '摘录流为首页', '笔记是一等公民', '阅读'],
     'n-display.html':  ['N', '陈列台', '三级阶梯 · 封面正面朝外', '书店新书台逻辑', '展示'],
-    'o-brutal.html':   ['O', '粗野编目', '2px 黑框 · 等宽数据', '结构裸露即装饰', '管理'],
-    'p-quiet.html':    ['P', '静默驾驶舱', '深色极客 · 发丝线看板', '夜里管馆不刺眼', '管理'],
-    'q-mosaic.html':   ['Q', '拼贴橱窗', '零空隙信息马赛克', '展示+资讯同屏', '展示'],
+    'o-command.html':  ['O', '指挥台', '一条命令线 + 零 chrome', '任何操作 ≤2 键击', '管理'],
+    'q-observatory.html':['Q', '观测台', '热力年历 + 配速曲线', '量化自我 · 阅读可见', '数据'],
+    'r-constellation.html':['R', '星图', '书-笔记-主题的关联星图', '知识图谱第一块基石', '知识'],
   };
   const card = ([href, k, n, tag, claim]) => `
     <a class="card" href="${href}">
@@ -75,6 +79,7 @@
   document.getElementById('g-mgmt').innerHTML = byView('管理');
   document.getElementById('g-read').innerHTML = byView('阅读');
   document.getElementById('g-show').innerHTML = byView('展示');
+  document.getElementById('g-ext').innerHTML = byView('数据') + byView('知识');
 </script>
 </body>
 </html>
