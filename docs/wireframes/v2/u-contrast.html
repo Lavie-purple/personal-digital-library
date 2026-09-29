@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>U · 对照阅读 —— 两本书在说同一件事</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d9d9d9; --fill:#f2f2f0; --bg:#fbfbf9; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 9px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .dial { font-size: 12px; color: var(--ink2); background: var(--fill); border-radius: 8px; padding: 10px 16px; margin: 0 0 20px; }
+  .dial b { color: var(--ink); }
+  /* 对照阅读 */
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 13px 20px; border-bottom: 1px solid var(--line); }
+  .topbar .t { font-size: 15px; font-weight: 700; }
+  .topbar .r { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .topbar .s { border: 1px solid #c6c6c6; border-radius: 5px; padding: 6px 12px; color: var(--ink3); background: #fff; }
+  .topic { text-align: center; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+  .topic .lab { font-size: 10px; color: var(--ink3); letter-spacing: .16em; margin-bottom: 6px; }
+  .topic .n { font-family: Georgia, 'SimSun', serif; font-size: 20px; }
+  .topic .books { font-size: 11px; color: var(--ink3); margin-top: 4px; }
+  .split { display: flex; min-height: 420px; }
+  .half { flex: 1; padding: 20px 24px; }
+  .half.l { border-right: 1px solid var(--line); }
+  .half .bh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .half .bh .bn { font-size: 13px; font-weight: 700; }
+  .half .bh .bmeta { font-size: 10.5px; color: var(--ink3); }
+  .half .para { border-left: 2.5px solid var(--ink); padding: 8px 0 8px 14px; margin-bottom: 16px; }
+  .half .para .q { font-family: Georgia, 'SimSun', serif; font-size: 13.5px; line-height: 1.75; margin: 0 0 4px; }
+  .half .para .loc { font-size: 10px; color: var(--ink3); }
+  .half .para .loc a { color: var(--ink2); }
+  .divider { width: 1px; background: var(--line); position: relative; }
+  .divider::after { content: '⇄'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 14px; color: var(--ink3); background: #fff; border: 1px solid var(--line); border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+  .matchbar { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  /* 阅读器 */
+  .reader { height: 440px; display: flex; flex-direction: column; background: #fff; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 32px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="gallery.html">画廊</a><a href="b-catalog.html">B · 编目厅</a><a href="d-workspace.html">D · 工作台</a><a href="g-typographic.html">G · 字阵</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a><a href="n-display.html">N · 陈列台</a><a href="o-command.html">O · 指挥台</a><a href="q-observatory.html">Q · 观测台</a><a href="r-constellation.html">R · 星图</a><a href="s-furnace.html">S · 主题熔炉</a><a href="t-gravity.html">T · 沉降台</a><a class="on" href="u-contrast.html">U · 对照阅读</a>
+</div>
+<div class="page">
+  <div class="k">方向 U · MID-FIDELITY · GRAYSCALE · CONTRAST（范式：跨书对话——两本书关于同一话题的段落并排）</div>
+  <h1>对照阅读</h1>
+  <p class="claim">主张：读书最深的乐趣不是读完一本书，而是发现两本书在说同一件事。对照阅读把这种发现变成界面——左边一段，右边一段，中间一个 ⇄。</p>
+  <div class="dial">拨盘（视觉冒险度 <b>5</b> · 动效强度 <b>2</b> · 信息密度 <b>6</b>）——功能契约：3 秒内看到两本书的"对话"，并知道"谁先说的"。</div>
+
+  <h2>首页 · 1024（1440 档：双栏加宽至 48ch，中间出现共鸣度条）</h2>
+  <div class="frame">
+    <div class="topbar">
+      <span class="t">对照 · 跨书对话</span>
+      <div class="r"><span>话题来源：你的标签</span><span class="s">搜索话题…</span><span class="b">馆藏 →</span></div>
+    </div>
+    <div class="topic">
+      <div class="lab">正在对照的话题</div>
+      <div class="n">复杂性与人的认知极限</div>
+      <div class="books">Clean Code · DDIA · 设计心理学 · 思考，快与慢 —— 4 本书参与</div>
+    </div>
+    <div class="split">
+      <div class="half l">
+        <div class="bh"><span class="bn">Clean Code</span><span class="bmeta">Robert C. Martin · 2008</span></div>
+        <div class="para"><p class="q">任何傻瓜都能写出计算机能理解的代码；好的程序员写出人能理解的代码。</p><span class="loc">—— Ch.2 · <a>回到原文 ↑</a></span></div>
+        <div class="para"><p class="q">代码的坏味道不是因为功能缺失，而是因为复杂性堆积。</p><span class="loc">—— Ch.3 · <a>回到原文 ↑</a></span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="half r">
+        <div class="bh"><span class="bn">DDIA</span><span class="bmeta">M. Kleppmann · 2017</span></div>
+        <div class="para"><p class="q">复杂性的来源不是问题本身，而是我们解决问题的方式。</p><span class="loc">—— Ch.1 · <a>回到原文 ↑</a></span></div>
+        <div class="para"><p class="q">系统越简单越好，但不要过于简单。</p><span class="loc">—— Ch.3 · <a>回到原文 ↑</a></span></div>
+      </div>
+    </div>
+    <div class="matchbar"><span>共鸣度 ●●●●○ 82%</span><span>话题由标签自动聚合 · MVP 零 AI</span><span>参与 4 本 · 12 条对照</span></div>
+  </div>
+  <p class="note">MVP 匹配方式 = 同标签下按时间并排（零 AI）；后续接语义匹配。共鸣度条是视觉化提示不是断言——你才是裁判。</p>
+
+  <h2>阅读器 · 同方向</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 对照</span><span style="color:var(--ink)">三体 · 第二章</span><span>本段有 1 条来自 DDIA 的对照 →</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。60ch 量尺 + 四动作浮层 + 进度常驻底栏。</p>
+      <p>本方向独特：读到某段时，顶栏提示"另一本书有对照段落"——点击即跳对照视图。阅读变成了一场跨书对话。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>回到对照 ←</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>范式反转</b>：其他方向都在展示"你有什么书"，只有 U 在展示"两本书在说什么同一件事"——这是阅读的社交面，但是书与书之间的社交。</li>
+    <li><b>⇄ 符号即界面</b>：中间那个圆圈里的箭头就是全部——两本书的对话，一个符号说完。</li>
+    <li><b>衬线引文 + 无衬线界面字</b>：引文 13.5px Georgia/SimSun 在双栏中有一种印刷品质感。</li>
+    <li><b>实现路径清晰</b>：MVP 按标签聚合即可用，后续接语义匹配是加分不是前提。</li>
+  </ul>
+</div>
+</body>
+</html>

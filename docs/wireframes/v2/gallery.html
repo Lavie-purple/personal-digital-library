@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=1240" />
-<title>十一方向 · 多视角架构 · 一页全览</title>
+<title>十二方向 · 多视角架构 · 一页全览</title>
 <style>
   :root { --ink:#161616; --ink2:#4e4e4e; --ink3:#8f8f8f; --line:#d9d9d9; }
   * { box-sizing: border-box; }
@@ -34,18 +34,17 @@
 </style>
 </head>
 <body>
-<h1>十一方向 · 多视角架构 · 一页全览</h1>
-<p class="sub">你已拍板：产品分「管理 / 阅读 / 展示」三个核心视角 + 数据/知识二扩展。以下按视角分组陈列 11 个方向稿（O 粗野 / Q 拼贴已删，P 静默舱转为夜间主题叠加层）。</p>
+<h1>十二方向 · 多视角架构 · 一页全览</h1>
+<p class="sub">管理/阅读/展示三核心视角 + 数据/知识二扩展。P 筛卡台已删（你指令）；P 静默舱已转夜间主题叠加层（theme-night.html）。S/T/U 为新增三方向。</p>
 <div class="mv">
   <h2>多视角架构（SPEC v0.4）</h2>
-  <p><span class="mode">管理 <small>找书·档案·移动·批量</small></span><span class="mode">阅读 <small>续读·摘录·进度</small></span><span class="mode">展示 <small>封面陈列·馆况橱窗</small></span><span class="mode" style="border-style:dashed">数据 <small>热力年历·配速（可嵌管理/阅读）</small></span><span class="mode" style="border-style:dashed">知识 <small>星图·关联（PRD 终点，二期）</small></span></p>
-  <p>① 切换零动画（高频操作）；② 各视角状态独立记忆；③ 操作语义跨视角一致；④ 共享 token——换视角不是换软件。</p>
+  <p><span class="mode">管理 <small>找书·档案·移动·批量</small></span><span class="mode">阅读 <small>续读·摘录·进度</small></span><span class="mode">展示 <small>封面陈列·馆况橱窗</small></span><span class="mode" style="border-style:dashed">数据 <small>热力年历·配速</small></span><span class="mode" style="border-style:dashed">知识 <small>星图·主题聚合</small></span></p>
+  <p>① 切换零动画；② 各视角状态独立记忆；③ 操作语义跨视角一致；④ 共享 token。夜间主题叠加层见 <a href="theme-night.html">theme-night.html</a>。</p>
 </div>
 <div class="bar">
   <a href="index.html">总览对照表 + 四套技能推荐意见</a>
-  <span class="note">O 指挥台是跨视角命令入口；P 筛卡台是管理视角的分拣工作流；Q 观测台可嵌入管理/阅读的 Dashboard；R 星图是知识视角的雏形。</span>
+  <span class="note">O 指挥台跨视角命令入口 · Q 观测台可嵌管理/阅读 Dashboard · S 主题熔炉/R 星图是知识视角双候选</span>
 </div>
-
 <div class="grp-h"><span class="mode">管理视角</span></div>
 <div class="grid" id="g-mgmt"></div>
 <div class="grp-h"><span class="mode">阅读视角</span></div>
@@ -54,12 +53,10 @@
 <div class="grid" id="g-show"></div>
 <div class="grp-h"><span class="mode" style="border-style:dashed">数据 / 知识扩展</span></div>
 <div class="grid" id="g-ext"></div>
-
 <script>
   const DIRS = {
     'b-catalog.html':  ['B', '编目厅', '行式目录 × 40/屏', '馆藏检索的秩序感', '管理'],
     'd-workspace.html':['D', '工作台', '左名录右详情，零弹窗', '管理动作一步到位', '管理'],
-    'p-triage.html':   ['P', '筛卡台', '一次一张卡 · 三向滑动', '980 本未读变成微决策', '管理'],
     'g-typographic.html':['G', '字阵', '瑞士网格文字块', '文字即封面', '阅读'],
     'k-feed.html':     ['K', '阅读流', '一屏一本 + 可解释理由', '决策焦虑的解药', '阅读'],
     'l-canvas.html':   ['L', '画布', '可缩放空间画布', '位置即记忆', '阅读'],
@@ -68,6 +65,9 @@
     'o-command.html':  ['O', '指挥台', '一条命令线 + 零 chrome', '任何操作 ≤2 键击', '管理'],
     'q-observatory.html':['Q', '观测台', '热力年历 + 配速曲线', '量化自我 · 阅读可见', '数据'],
     'r-constellation.html':['R', '星图', '书-笔记-主题的关联星图', '知识图谱第一块基石', '知识'],
+    's-furnace.html':  ['S', '主题熔炉', '摘录按主题聚合成熔块', '从书的集合反转为思考的聚合', '知识'],
+    't-gravity.html':  ['T', '沉降台', '书按阅读重力沉浮', '搁置的书自己浮上来', '管理'],
+    'u-contrast.html': ['U', '对照阅读', '双栏跨书对话', '两本书在说同一件事', '阅读'],
   };
   const card = ([href, k, n, tag, claim]) => `
     <a class="card" href="${href}">

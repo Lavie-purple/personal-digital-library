@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>S · 主题熔炉 —— 你在思考什么，比你有哪本书更重要</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d9d9d9; --fill:#f2f2f0; --bg:#fcfcfa; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 9px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .dial { font-size: 12px; color: var(--ink2); background: var(--fill); border-radius: 8px; padding: 10px 16px; margin: 0 0 20px; }
+  .dial b { color: var(--ink); }
+  /* 主题熔炉 */
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 13px 20px; border-bottom: 1px solid var(--line); }
+  .topbar .t { font-size: 15px; font-weight: 700; }
+  .topbar .r { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .topbar .s { border: 1px solid #c6c6c6; border-radius: 5px; padding: 6px 12px; color: var(--ink3); background: #fff; }
+  .topbar .b { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 5px; font-weight: 600; }
+  .furnace { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 16px; }
+  .theme { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+  .theme .th { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .theme .th .n { font-size: 13px; font-weight: 700; }
+  .theme .th .meta { font-size: 10px; color: var(--ink3); }
+  .theme .pieces { padding: 6px 10px; }
+  .piece { padding: 8px 0; border-bottom: 1px dashed #e4e4e4; }
+  .piece:last-child { border-bottom: none; }
+  .piece .q { font-family: Georgia, 'SimSun', serif; font-size: 12.5px; line-height: 1.7; margin: 0 0 4px; color: var(--ink); }
+  .piece .q::before { content: '「'; color: var(--ink3); }
+  .piece .q::after { content: '」'; color: var(--ink3); }
+  .piece .src { font-size: 10px; color: var(--ink3); }
+  .piece .src a { color: var(--ink2); }
+  .theme .cross { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--fill); font-size: 10.5px; color: var(--ink3); }
+  .theme .cross b { color: var(--ink); }
+  /* 阅读器 */
+  .reader { height: 440px; display: flex; flex-direction: column; background: #fff; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 32px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="gallery.html">画廊</a><a href="b-catalog.html">B · 编目厅</a><a href="d-workspace.html">D · 工作台</a><a href="g-typographic.html">G · 字阵</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a><a href="n-display.html">N · 陈列台</a><a href="o-command.html">O · 指挥台</a><a href="q-observatory.html">Q · 观测台</a><a href="r-constellation.html">R · 星图</a><a class="on" href="s-furnace.html">S · 主题熔炉</a><a href="t-gravity.html">T · 沉降台</a><a href="u-contrast.html">U · 对照阅读</a>
+</div>
+<div class="page">
+  <div class="k">方向 S · MID-FIDELITY · GRAYSCALE · THEME-FIRST（范式：从"书的集合"反转为"思考的聚合"）</div>
+  <h1>主题熔炉</h1>
+  <p class="claim">主张：你关心的不是"有哪些书"，而是"我在思考什么"。首页不再陈列书——它陈列你的主题。每个主题是一个熔块，熔着来自不同书的段落。</p>
+  <div class="dial">拨盘（视觉冒险度 <b>5</b> · 动效强度 <b>2</b> · 信息密度 <b>6</b>）——主题块大小 = 摘录热度；功能契约：3 秒内看到"你在思考什么"以及"哪些书参与了这场思考"。</div>
+
+  <h2>首页 · 1024（1440 档：4 列，每个熔块展 3 条引文）</h2>
+  <div class="frame">
+    <div class="topbar">
+      <span class="t">熔炉 · 思考中</span>
+      <div class="r"><span>聚合方式：标签 ▾</span><span class="s">搜索主题…</span><span class="b">馆藏 →</span></div>
+    </div>
+    <div class="furnace">
+      <div class="theme">
+        <div class="th"><span class="n">系统的复杂性与人的认知极限</span><span class="meta">12 条 · 4 本书</span></div>
+        <div class="pieces">
+          <div class="piece"><p class="q">任何傻瓜都能写出计算机能理解的代码。</p><span class="src">—— Clean Code · Ch.2 · <a>回到原文</a></span></div>
+          <div class="piece"><p class="q">复杂性的来源不是问题本身，而是我们解决问题的方式。</p><span class="src">—— DDIA · Ch.1 · <a>回到原文</a></span></div>
+        </div>
+        <div class="cross">参与：<b>Clean Code</b> · <b>DDIA</b> · 设计心理学 · 思考，快与慢</div>
+      </div>
+      <div class="theme">
+        <div class="th"><span class="n">文明的自毁倾向</span><span class="meta">8 条 · 3 本书</span></div>
+        <div class="pieces">
+          <div class="piece"><p class="q">弱小和无知不是生存的障碍，傲慢才是。</p><span class="src">—— 三体 · Ch.2 · <a>回到原文</a></span></div>
+          <div class="piece"><p class="q">人类一思考，上帝就发笑。</p><span class="src">—— 人类简史 · Ch.3 · <a>回到原文</a></span></div>
+        </div>
+        <div class="cross">参与：<b>三体</b> · <b>人类简史</b> · 活着</div>
+      </div>
+      <div class="theme">
+        <div class="th"><span class="n">叙事的力量</span><span class="meta">6 条 · 3 本书</span></div>
+        <div class="pieces">
+          <div class="piece"><p class="q">故事是最早的虚拟现实技术。</p><span class="src">—— 人类简史 · Ch.1 · <a>回到原文</a></span></div>
+        </div>
+        <div class="cross">参与：<b>人类简史</b> · <b>三体</b> · 围城</div>
+      </div>
+    </div>
+  </div>
+  <p class="note">MVP 聚合方式 = 按标签/关键词自动聚类（零 AI）；后续可接语义聚类。每条引文可回到原文（locator 已落地）。「馆藏 →」一键回到任何图形书架。</p>
+
+  <h2>阅读器 · 同方向</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 熔炉</span><span style="color:var(--ink)">三体 · 第二章</span><span>本段属于主题「文明的自毁倾向」</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。60ch 量尺 + 四动作浮层 + 进度常驻底栏。</p>
+      <p>本方向独特：读到某段时，顶栏告诉你"这段属于哪个主题"——阅读与思考实时连线。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>回到熔炉 ←</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>视角反转</b>：其他 9 个方向都在回答"我有哪些书"，只有 S 在回答"我在思考什么"——这是读者和思考者的分水岭。</li>
+    <li><b>衬线引文是主角</b>：Georgia/SimSun 的引文在 12.5px 大小、1.7 行距下有一种印刷品的克制。</li>
+    <li><b>熔块的"参与列表"</b>：每个主题底部列出参与的书——你突然发现《活着》和《DDIA》在讨论同一件事。</li>
+    <li><b>MVP 零 AI 可实现</b>：按标签聚合就够用；后续接语义聚类是加分不是前提。</li>
+  </ul>
+</div>
+</body>
+</html>

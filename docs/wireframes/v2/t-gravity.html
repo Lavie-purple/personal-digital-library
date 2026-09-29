@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>T · 沉降台 —— 搁置的书，自己浮上来</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d9d9d9; --fill:#f2f2f0; --bg:#fbfbf9; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 9px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .dial { font-size: 12px; color: var(--ink2); background: var(--fill); border-radius: 8px; padding: 10px 16px; margin: 0 0 20px; }
+  .dial b { color: var(--ink); }
+  /* 沉降台：三层水层 */
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 13px 20px; border-bottom: 1px solid var(--line); }
+  .topbar .t { font-size: 15px; font-weight: 700; }
+  .topbar .r { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .topbar .s { border: 1px solid #c6c6c6; border-radius: 5px; padding: 6px 12px; color: var(--ink3); background: #fff; }
+  .topbar .b { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 5px; font-weight: 600; }
+  .tank { display: flex; flex-direction: column; min-height: 620px; }
+  .layer { flex: 1; padding: 14px 22px; border-bottom: 1px solid var(--line); position: relative; }
+  .layer .lh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .layer .lh .n { font-size: 12px; font-weight: 700; }
+  .layer .lh .n small { font-weight: 400; color: var(--ink3); margin-left: 6px; }
+  .layer .lh .c { font-size: 10px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .layer.float { background: #fff; }
+  .layer.susp { background: var(--fill); }
+  .layer.sink { background: #e9e9e7; }
+  .layer.sink .lh .n { color: var(--ink3); }
+  .bubs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .bub { border: 1px solid var(--line); border-radius: 7px; padding: 8px 12px; font-size: 11.5px; display: flex; align-items: center; gap: 8px; background: #fff; }
+  .bub .cv { width: 20px; height: 29px; border-radius: 2px; overflow: hidden; flex: none; }
+  .bub .cv svg { width: 100%; height: 100%; display: block; }
+  .bub .tt { font-weight: 600; white-space: nowrap; }
+  .bub .sub { color: var(--ink3); font-size: 10px; }
+  .bub.rise { border-color: var(--ink); border-width: 1.5px; }
+  .bub.rise .sub { color: var(--ink2); font-weight: 600; }
+  .bub.rise::after { content: '↑'; font-size: 9px; color: var(--ink2); margin-left: 2px; }
+  .arrow { text-align: center; font-size: 10px; color: var(--ink3); padding: 4px 0; letter-spacing: .3em; }
+  /* 阅读器 */
+  .reader { height: 440px; display: flex; flex-direction: column; background: #fff; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 32px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="gallery.html">画廊</a><a href="b-catalog.html">B · 编目厅</a><a href="d-workspace.html">D · 工作台</a><a href="g-typographic.html">G · 字阵</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a><a href="n-display.html">N · 陈列台</a><a href="o-command.html">O · 指挥台</a><a href="q-observatory.html">Q · 观测台</a><a href="r-constellation.html">R · 星图</a><a href="s-furnace.html">S · 主题熔炉</a><a class="on" href="t-gravity.html">T · 沉降台</a><a href="u-contrast.html">U · 对照阅读</a>
+</div>
+<div class="page">
+  <div class="k">方向 T · MID-FIDELITY · GRAYSCALE · GRAVITY（范式：物理重力——搁置的书自动浮上来）</div>
+  <h1>沉降台</h1>
+  <p class="claim">主张：书有重量——刚买的轻（浮在顶），正在读的悬浮（中），读完的沉底，搁置太久的孩子会因为"重力衰减"自动浮上来提醒你：该翻我了。</p>
+  <div class="dial">拨盘（视觉冒险度 <b>4</b> · 动效强度 <b>3</b> · 信息密度 <b>6</b>）——三层水层即状态，唯一动效是"上浮"指示（搁置 30 天+ 的书带 ↑ 标记）。</div>
+
+  <h2>书架 · 1024（1440 档：每层可容纳更多书泡，层间距加大）</h2>
+  <div class="frame">
+    <div class="topbar">
+      <span class="t">沉降 · 水层</span>
+      <div class="r"><span>上浮规则：搁置 ≥30 天自动浮层</span><span class="s">搜索…</span><span class="b">＋ 导入</span></div>
+    </div>
+    <div class="tank">
+      <div class="layer float">
+        <div class="lh"><span class="n">浮层 <small>新入馆 · 刚开始</small></span><span class="c">214 册</span></div>
+        <div class="bubs">
+          <div class="bub"><span class="cv" data-i="0"></span><span class="tt">球状闪电</span><span class="sub">刘慈欣 · EPUB</span></div>
+          <div class="bub"><span class="cv" data-i="1"></span><span class="tt">Clean Code</span><span class="sub">Martin · PDF</span></div>
+        </div>
+      </div>
+      <div class="arrow">↓ 重力</div>
+      <div class="layer susp">
+        <div class="lh"><span class="n">悬浮层 <small>正在阅读</small></span><span class="c">12 册</span></div>
+        <div class="bubs">
+          <div class="bub"><span class="cv" data-i="2"></span><span class="tt">三体</span><span class="sub">刘慈欣 · 72%</span></div>
+          <div class="bub"><span class="cv" data-i="3"></span><span class="tt">DDIA</span><span class="sub">Kleppmann · 45%</span></div>
+          <div class="bub rise"><span class="cv" data-i="4"></span><span class="tt">围城</span><span class="sub">钱锺书 · 搁置 41 天</span></div>
+        </div>
+      </div>
+      <div class="arrow">↓ 重力</div>
+      <div class="layer sink">
+        <div class="lh"><span class="n">沉底层 <small>已读 · 弃读 · 搁置过久</small></span><span class="c">302 + 9</span></div>
+        <div class="bubs">
+          <div class="bub"><span class="cv" data-i="1"></span><span class="tt">活着</span><span class="sub">余华 · 已读</span></div>
+          <div class="bub rise"><span class="cv" data-i="2"></span><span class="tt">The Pragmatic Prog.</span><span class="sub">Hunt · 搁置 63 天 · 要不要捞？</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">三层 = 水的物理隐喻：浮（新/刚开始）→ 悬（在读）→ 沉（已读/弃读）。<b>搁置 30 天+ 的书自动浮上一层</b>（带 ↑ 标记），这是本方向的核心创新——被遗忘的书不会沉默。点泡 = 详情；拖泡跨层 = 改状态。</p>
+
+  <h2>阅读器 · 同方向</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 沉降台</span><span style="color:var(--ink)">围城 · 第一章</span><span>目录　搜索　标注　0%</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。60ch 量尺 + 四动作浮层 + 进度常驻底栏。本方向没有特殊阅读器形态——它的创新在书架层，阅读器保持极简。</p>
+    </div></div>
+    <div class="r-bot"><span>0% · 第 1 章</span><span>回到水层 ←</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>物理隐喻做到底</b>：三层水层 + 重力方向箭头 + 上浮标记——用户不需要学"筛选器"概念，水往低处流是本能。</li>
+    <li><b>搁置显形是核心创新</b>：被遗忘的书不会沉默，它自己浮上来——其他所有方向都做不到这一点。</li>
+    <li><b>实现零 AI</b>：搁置天数 = 当前日期 − last_read_at，纯 SQL 可算。</li>
+    <li><b>与 R 星图互补</b>：R 管关系，T 管时间——两个都不抢 B/D 的管理功能。</li>
+  </ul>
+</div>
+<script>
+  const MINI = [
+    `<rect width="240" height="360" fill="#232323"/><text x="22" y="250" font-size="24" fill="#f2f2f2" font-family="Georgia,serif">球状闪电</text>`,
+    `<rect width="240" height="360" fill="#efefee"/><circle cx="150" cy="120" r="58" fill="#1c1c1c"/><text x="24" y="320" font-size="16" fill="#1c1c1c" font-family="Georgia,serif">Clean Code</text>`,
+    `<rect width="240" height="360" fill="#2b2b2b"/><text x="22" y="250" font-size="26" fill="#f2f2f2" font-family="Georgia,serif">三体</text>`,
+    `<rect width="240" height="360" fill="#d9d9d9"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/><text x="24" y="320" font-size="16" fill="#1c1c1c" font-family="Georgia,serif">DDIA</text>`,
+    `<rect width="240" height="360" fill="#efefee"/><rect x="0" y="0" width="240" height="14" fill="#1c1c1c"/><text x="120" y="188" font-size="18" fill="#1c1c1c" text-anchor="middle" font-family="Georgia,serif">围城</text>`,
+  ];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${MINI[Number(el.dataset.i) % MINI.length]}</svg>`;
+  });
+</script>
+</body>
+</html>
