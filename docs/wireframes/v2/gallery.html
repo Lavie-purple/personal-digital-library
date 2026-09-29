@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1240" />
+<title>十三方向 · 一页全览（点缩略图进全屏稿）</title>
+<style>
+  :root { --ink:#161616; --ink2:#4e4e4e; --ink3:#8f8f8f; --line:#d9d9d9; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; padding: 34px 40px 90px; background: #fdfdfc; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { font-size: 13px; color: var(--ink2); margin: 0 0 26px; }
+  .bar { display: flex; gap: 14px; align-items: center; margin-bottom: 22px; font-size: 12.5px; }
+  .bar a { color: var(--ink); text-decoration: none; border: 1px solid var(--ink); padding: 6px 14px; border-radius: 5px; font-weight: 600; }
+  .bar a:hover { background: var(--ink); color: #fff; }
+  .bar .note { color: var(--ink3); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; text-decoration: none; color: inherit; box-shadow: 0 1px 2px rgb(0 0 0 / .05); transition: transform 140ms ease-out, box-shadow 140ms ease-out; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 6px 22px rgb(0 0 0 / .14); }
+  .thumb { position: relative; width: 100%; aspect-ratio: 1240 / 800; overflow: hidden; border-bottom: 1px solid var(--line); background: #fff; }
+  .thumb iframe { position: absolute; top: 0; left: 0; width: 1240px; height: 800px; border: 0; transform: scale(0.302); transform-origin: 0 0; pointer-events: none; }
+  .cap { display: flex; align-items: baseline; gap: 10px; padding: 11px 14px 13px; }
+  .cap .k { font-size: 15px; font-weight: 800; letter-spacing: .04em; }
+  .cap .n { font-size: 12.5px; font-weight: 700; }
+  .cap .d { font-size: 11.5px; color: var(--ink3); margin-left: auto; }
+  .claim { font-size: 11.5px; color: var(--ink2); padding: 0 14px 13px; line-height: 1.6; }
+  .axistag { display: inline-block; font-size: 10px; color: var(--ink3); border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; margin-left: 8px; vertical-align: 1px; }
+</style>
+</head>
+<body>
+<h1>十三方向 · 一页全览</h1>
+<p class="sub">每张缩略图都是<strong>真页面实时渲染</strong>（非截图）；点击卡片进入该方向全屏稿。均为中保真灰度稿——配色与正式字体在你选定方向后的基样张出现。</p>
+<div class="bar">
+  <a href="index.html">总览对照表 + 两套技能推荐意见</a>
+  <span class="note">本轮新增：I 看板 / J 墨卷 / K 阅读流 / L 画布 / M 摘录</span>
+</div>
+<div class="grid" id="grid"></div>
+<script>
+  const DIRS = [
+    ['A', '书房', 'a-study.html', '安静的私人书房', '侧栏树 × 5 列实体书'],
+    ['B', '编目厅', 'b-catalog.html', '馆藏检索目录', '行式表 × 40/屏'],
+    ['C', '画廊', 'c-gallery.html', '封面即界面', '无侧栏 × 4 列封面墙'],
+    ['D', '工作台', 'd-workspace.html', '选中即所得', '左名录右详情'],
+    ['E', '杂志', 'e-editorial.html', '每周一本封面特写', '特稿跨页 × 底部卡流'],
+    ['F', '时间线', 'f-timeline.html', '按何时读组织', '阅读年轮时间轴'],
+    ['G', '字阵', 'g-typographic.html', '文字即封面', '瑞士网格 × 巨大数字'],
+    ['H', '书架墙', 'h-shelves.html', '书脊即界面', '架板书脊 × 60/屏'],
+    ['I', '看板', 'i-kanban.html', '状态是一堵可拖的墙', '四列状态看板'],
+    ['J', '墨卷', 'j-ink.html', '为夜读而生的暗色优先', '暗色世界 × 封面降饱和'],
+    ['K', '阅读流', 'k-feed.html', '下一本读什么，交给它', '单列 feed × 可解释理由'],
+    ['L', '画布', 'l-canvas.html', '空间即记忆', '可缩放空间画布'],
+    ['M', '摘录', 'm-highlights.html', '笔记是一等公民', '摘录流为首页'],
+  ];
+  document.getElementById('grid').innerHTML = DIRS.map(([k, n, href, claim, tag]) => `
+    <a class="card" href="${href}">
+      <div class="thumb"><iframe src="${href}" loading="lazy" tabindex="-1" aria-hidden="true"></iframe></div>
+      <div class="cap"><span class="k">${k}</span><span class="n">${n}</span><span class="axistag">${tag}</span><span class="d">进入 →</span></div>
+      <div class="claim">${claim}</div>
+    </a>`).join('');
+</script>
+</body>
+</html>
