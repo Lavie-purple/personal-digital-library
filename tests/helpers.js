@@ -5,6 +5,10 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const { openDatabase } = require('../src/core/db/connection');
+const LibraryIndexService = require('../src/core/services/library-index.service');
+const DedupService = require('../src/core/services/dedup.service');
+const ImportService = require('../src/core/services/import.service');
+const ScannerService = require('../src/core/services/scanner.service');
 
 /** 每个用例独立的临时工作区：独立 SQLite + 独立磁盘目录，结束即清理。 */
 async function makeTempWorkspace() {
@@ -76,4 +80,27 @@ function lastJournal(db) {
     .get();
 }
 
-module.exports = { makeTempWorkspace, seedBookFile, makeFakeTrash, lastJournal };
+/** 组装全套服务（同一 db）。 */
+function makeTestContext(ws, { coversDir = null, batchSize = 200 } = {}) {
+  const libraryIndex = new LibraryIndexService({ db: ws.db });
+  const dedup = new DedupService({ db: ws.db });
+  const importService = new ImportService({ db: ws.db, libraryIndex, dedup, coversDir });
+  const scanner = new ScannerService({ db: ws.db, importService, batchSize });
+  return { libraryIndex, dedup, importService, scanner };
+}
+
+/** 写一个真实文件并构造成扫描器产出的 entry 形状。 */
+async function makeEntry(root, filename, content) {
+  const filePath = path.join(root, filename);
+  await fs.writeFile(filePath, content);
+  const stat = await fs.stat(filePath);
+  return {
+    path: filePath,
+    filename,
+    size: stat.size,
+    mtimeMs: stat.mtimeMs,
+    birthtimeMs: stat.birthtimeMs,
+  };
+}
+
+module.exports = { makeTempWorkspace, seedBookFile, makeFakeTrash, lastJournal, makeTestContext, makeEntry };

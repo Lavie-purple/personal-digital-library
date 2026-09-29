@@ -12,7 +12,9 @@
   },
   "license": "UNLICENSED",
   "dependencies": {
-    "better-sqlite3": "^13.0.3"
+    "better-sqlite3": "^13.0.3",
+    "fast-xml-parser": "^5.11.1",
+    "pdfjs-dist": "^6.3.289"
   },
   "devDependencies": {
     "electron": "^44.4.5"
