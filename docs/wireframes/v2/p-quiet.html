@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>P · 静默舱 —— 深色极客的数据驾驶舱</title>
+<style>
+  :root { --bg:#141414; --panel:#1a1a1a; --ink:#e6e6e6; --ink2:#a8a8a8; --ink3:#6a6a6a; --line:#2a2a2a; --hl:#f0f0f0; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 24px; background: #0e0e0e; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 9px; border-radius: 4px; }
+  .switcher a.on { background: var(--hl); color: #0e0e0e; font-weight: 600; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 28px; font-weight: 500; margin: 6px 0 6px; letter-spacing: .02em; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px #000, 0 18px 50px rgb(0 0 0 / .45); background: var(--panel); }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  /* 静默舱 */
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  .top .t { font-size: 14px; font-weight: 500; letter-spacing: .04em; }
+  .top .r { display: flex; gap: 16px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .top .s { border: 1px solid var(--line); border-radius: 7px; padding: 6px 12px; color: var(--ink3); background: var(--bg); }
+  .top .b { border: 1px solid var(--hl); background: var(--hl); color: #0e0e0e; padding: 6px 14px; border-radius: 7px; font-weight: 600; }
+  .statrow { display: flex; border-bottom: 1px solid var(--line); }
+  .statrow .st { flex: 1; padding: 16px 24px; border-right: 1px solid var(--line); }
+  .statrow .st:last-child { border-right: none; }
+  .statrow .v { font-size: 20px; font-weight: 300; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .statrow .v b { font-weight: 600; }
+  .statrow .l { font-size: 10.5px; color: var(--ink3); margin-top: 2px; letter-spacing: .08em; }
+  .rows { padding: 6px 0; }
+  .rrow { display: flex; align-items: center; gap: 14px; padding: 11px 24px; border-bottom: 1px solid var(--line2, #212121); font-size: 12.5px; }
+  .rrow:hover { background: #1f1f1f; }
+  .rrow .cv { width: 26px; height: 38px; border-radius: 2px; overflow: hidden; flex: none; }
+  .rrow .cv svg { width: 100%; height: 100%; display: block; }
+  .rrow .tt { flex: 1; min-width: 0; }
+  .rrow .tt b { font-weight: 500; color: var(--ink); display: block; }
+  .rrow .tt span { font-size: 11px; color: var(--ink3); }
+  .rrow .pg { width: 120px; height: 2px; background: #2c2c2c; position: relative; }
+  .rrow .pg i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink2); }
+  .rrow .pct { width: 44px; text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+  .rrow .last { width: 64px; text-align: right; color: var(--ink3); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .foot { display: flex; justify-content: space-between; padding: 10px 24px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  /* 阅读器（夜读规格：P-5 可读性） */
+  .reader { height: 480px; display: flex; flex-direction: column; background: var(--bg); }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 22px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 58ch; padding: 40px 0; }
+  .r-text p { font-size: 13.5px; color: #b9b9b9; line-height: 2.15; margin: 0 0 16px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 22px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="gallery.html">画廊</a><a href="b-catalog.html">B · 编目厅</a><a href="d-workspace.html">D · 工作台</a><a href="g-typographic.html">G · 字阵</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a><a href="n-display.html">N · 陈列台</a><a href="o-brutal.html">O · 粗野编目</a><a class="on" href="p-quiet.html">P · 静默舱</a><a href="q-mosaic.html">Q · 拼贴橱窗</a>
+</div>
+<div class="page">
+  <div class="k">方向 P · MID-FIDELITY · DARK MINIMAL（灵感：你的灵感表 Ⅰ · minimal.gallery「深色极客风看板处理大量数据时的留白」）</div>
+  <h1>静默舱</h1>
+  <p class="claim">主张：Linear/Vercel 一脉的深色数据驾驶舱——细发丝线分割、轻字重数字、大量深色留白。管理的全部信息都在，但界面一声不吭。</p>
+  <div class="dial">拨盘（视觉冒险度 <b>3</b> · 动效强度 <b>2</b> · 信息密度 <b>7</b>）——信任优先档：数据密度高，装饰接近零。</div>
+
+  <h2>书架 · 1024（1440 档：列表增至 12 列字段区，行高不变）</h2>
+  <div class="frame">
+    <div class="top">
+      <span class="t">Library · Overview</span>
+      <div class="r"><span>视图：列表 ▾</span><span class="s">搜索…</span><span class="b">＋ 导入</span></div>
+    </div>
+    <div class="statrow">
+      <div class="st"><div class="v"><b>1,423</b></div><div class="l">藏书</div></div>
+      <div class="st"><div class="v">12</div><div class="l">在读</div></div>
+      <div class="st"><div class="v">3</div><div class="l">重复待清</div></div>
+      <div class="st"><div class="v">2</div><div class="l">待确认</div></div>
+      <div class="st"><div class="v">4h 36m</div><div class="l">本周阅读</div></div>
+    </div>
+    <div class="rows">
+      <div class="rrow"><span class="cv" data-i="0"></span><span class="tt"><b>三体</b><span>刘慈欣 · EPUB</span></span><span class="pg"><i style="width:72%"></i></span><span class="pct">72%</span><span class="last">09-29</span></div>
+      <div class="rrow"><span class="cv" data-i="1"></span><span class="tt"><b>Clean Code</b><span>R. Martin · PDF</span></span><span class="pg"><i style="width:100%"></i></span><span class="pct">100%</span><span class="last">09-28</span></div>
+      <div class="rrow"><span class="cv" data-i="2"></span><span class="tt"><b>人类简史</b><span>赫拉利 · EPUB</span></span><span class="pg"><i style="width:0%"></i></span><span class="pct">0%</span><span class="last">—</span></div>
+      <div class="rrow"><span class="cv" data-i="3"></span><span class="tt"><b>DDIA</b><span>Kleppmann · MOBI</span></span><span class="pg"><i style="width:45%"></i></span><span class="pct">45%</span><span class="last">09-25</span></div>
+      <div class="rrow"><span class="cv" data-i="4"></span><span class="tt"><b>围城</b><span>钱锺书 · TXT</span></span><span class="pg"><i style="width:0%"></i></span><span class="pct">0%</span><span class="last">—</span></div>
+    </div>
+    <div class="foot"><span>每屏 ~28 行 · 虚拟化</span><span>丢 1 · 待确认 2 · 重复 3</span></div>
+  </div>
+  <p class="note">与已删的 J（墨卷）区别：J 是"夜读世界"（封面网格 + 阅读主体），P 是"管理驾驶舱"（数据行 + 极细线）。深色在这里服务于数据密度下的视觉安静。</p>
+
+  <h2>阅读器 · 同方向（夜读规格 · P-5 可读性）</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 静默舱</span><span style="color:var(--ink)">三体 · 第二章</span><span>目录　搜索　标注　38%</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。夜读字色 #b9b9b9（对 #141414 底 ≈ 8.6:1，满足 P-5），行距 2.15，量尺 58ch。</p>
+      <p>选中文字 → 复制 / 高亮 / 笔记 / 书签；所有浮层同暗色体系。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>亮度：跟随系统</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>发丝线层级</b>：全页只有 1px #2a2a2a 一种分割语言，层级靠间距与字重。</li>
+    <li><b>轻字重大数字</b>：统计区 300 字重——深色界面的高级感一半来自「不重」。</li>
+    <li><b>hover 仅一行反灰</b>：整行 #1f1f1f，无缩放无发光。</li>
+    <li><b>暗色有可断言的可读性</b>：正文对比 8.6:1，次要 ≥4.5:1（P-5）。</li>
+  </ul>
+</div>
+<script>
+  const MINI = [
+    `<rect width="240" height="360" fill="#2b2b2b"/><circle cx="150" cy="120" r="58" fill="#e6e6e6"/><text x="24" y="320" font-size="20" fill="#e6e6e6" font-family="Georgia,serif">三体</text>`,
+    `<rect width="240" height="360" fill="#d9d9d9"/><polygon points="0,360 240,120 240,360" fill="#8f8f8f"/><text x="24" y="52" font-size="18" fill="#1c1c1c" font-family="Georgia,serif">Clean Code</text>`,
+    `<rect width="240" height="360" fill="#2b2b2b"/><rect x="30" y="30" width="180" height="300" fill="none" stroke="#e6e6e6" stroke-width="2"/><text x="120" y="186" font-size="18" fill="#e6e6e6" text-anchor="middle" font-family="Georgia,serif">人类简史</text>`,
+    `<rect width="240" height="360" fill="#d9d9d9"/><rect x="86" y="0" width="68" height="360" fill="#1c1c1c"/><text x="24" y="320" font-size="18" fill="#1c1c1c" font-family="Georgia,serif">DDIA</text>`,
+    `<rect width="240" height="360" fill="#2b2b2b"/><polygon points="0,360 240,120 240,360" fill="#444"/><text x="24" y="52" font-size="18" fill="#e6e6e6" font-family="Georgia,serif">围城</text>`,
+  ];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${MINI[Number(el.dataset.i) % MINI.length]}</svg>`;
+  });
+</script>
+</body>
+</html>

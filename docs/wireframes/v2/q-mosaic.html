@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>Q · 拼贴橱窗 —— 零空隙的信息马赛克</title>
+<style>
+  :root { --ink:#1b1b1b; --ink2:#525252; --ink3:#999; --line:#d9d9d9; --fill:#f2f2f0; --bg:#fbfbf9; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  .switcher { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 24px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .switcher a { color: var(--ink2); text-decoration: none; padding: 3px 9px; border-radius: 4px; }
+  .switcher a.on { background: var(--ink); color: #fff; }
+  .page { max-width: 1160px; margin: 0 auto; padding: 34px 28px 90px; }
+  .k { color: var(--ink3); font-size: 11px; letter-spacing: .14em; }
+  h1 { font-size: 30px; font-weight: 700; margin: 6px 0 6px; }
+  .claim { font-size: 14px; color: var(--ink2); margin: 0 0 22px; }
+  h2 { font-size: 14px; margin: 44px 0 10px; }
+  .frame { border: 1px solid #cfcfcf; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 10px 30px rgb(0 0 0 / .06); background: #fff; }
+  .note { font-size: 11px; color: var(--ink3); margin: 6px 0 0; }
+  .dial { font-size: 12px; color: var(--ink2); background: var(--fill); border-radius: 8px; padding: 10px 16px; margin: 0 0 20px; }
+  .dial b { color: var(--ink); }
+  /* 拼贴橱窗：零空隙 bento */
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding: 13px 20px; border-bottom: 1px solid var(--line); }
+  .topbar .t { font-size: 16px; font-weight: 700; }
+  .topbar .r { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .topbar .s { border: 1px solid #c6c6c6; border-radius: 5px; padding: 6px 12px; color: var(--ink3); background: #fff; }
+  .topbar .b { border: 1px solid var(--ink); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 5px; font-weight: 600; }
+  .mosaic { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 128px; gap: 10px; padding: 14px; background: var(--bg); }
+  .cell { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .cell.c2x2 { grid-column: span 2; grid-row: span 2; }
+  .cell.c2x1 { grid-column: span 2; }
+  .cell .ch { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; font-size: 10.5px; color: var(--ink3); border-bottom: 1px solid var(--line); }
+  .cell .ch b { color: var(--ink); font-size: 11.5px; }
+  .cell .cb { flex: 1; display: flex; overflow: hidden; }
+  .cell .cb .big { width: 40%; flex: none; border-right: 1px solid var(--line); }
+  .cell .cb .big svg { width: 100%; height: 100%; display: block; }
+  .cell .cb .info { flex: 1; padding: 12px 14px; font-size: 12px; color: var(--ink2); line-height: 1.8; }
+  .cell .cb .info .t { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .cell .cb .info .pg { height: 3px; background: #e6e6e6; margin-top: 10px; position: relative; }
+  .cell .cb .info .pg i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); }
+  .cell.stat { justify-content: center; padding: 14px 16px; }
+  .cell.stat .v { font-size: 27px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .cell.stat .l { font-size: 10.5px; color: var(--ink3); margin-top: 3px; }
+  .cell.stat.warn { background: var(--ink); color: #fff; }
+  .cell.stat.warn .l { color: #999; }
+  .cell.list .cb { flex-direction: column; overflow-y: hidden; }
+  .cell.list .li { display: flex; justify-content: space-between; padding: 7px 12px; font-size: 11.5px; color: var(--ink2); border-bottom: 1px solid var(--line); }
+  .cell.list .li:last-child { border-bottom: none; }
+  .cell.quote { padding: 14px 16px; justify-content: center; }
+  .cell.quote .q { font-family: Georgia, 'SimSun', serif; font-size: 13.5px; line-height: 1.7; margin: 0 0 8px; }
+  .cell.quote .s { font-size: 10.5px; color: var(--ink3); }
+  .cell.cov { padding: 0; }
+  .cell.cov svg { width: 100%; height: 100%; display: block; }
+  .cell.warn { border-color: var(--ink); }
+  .mosaicfoot { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  /* 阅读器 */
+  .reader { height: 440px; display: flex; flex-direction: column; background: #fff; }
+  .r-top { display: flex; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--ink2); }
+  .r-body { flex: 1; display: flex; justify-content: center; }
+  .r-text { width: 60ch; padding: 32px 0; }
+  .r-text p { font-size: 13px; color: #3a3a3a; line-height: 2; margin: 0 0 14px; }
+  .r-bot { display: flex; justify-content: space-between; padding: 10px 20px; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink3); }
+  ul.why { font-size: 13px; color: var(--ink2); line-height: 1.95; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="switcher">
+  <a href="index.html">总览</a><a href="gallery.html">画廊</a><a href="b-catalog.html">B · 编目厅</a><a href="d-workspace.html">D · 工作台</a><a href="g-typographic.html">G · 字阵</a><a href="k-feed.html">K · 阅读流</a><a href="l-canvas.html">L · 画布</a><a href="m-highlights.html">M · 摘录</a><a href="n-display.html">N · 陈列台</a><a href="o-brutal.html">O · 粗野编目</a><a href="p-quiet.html">P · 静默驾驶舱</a><a class="on" href="q-mosaic.html">Q · 拼贴橱窗</a>
+</div>
+<div class="page">
+  <div class="k">方向 Q · MID-FIDELITY · GRAYSCALE · MOSAIC（灵感：你的灵感表 Ⅰ · siteinspire.com「Grid Layout」+ Ⅲ · gpt-taste 零空隙 bento）</div>
+  <h1>拼贴橱窗</h1>
+  <p class="claim">主张：首页是一面橱窗——大封面、馆况数字、最新摘录、待办警示各占一块，马赛克严丝合缝、零空隙。展示与资讯在同一屏互不打架。</p>
+  <div class="dial">拨盘（视觉冒险度 <b>7</b> · 动效强度 <b>4</b> · 信息密度 <b>5</b>）——马赛克允许块与块大小悬殊，但不允许一个空格子。</div>
+
+  <h2>首页 · 1024（1440 档：5 列，大封面块升 3×2）</h2>
+  <div class="frame">
+    <div class="topbar">
+      <span class="t">橱窗 · 本馆</span>
+      <div class="r"><span>块可钉住 / 可换</span><span class="s">搜索…</span><span class="b">＋ 导入</span></div>
+    </div>
+    <div class="mosaic">
+      <div class="cell c2x2 cov"><svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="240" height="360" fill="#232323"/><text x="22" y="250" font-size="26" fill="#f2f2f2" font-family="Georgia,serif">三体</text><rect x="22" y="266" width="100" height="6" fill="#f2f2f2"/></svg></div>
+      <div class="cell c2x1">
+        <div class="ch"><b>正在阅读</b><span>12 本 · 点开列表 →</span></div>
+        <div class="cb">
+          <div class="big"><svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="240" height="360" fill="#efefee"/><circle cx="150" cy="120" r="58" fill="#1c1c1c"/></svg></div>
+          <div class="info"><div class="t">三体</div>刘慈欣 · EPUB<div class="pg"><i style="width:72%"></i></div>72% · 距上次会话 4 小时</div>
+        </div>
+      </div>
+      <div class="cell stat"><div class="v">1,423</div><div class="l">馆藏册数（口径：Book）</div></div>
+      <div class="cell stat warn"><div class="v">3</div><div class="l">重复文件待清理</div></div>
+      <div class="cell quote"><p class="q">「弱小和无知不是生存的障碍，傲慢才是。」</p><span class="s">—— 三体 · 09-28 · 回到原文 ↑</span></div>
+      <div class="cell c2x1 list">
+        <div class="ch"><b>馆务待办</b><span>按影响排序</span></div>
+        <div class="cb" style="flex-direction:column;">
+          <div class="li"><span>2 条归并建议待确认</span><span>处理 →</span></div>
+          <div class="li"><span>1 个文件丢失（三体Ⅱ.epub）</span><span>定位 →</span></div>
+          <div class="li"><span>上周扫描报告：新增 12 · 异常 0</span><span>查看 →</span></div>
+        </div>
+      </div>
+      <div class="cell stat"><div class="v">4h 36m</div><div class="l">本周阅读时长</div></div>
+      <div class="cell c2x1 cov" style="background:#e9e9e8;"><svg viewBox="0 0 480 128" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice"><rect width="480" height="128" fill="#e9e9e8"/><rect x="0" y="0" width="26" height="128" fill="#1c1c1c"/><rect x="120" y="0" width="18" height="128" fill="#8f8f8f"/><rect x="240" y="0" width="30" height="128" fill="#232323"/><rect x="360" y="0" width="14" height="128" fill="#5a5a5a"/></svg></div>
+    </div>
+    <div class="mosaicfoot"><span>块 = 可钉住的小组件（封面 / 数字 / 引文 / 待办 / 书脊带）</span><span>零空隙 · 拖拽换位 · 长按出菜单</span></div>
+  </div>
+  <p class="note">马赛克三纪律：① 格子跨度精确咬合无空洞；② 每块独立成义（删任何一块页面仍成立）；③ 警示块反白是唯一强调。</p>
+
+  <h2>阅读器 · 同方向</h2>
+  <div class="frame"><div class="reader">
+    <div class="r-top"><span>← 橱窗</span><span style="color:var(--ink)">三体 · 第二章</span><span>目录　搜索　标注　38%</span></div>
+    <div class="r-body"><div class="r-text">
+      <p>正文占位。60ch 量尺 + 四动作浮层 + 进度常驻底栏——与其他方向一致，不因首页花哨而变质。</p>
+    </div></div>
+    <div class="r-bot"><span>38% · 第 2 / 7 章</span><span>回到橱窗 ←</span></div>
+  </div></div>
+
+  <h2>为什么这个方向有高级感</h2>
+  <ul class="why">
+    <li><b>零空隙的秩序</b>：马赛克的高级感一半来自"没有任何一块悬空"——跨度全部精确咬合。</li>
+    <li><b>块即组件</b>：封面块、数字块、引文块、待办块可钉可换——首页长成你的用法。</li>
+    <li><b>反白唯一</b>：警示块黑底是全页唯一强调，与粗野编目共享同一克制。</li>
+    <li><b>展示与资讯同屏</b>：封面给你看，数字给你管——多视角架构里它是"展示+资讯"的混合形态。</li>
+  </ul>
+</div>
+</body>
+</html>
