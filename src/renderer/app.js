@@ -163,6 +163,121 @@ function bindCardEvents() {
   };
 }
 
+// ── 阅读器 ──
+let readerSession = null; // { handle, sessionId, format, saveTimer }
+
+function openReaderView(bookId) {
+  api.openReader(bookId).then((data) => {
+    readerSession = { handle: data.handle, sessionId: data.sessionId, format: data.format };
+    renderReaderOverlay(data);
+  }).catch(err => {
+    alert(`打开阅读器失败：${err.message || err}`);
+  });
+}
+
+function renderReaderOverlay(data) {
+  const dark = data.format !== 'txt';
+  const overlay = document.createElement('div');
+  overlay.id = 'reader-overlay';
+  overlay.className = `reader-overlay ${dark ? 'r-theme-dark' : 'r-theme-light'}`;
+  overlay.innerHTML = `
+    <div class="r-bar">
+      <span id="r-back">← 返回书架</span>
+      <span class="r-title">${escapeHtml(data.title)}</span>
+      <div class="r-acts"><span>目录</span><span>搜索</span><span>标注</span><span id="r-pct">${data.progress ? (data.progress / 100).toFixed(1) + '%' : '0%'}</span></div>
+    </div>
+    <div class="r-content" id="r-content">
+      <div class="r-loading">正在加载…</div>
+    </div>
+    <div class="r-bot">
+      <span>${data.format.toUpperCase()}</span>
+      <div class="bar"><i id="r-bar" style="width:${data.progress / 100}%"></i></div>
+      <span id="r-loc">${data.resume ? '已恢复' : '新读'}</span>
+    </div>`;
+  document.body.appendChild(overlay);
+
+  const content = overlay.querySelector('#r-content');
+  const barEl = overlay.querySelector('#r-bar');
+  const pctEl = overlay.querySelector('#r-pct');
+  const locEl = overlay.querySelector('#r-loc');
+
+  // 渲染内容
+  if (data.format === 'epub' && data.sections) {
+    content.innerHTML = `<div class="r-inner">${data.sections.map(s => s.html).join('<hr style="border:none;border-top:1px solid rgba(128,128,128,.15);margin:32px 0">')}</div>`;
+  } else if (data.format === 'txt') {
+    content.innerHTML = `<div class="r-inner"><pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:2.05;margin:0;${dark ? 'color:#c9c9c9' : 'color:#334155'}">正在加载文本…</pre></div>`;
+    // TXT 文本经 IPC 读取
+    api.readTextFile(data.filePath).then(text => {
+      content.querySelector('pre').textContent = text;
+      if (data.resume && data.position) scrollToRatio(data.position.charOffset / (data.position.totalChars || 1));
+    });
+  } else {
+    content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">${data.format.toUpperCase()} 阅读器在后续阶段接入</div><div class="hint">当前版本支持 TXT 与 EPUB</div></div></div>`;
+  }
+
+  // EPUB 恢复位置
+  if (data.format === 'epub' && data.resume && data.position) {
+    requestAnimationFrame(() => {
+      const sec = data.position.sectionIndex || 0;
+      const target = content.querySelectorAll('.r-inner > *')[sec] || content;
+      if (target) target.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  // 滚动 → 节流保存
+  let saveTimer = null;
+  content.addEventListener('scroll', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const ratio = content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight);
+      const payload = data.format === 'epub'
+        ? { ratio, sectionIndex: getVisibleSection(content) }
+        : data.format === 'txt'
+        ? { ratio }
+        : { page: 1, ratio };
+      api.saveReaderProgress(data.handle, payload).then(r => {
+        if (r && r.progress != null) {
+          barEl.style.width = (r.progress / 100) + '%';
+          pctEl.textContent = (r.progress / 100).toFixed(1) + '%';
+        }
+      }).catch(() => {});
+    }, 3000);
+  });
+
+  // 返回
+  overlay.querySelector('#r-back').onclick = () => closeReaderView(data);
+
+  // esc 关闭
+  overlay._escHandler = (e) => { if (e.key === 'Escape') closeReaderView(data); };
+  document.addEventListener('keydown', overlay._escHandler);
+}
+
+function getVisibleSection(content) {
+  const children = content.querySelectorAll('.r-inner > *');
+  for (let i = children.length - 1; i >= 0; i--) {
+    if (children[i].getBoundingClientRect().top < window.innerHeight / 2) return i;
+  }
+  return 0;
+}
+
+function scrollToRatio(ratio) {
+  const content = document.querySelector('#r-content');
+  if (content) content.scrollTop = ratio * (content.scrollHeight - content.clientHeight);
+}
+
+function closeReaderView(data) {
+  const overlay = document.getElementById('reader-overlay');
+  if (!overlay) return;
+  const content = overlay.querySelector('#r-content');
+  const ratio = content ? content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight) : 0;
+  const payload = data.format === 'epub' ? { ratio, sectionIndex: getVisibleSection(content) } : { ratio };
+  api.closeReader(data.handle, data.sessionId, payload).catch(() => {});
+  document.removeEventListener('keydown', overlay._escHandler);
+  overlay.remove();
+  readerSession = null;
+  refreshAll();
+}
+
 // ── 详情抽屉 ──
 
 async function openDetail(bookId) {
@@ -208,7 +323,8 @@ async function openDetail(bookId) {
   $('#drawer-mask').onclick = closeDrawer;
   $('#btn-close-drawer').onclick = closeDrawer;
   $('#btn-read').onclick = () => {
-    alert('阅读器在阶段 4 后半接入（当前先锁书架视觉基线）');
+    closeDrawer();
+    openReaderView(bookId);
   };
   overlay.querySelectorAll('[data-act]').forEach((btn) => {
     btn.onclick = () => handleFileAction(btn.dataset.act, Number(btn.dataset.file), book);

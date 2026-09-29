@@ -39,6 +39,8 @@ contextBridge.exposeInMainWorld('pdl', {
   openReader: (bookId) => ipcRenderer.invoke('reader:open', { bookId }),
   saveReaderProgress: (handle, payload) => ipcRenderer.invoke('reader:saveProgress', { handle, payload }),
   closeReader: (handle, sessionId, payload) => ipcRenderer.invoke('reader:close', { handle, sessionId, payload }),
+  // reader text
+  readTextFile: (filePath) => ipcRenderer.invoke('reader:readTextFile', { filePath }),
   // annotations
   addAnnotation: (payload) => ipcRenderer.invoke('annotations:add', payload),
   listAnnotations: (bookId) => ipcRenderer.invoke('annotations:list', { bookId }),
