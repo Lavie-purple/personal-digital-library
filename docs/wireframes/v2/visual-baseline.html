@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1300" />
+<title>三视角视觉基样张 · 管理⑤ + 阅读⑧ + 展示⑤</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; margin: 0; padding: 30px 36px 80px; background: #f0f0f0; color: #161616; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #8f8f8f; margin: 0 0 26px; }
+  .sec-h { font-size: 15px; font-weight: 800; margin: 36px 0 12px; display: flex; align-items: center; gap: 10px; }
+  .sec-h .tag { font-size: 10px; font-weight: 600; padding: 2px 10px; border-radius: 10px; letter-spacing: .06em; }
+  .sec-h .tag.dark { background: #0f172a; color: #f59e0b; }
+  .sec-h .tag.light { background: #f0f4f8; color: #3b82f6; }
+  .frame { border-radius: 14px; overflow: hidden; box-shadow: 0 2px 6px rgb(0 0 0 / .08), 0 20px 60px rgb(0 0 0 / .1); }
+
+  /* ════════════════════════════════════════
+     管理 · B 编目厅 · 深海军金
+     ════════════════════════════════════════ */
+  .mgmt { --bg:#0f172a; --panel:#1e293b; --ink:#e2e8f0; --ink2:#94a3b8; --ink3:#64748b; --line:#1e293b; --line2:#334155; --accent:#f59e0b; --accent-dim:#92710c; --fill:#16203a; --radius:6px; }
+  .mgmt { background: var(--bg); color: var(--ink); }
+  .mgmt .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+  .mgmt .top .t { font-size: 14px; font-weight: 700; letter-spacing: .03em; }
+  .mgmt .top .r { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink2); }
+  .mgmt .top .btn { background: var(--accent); color: var(--bg); border: none; padding: 7px 16px; border-radius: var(--radius); font-weight: 700; font-size: 11.5px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1); }
+  .mgmt .top .btn:active { transform: scale(0.97); }
+  .mgmt .stats { display: flex; border-bottom: 1px solid var(--line); }
+  .mgmt .stats .st { flex: 1; padding: 14px 22px; border-right: 1px solid var(--line); }
+  .mgmt .stats .st:last-child { border-right: none; }
+  .mgmt .stats .st .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .mgmt .stats .st .v.ac { color: var(--accent); }
+  .mgmt .stats .st .l { font-size: 10px; color: var(--ink3); letter-spacing: .1em; text-transform: uppercase; margin-top: 2px; }
+  .mgmt .table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .mgmt .table th { text-align: left; font-size: 9.5px; font-weight: 600; color: var(--ink3); text-transform: uppercase; letter-spacing: .1em; padding: 9px 22px; border-bottom: 1px solid var(--line); }
+  .mgmt .table td { padding: 10px 22px; border-bottom: 1px solid var(--line); color: var(--ink); transition: background 80ms ease; }
+  .mgmt .table tr:hover td { background: var(--fill); }
+  .mgmt .books { display: flex; align-items: center; gap: 10px; }
+  .mgmt .books .mini { width: 24px; height: 34px; border-radius: 3px; overflow: hidden; flex: none; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
+  .mgmt .books .mini svg { width: 100%; height: 100%; display: block; }
+  .mgmt .books .bi b { display: block; font-weight: 600; }
+  .mgmt .books .bi span { font-size: 10.5px; color: var(--ink3); }
+  .mgmt .fmt { font-size: 10.5px; color: var(--ink3); font-family: Consolas, monospace; }
+  .mgmt .pgbar { width: 72px; height: 4px; background: var(--line); border-radius: 2px; position: relative; display: inline-block; vertical-align: middle; margin-right: 9px; }
+  .mgmt .pgbar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 2px; }
+  .mgmt .pct { font-variant-numeric: tabular-nums; color: var(--ink2); }
+  .mgmt .stchip { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 10px; font-weight: 600; border: 1px solid var(--line2); color: var(--ink2); }
+  .mgmt .stchip.rd { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .mgmt .foot { display: flex; justify-content: space-between; padding: 10px 22px; font-size: 10.5px; color: var(--ink3); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .mgmt .foot .act { color: var(--accent); font-weight: 600; cursor: pointer; }
+
+  /* ════════════════════════════════════════
+     阅读 · K 阅读流 · 雾蓝
+     ════════════════════════════════════════ */
+  .read { --bg:#f8fafc; --surface:#fff; --ink:#0f172a; --ink2:#475569; --ink3:#94a3b8; --line:#e2e8f0; --accent:#3b82f6; --accent-soft:#eff6ff; --radius:10px; }
+  .read { background: var(--bg); color: var(--ink); }
+  .read .feed { max-width: 580px; margin: 0 auto; padding: 28px 20px 30px; }
+  .read .ftop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 11.5px; color: var(--ink3); }
+  .read .ftop .dots { display: flex; gap: 5px; }
+  .read .ftop .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+  .read .ftop .dots i.on { background: var(--accent); }
+  .read .hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; display: flex; gap: 24px; box-shadow: 0 1px 3px rgb(15 23 42 / .06), 0 12px 32px rgb(15 23 42 / .06); }
+  .read .hero .cv { width: 168px; flex: none; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgb(0 0 0 / .12), 0 14px 32px rgb(0 0 0 / .1); }
+  .read .hero .cv svg { width: 100%; display: block; }
+  .read .hero .why { font-size: 10px; color: var(--accent); letter-spacing: .18em; margin-bottom: 8px; font-weight: 600; }
+  .read .hero .tt { font-size: 22px; font-weight: 700; margin: 0 0 6px; line-height: 1.3; }
+  .read .hero .rs { font-size: 12.5px; color: var(--ink2); line-height: 1.8; margin: 0 0 12px; }
+  .read .hero .mt { font-size: 11px; color: var(--ink3); margin-bottom: 16px; }
+  .read .hero .acts { display: flex; gap: 10px; }
+  .read .hero .acts span { border-radius: 7px; padding: 9px 18px; font-size: 12px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23,1,0.32,1); }
+  .read .hero .acts span:active { transform: scale(0.97); }
+  .read .hero .acts .pri { background: var(--accent); color: #fff; font-weight: 600; border: none; }
+  .read .hero .acts .sec { background: var(--surface); border: 1px solid var(--line); color: var(--ink2); }
+  .read .nxt { margin-top: 16px; border: 1px dashed var(--line); border-radius: var(--radius); padding: 12px 16px; display: flex; align-items: center; gap: 12px; opacity: .65; }
+  .read .nxt .cv { width: 26px; height: 37px; border-radius: 3px; overflow: hidden; flex: none; }
+  .read .nxt .cv svg { width: 100%; height: 100%; display: block; }
+  .read .nxt b { font-size: 12px; }
+  .read .nxt span { font-size: 10.5px; color: var(--ink3); margin-left: auto; }
+  .read .empty-hint { text-align: center; font-size: 10.5px; color: var(--ink3); padding: 14px 0 0; }
+
+  /* ════════════════════════════════════════
+     展示 · N 陈列台 · 深海军金（暗）
+     ════════════════════════════════════════ */
+  .disp { --bg:#0f172a; --ink:#e2e8f0; --ink2:#94a3b8; --ink3:#64748b; --line:#1e293b; --accent:#f59e0b; }
+  .disp { background: var(--bg); color: var(--ink); }
+  .disp .dtop { display: flex; justify-content: space-between; align-items: center; padding: 13px 22px; border-bottom: 1px solid var(--line); }
+  .disp .dtop .t { font-size: 14px; font-weight: 700; letter-spacing: .03em; }
+  .disp .dtop .r { display: flex; gap: 14px; align-items: center; font-size: 11.5px; color: var(--ink2); }
+  .disp .dtop .btn { background: var(--accent); color: var(--bg); border: none; padding: 6px 14px; border-radius: 5px; font-weight: 700; font-size: 11px; }
+  .disp .stage { padding: 22px 26px 6px; }
+  .disp .tier { margin-bottom: 22px; }
+  .disp .tier .plq { display: inline-block; font-size: 10px; letter-spacing: .1em; color: var(--ink3); border: 1px solid var(--line); border-radius: 3px; padding: 3px 10px; background: var(--line); margin-bottom: 10px; }
+  .disp .tier .shelf { display: flex; align-items: flex-end; gap: 0; padding: 0 6px; border-bottom: 8px solid var(--line); min-height: 155px; }
+  .disp .tier .bk { position: relative; flex: none; margin-right: -12px; transition: transform 160ms cubic-bezier(0.23,1,0.32,1); }
+  .disp .tier .bk:hover { transform: translateY(-8px); z-index: 5; }
+  .disp .tier .bk svg { width: 100%; display: block; border-radius: 2px 3px 3px 2px; box-shadow: 0 2px 4px rgb(0 0 0 / .35), 0 10px 22px rgb(0 0 0 / .2); }
+  .disp .tier .bk.s1 { width: 108px; z-index: 6; }
+  .disp .tier .bk.s2 { width: 100px; z-index: 5; }
+  .disp .tier .bk.s3 { width: 92px; z-index: 4; }
+  .disp .tier .bk.s4 { width: 84px; z-index: 3; }
+  .disp .tier .cap { display: flex; gap: 16px; padding: 7px 8px 0; font-size: 10px; color: var(--ink3); }
+  .disp .statline { display: flex; justify-content: space-between; padding: 9px 26px 11px; font-size: 10px; color: var(--ink3); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<h1>三视角视觉基样张</h1>
+<p class="sub">管理 B 编目厅（⑤ 深海军金）· 阅读 K 阅读流（⑧ 雾蓝）· 展示 N 陈列台（⑤ 暗色陈列）——配色+字体+间距+圆角+动效一次到位。</p>
+
+<div class="sec-h"><span class="tag dark">管理视角</span> B 编目厅 · 深海军金 · 行式目录</div>
+<div class="frame mgmt">
+  <div class="top">
+    <span class="t">Library · Catalog</span>
+    <div class="r"><span>排序 ▾</span><span>视图 ▾</span><button class="btn">＋ 导入</button></div>
+  </div>
+  <div class="stats">
+    <div class="st"><div class="v">1,423</div><div class="l">藏书</div></div>
+    <div class="st"><div class="v">12</div><div class="l">在读</div></div>
+    <div class="st"><div class="v">3</div><div class="l">重复</div></div>
+    <div class="st"><div class="v ac">2</div><div class="l">待确认</div></div>
+    <div class="st"><div class="v">1</div><div class="l">丢失</div></div>
+  </div>
+  <table class="table">
+    <tr><th>书名 / 作者</th><th>格式</th><th>进度</th><th>状态</th><th>最近阅读</th></tr>
+    <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#f59e0b"/><circle cx="150" cy="120" r="50" fill="#0f172a"/></svg></span><div class="bi"><b>三体</b><span>刘慈欣</span></div></div></td><td class="fmt">EPUB+PDF</td><td><span class="pgbar"><i style="width:72%"></i></span><span class="pct">72%</span></td><td><span class="stchip">阅读中</span></td><td class="fmt">09-29</td></tr>
+    <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#1e293b"/><rect x="80" y="0" width="80" height="360" fill="#f59e0b"/></svg></span><div class="bi"><b>Clean Code</b><span>R. Martin</span></div></div></td><td class="fmt">PDF</td><td><span class="pgbar"><i style="width:100%"></i></span><span class="pct">100%</span></td><td><span class="stchip rd">已读</span></td><td class="fmt">09-28</td></tr>
+    <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#16203a"/><polygon points="0,360 240,120 240,360" fill="#475569"/></svg></span><div class="bi"><b>DDIA</b><span>M. Kleppmann</span></div></div></td><td class="fmt">MOBI</td><td><span class="pgbar"><i style="width:45%"></i></span><span class="pct">45%</span></td><td><span class="stchip">暂停</span></td><td class="fmt">09-25</td></tr>
+    <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#334155"/><circle cx="150" cy="120" r="50" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg></span><div class="bi"><b>围城</b><span>钱锺书</span></div></div></td><td class="fmt">TXT</td><td><span class="pgbar"><i style="width:0%"></i></span><span class="pct">0%</span></td><td><span class="stchip">未开始</span></td><td class="fmt">—</td></tr>
+  </table>
+  <div class="foot"><span>馆藏 1,423 · 文件 1,510 · 重复 3</span><span class="act">＋ 导入</span></div>
+</div>
+
+<div class="sec-h"><span class="tag light">阅读视角</span> K 阅读流 · 雾蓝 · 单列 Feed</div>
+<div class="frame read">
+  <div class="feed">
+    <div class="ftop"><span>全部 1,423 · 在读 12</span><div class="dots"><i class="on"></i><i></i><i></i></div><span>搜索…　馆藏 ▾</span></div>
+    <div class="hero">
+      <div class="cv"><svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg"><rect width="240" height="360" fill="#3b82f6"/><circle cx="120" cy="140" r="70" fill="none" stroke="#f8fafc" stroke-width="2.5"/><text x="120" y="330" font-size="22" fill="#f8fafc" text-anchor="middle" font-family="Georgia,serif">球状闪电</text></svg></div>
+      <div style="flex:1;">
+        <div class="why">为什么是它 · NOW</div>
+        <p class="tt">球状闪电</p>
+        <p class="rs">你在读《三体》并已收藏刘慈欣的另外两本；这本是同世界观前传，篇幅短，适合当前会话收尾。</p>
+        <p class="mt">刘慈欣 · EPUB · 未开始 · 预估 6 小时</p>
+        <div class="acts"><span class="pri">开始阅读</span><span class="sec">换一本 ↻</span><span class="sec">为什么是它？</span></div>
+      </div>
+    </div>
+    <div class="nxt"><span class="cv"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#1e293b"/><text x="22" y="250" font-size="24" fill="#e2e8f0" font-family="Georgia,serif">三体Ⅱ</text></svg></span><b>候补 · 三体Ⅱ：黑暗森林</b><span>在读中 72% → 继续</span></div>
+    <div class="empty-hint">不想被安排？→ 进「馆藏」目录（全部 1,423 · 网格 / 列表 / 看板皆可切）</div>
+  </div>
+</div>
+
+<div class="sec-h"><span class="tag dark">展示视角</span> N 陈列台 · 深海军金 · 阶梯陈列</div>
+<div class="frame disp">
+  <div class="dtop">
+    <span class="t">陈列 · 本馆</span>
+    <div class="r"><span>按「最近动过」自动陈列</span><span>搜索…</span><button class="btn">＋ 导入</button></div>
+  </div>
+  <div class="stage">
+    <div class="tier">
+      <span class="plq">正在阅读 · 12</span>
+      <div class="shelf">
+        <span class="bk s1"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#f59e0b"/><circle cx="150" cy="120" r="50" fill="#0f172a"/></svg></span>
+        <span class="bk s2"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#1e293b"/><rect x="80" y="0" width="80" height="360" fill="#f59e0b"/></svg></span>
+        <span class="bk s3"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#16203a"/><polygon points="0,360 240,120 240,360" fill="#475569"/></svg></span>
+        <span class="bk s4"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#334155"/><circle cx="150" cy="120" r="50" fill="none" stroke="#e2e8f0" stroke-width="2"/></svg></span>
+      </div>
+      <div class="cap"><span>三体 · 72%</span><span>Clean Code · 已读</span><span>DDIA · 45%</span></div>
+    </div>
+    <div class="tier">
+      <span class="plq">最近读完</span>
+      <div class="shelf">
+        <span class="bk s2"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#e2e8f0"/><circle cx="150" cy="120" r="50" fill="#0f172a"/></svg></span>
+        <span class="bk s3"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#1e293b"/><rect x="80" y="0" width="80" height="360" fill="#f59e0b"/></svg></span>
+        <span class="bk s4"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#334155"/><polygon points="0,360 240,120 240,360" fill="#64748b"/></svg></span>
+      </div>
+      <div class="cap"><span>活着 · 已读</span><span>围城 · 未开始</span></div>
+    </div>
+  </div>
+  <div class="statline"><span>馆藏 1,423 · 在读 12 · 待确认 2 · 丢失 1</span><span>陈列自动生成 · 可手动钉住</span></div>
+</div>
+
+<script>
+  // N 陈列台：暗色几何封面
+  const COLORS = ['#f59e0b','#1e293b','#16203a','#334155','#e2e8f0','#475569'];
+  const PATTERNS = [
+    (c,bg)=>`<rect width="240" height="360" fill="${c}"/><circle cx="150" cy="120" r="50" fill="${bg}"/>`,
+    (c,bg)=>`<rect width="240" height="360" fill="${bg}"/><rect x="80" y="0" width="80" height="360" fill="${c}"/>`,
+    (c,bg)=>`<rect width="240" height="360" fill="${bg}"/><polygon points="0,360 240,120 240,360" fill="${c}" opacity=".6"/>`,
+    (c,bg)=>`<rect width="240" height="360" fill="${c}"/><circle cx="150" cy="120" r="50" fill="none" stroke="${bg}" stroke-width="2"/>`,
+  ];
+  document.querySelectorAll('.disp .bk').forEach((el, i) => {
+    if (el.querySelector('svg')) return;
+    const c = COLORS[i % COLORS.length];
+    const bg = i % 2 ? '#1e293b' : '#0f172a';
+    el.innerHTML = `<svg viewBox="0 0 240 360" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">${PATTERNS[i % PATTERNS.length](c, bg)}</svg>`;
+  });
+</script>
+</body>
+</html>
