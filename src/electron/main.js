@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, protocol, ipcMain, net } = require('electron');
+const { app, BrowserWindow, protocol, ipcMain, net, dialog, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -80,7 +80,7 @@ app.whenReady().then(async () => {
   registerFileProtocol();
   registerIpcHandlers(ipcMain, services, {
     dialog,
-    shell: require('electron').shell,
+    shell,
     getWebContents: () => mainWindow && mainWindow.webContents,
   });
   createWindow();
