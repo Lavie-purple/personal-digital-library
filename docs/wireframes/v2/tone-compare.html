@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1240" />
+<title>四色调对比 · 同一内容 · 选一个</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; margin: 0; padding: 30px 36px 80px; background: #fdfdfc; color: #161616; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: #8f8f8f; margin: 0 0 24px; }
+  .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  .col { border: 1px solid #cfcfcf; border-radius: 12px; overflow: hidden; }
+  .col .head { padding: 14px 18px 10px; }
+  .col .head .n { font-size: 15px; font-weight: 800; }
+  .col .head .d { font-size: 11px; margin-top: 2px; line-height: 1.6; }
+  .col .head .f { font-size: 10px; margin-top: 4px; opacity: .6; }
+  /* ── 迷你书架 mockup（同一骨架，四套皮肤）── */
+  .mock { border-top: 1px solid; }
+  .mtop { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; }
+  .mtop .t { font-size: 13px; font-weight: 700; }
+  .mtop .r { display: flex; gap: 10px; align-items: center; font-size: 11px; }
+  .mtop .btn { padding: 5px 12px; border-radius: 5px; font-weight: 600; font-size: 10.5px; }
+  .mtable { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .mtable th { text-align: left; font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 7px 14px; }
+  .mtable td { padding: 7px 14px; }
+  .mtable tr:hover td { cursor: pointer; }
+  .mstat { display: flex; gap: 0; border-top: 1px solid; }
+  .mstat .st { flex: 1; padding: 9px 14px; }
+  .mstat .st .v { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mstat .st .l { font-size: 9px; opacity: .5; margin-top: 1px; }
+  .pgbar { width: 60px; height: 3px; border-radius: 2px; position: relative; display: inline-block; vertical-align: middle; margin-right: 7px; }
+  .pgbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .stchip { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 9.5px; font-weight: 600; }
+
+  /* ── ① 冷灰极客 ── */
+  .c1 { background: #fafafa; color: #1a1a1a; border-color: #e5e5e5; }
+  .c1 .head .n { color: #1a1a1a; } .c1 .head .d { color: #666; }
+  .c1 .mock { border-color: #e5e5e5; background: #fafafa; }
+  .c1 .mtop { border-bottom: 1px solid #e5e5e5; }
+  .c1 .mtop .t { color: #1a1a1a; } .c1 .mtop .r { color: #666; }
+  .c1 .mtop .btn { background: #2563eb; color: #fff; border: none; }
+  .c1 .mtable th { color: #666; border-bottom: 1px solid #e5e5e5; }
+  .c1 .mtable td { border-bottom: 1px solid #eee; color: #1a1a1a; }
+  .c1 .mtable tr:hover td { background: #f0f4ff; }
+  .c1 .pgbar { background: #e0e0e0; } .c1 .pgbar i { background: #2563eb; }
+  .c1 .stchip { border: 1px solid #d0d0d0; color: #666; }
+  .c1 .stchip.rd { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .c1 .mstat { border-color: #e5e5e5; } .c1 .mstat .st .v { color: #1a1a1a; } .c1 .mstat .st .l { color: #999; }
+
+  /* ── ② 暖纸墨绿 ── */
+  .c2 { background: #faf9f5; color: #1c1917; border-color: #e5e0d5; }
+  .c2 .head .n { font-family: Georgia, 'SimSun', serif; color: #1c1917; } .c2 .head .d { color: #78716c; }
+  .c2 .mock { border-color: #e5e0d5; background: #faf9f5; }
+  .c2 .mtop { border-bottom: 1px solid #e5e0d5; }
+  .c2 .mtop .t { font-family: Georgia, serif; color: #1c1917; } .c2 .mtop .r { color: #78716c; }
+  .c2 .mtop .btn { background: #2d5a3d; color: #fff; border: none; border-radius: 3px; }
+  .c2 .mtable th { color: #78716c; border-bottom: 1.5px solid #2d5a3d; font-family: Georgia, serif; }
+  .c2 .mtable td { border-bottom: 1px solid #eee9e0; color: #1c1917; }
+  .c2 .mtable tr:hover td { background: #f0ede5; }
+  .c2 .pgbar { background: #e0dbd0; } .c2 .pgbar i { background: #2d5a3d; }
+  .c2 .stchip { border: 1px solid #d0c9b8; color: #78716c; border-radius: 2px; }
+  .c2 .stchip.rd { background: #2d5a3d; color: #fff; border-color: #2d5a3d; }
+  .c2 .mstat { border-color: #e5e0d5; } .c2 .mstat .st .v { font-family: Georgia, serif; color: #1c1917; } .c2 .mstat .st .l { color: #a8a29e; }
+
+  /* ── ③ 炭黑琥珀 ── */
+  .c3 { background: #1c1c1e; color: #e5e5e7; border-color: #2a2a2c; }
+  .c3 .head .n { color: #e5e5e7; } .c3 .head .d { color: #8e8e93; }
+  .c3 .mock { border-color: #2a2a2c; background: #1c1c1e; }
+  .c3 .mtop { border-bottom: 1px solid #2a2a2c; }
+  .c3 .mtop .t { color: #e5e5e7; } .c3 .mtop .r { color: #8e8e93; }
+  .c3 .mtop .btn { background: #d4a574; color: #1c1c1e; border: none; font-weight: 700; }
+  .c3 .mtable th { color: #6a6a6e; border-bottom: 1px solid #2a2a2c; }
+  .c3 .mtable td { border-bottom: 1px solid #252527; color: #c8c8ca; }
+  .c3 .mtable tr:hover td { background: #242426; }
+  .c3 .pgbar { background: #2a2a2c; } .c3 .pgbar i { background: #d4a574; }
+  .c3 .stchip { border: 1px solid #3a3a3c; color: #8e8e93; }
+  .c3 .stchip.rd { background: #d4a574; color: #1c1c1e; border-color: #d4a574; }
+  .c3 .mstat { border-color: #2a2a2c; } .c3 .mstat .st .v { color: #e5e5e7; } .c3 .mstat .st .l { color: #6a6a6e; }
+
+  /* ── ④ 纯白极简 ── */
+  .c4 { background: #fff; color: #000; border-color: #eee; }
+  .c4 .head .n { color: #000; } .c4 .head .d { color: #888; }
+  .c4 .mock { border-color: #eee; background: #fff; }
+  .c4 .mtop { border-bottom: 1px solid #000; }
+  .c4 .mtop .t { color: #000; } .c4 .mtop .r { color: #888; }
+  .c4 .mtop .btn { background: #000; color: #fff; border: 1px solid #000; border-radius: 0; }
+  .c4 .mtable th { color: #888; border-bottom: 1px solid #000; letter-spacing: .12em; }
+  .c4 .mtable td { border-bottom: 1px solid #f0f0f0; color: #000; }
+  .c4 .mtable tr:hover td { background: #f8f8f8; }
+  .c4 .pgbar { background: #f0f0f0; border-radius: 0; } .c4 .pgbar i { background: #000; border-radius: 0; }
+  .c4 .stchip { border: 1px solid #ccc; color: #888; border-radius: 0; }
+  .c4 .stchip.rd { background: #000; color: #fff; border-color: #000; border-radius: 0; }
+  .c4 .mstat { border-color: #eee; } .c4 .mstat .st .v { color: #000; } .c4 .mstat .st .l { color: #aaa; }
+
+  .books { display: flex; align-items: center; gap: 7px; }
+  .mini { width: 22px; height: 31px; border-radius: 1.5px; overflow: hidden; flex: none; }
+  .mini svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<h1>四色调对比 · 同一份书架内容</h1>
+<p class="sub">同一骨架（B 编目厅行式表），四套皮肤。选一个 → 我按该色调做三视角视觉基样张（管理 B + 阅读 K + 展示 N）。</p>
+<div class="wrap">
+  <div class="col c1">
+    <div class="head"><div class="n">① 冷灰极客</div><div class="d">白底 + 石墨黑 + 电蓝。Linear/Vercel 一脉。安静、专业、数据感强。</div><div class="f">字体：Geist / Inter 系 · 强调色 #2563eb · 圆角 5px</div></div>
+    <div class="mock">
+      <div class="mtop"><span class="t">全部图书</span><span class="r"><span>排序 ▾</span><span class="btn">＋ 导入</span></span></div>
+      <table class="mtable"><tr><th>书名 / 作者</th><th>格式</th><th>进度</th><th>状态</th></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#2563eb"/><circle cx="150" cy="120" r="50" fill="#fff"/></svg></span><b>三体</b> / 刘慈欣</div></td><td>EPUB</td><td><span class="pgbar"><i style="width:72%"></i></span>72%</td><td><span class="stchip">阅读中</span></td></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#f0f0f0"/><rect x="80" y="0" width="80" height="360" fill="#1a1a1a"/></svg></span><b>Clean Code</b> / Martin</div></td><td>PDF</td><td><span class="pgbar"><i style="width:100%"></i></span>100%</td><td><span class="stchip rd">已读</span></td></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#e8e8e8"/><polygon points="0,360 240,120 240,360" fill="#999"/></svg></span><b>DDIA</b> / Kleppmann</div></td><td>MOBI</td><td><span class="pgbar"><i style="width:45%"></i></span>45%</td><td><span class="stchip">暂停</span></td></tr>
+      </table>
+      <div class="mstat"><div class="st"><div class="v">1,423</div><div class="l">藏书</div></div><div class="st"><div class="v">12</div><div class="l">在读</div></div><div class="st"><div class="v">3</div><div class="l">重复</div></div></div>
+    </div>
+  </div>
+  <div class="col c2">
+    <div class="head"><div class="n">② 暖纸墨绿</div><div class="d">米白底 + 深墨绿 + 衬线标题。Kinfolk/Monocle 一脉。有温度、书卷气。</div><div class="f">字体：Georgia/宋体 展示 + 系统无衬线正文 · 强调色 #2d5a3d · 圆角 3px</div></div>
+    <div class="mock">
+      <div class="mtop"><span class="t">全部图书</span><span class="r"><span>排序 ▾</span><span class="btn">＋ 导入</span></span></div>
+      <table class="mtable"><tr><th>书名 / 作者</th><th>格式</th><th>进度</th><th>状态</th></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#2d5a3d"/><circle cx="150" cy="120" r="50" fill="#faf9f5"/></svg></span><b>三体</b> / 刘慈欣</div></td><td>EPUB</td><td><span class="pgbar"><i style="width:72%"></i></span>72%</td><td><span class="stchip">阅读中</span></td></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#f0ede5"/><rect x="80" y="0" width="80" height="360" fill="#1c1917"/></svg></span><b>Clean Code</b> / Martin</div></td><td>PDF</td><td><span class="pgbar"><i style="width:100%"></i></span>100%</td><td><span class="stchip rd">已读</span></td></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#e8e4d8"/><polygon points="0,360 240,120 240,360" fill="#a8a29e"/></svg></span><b>DDIA</b> / Kleppmann</div></td><td>MOBI</td><td><span class="pgbar"><i style="width:45%"></i></span>45%</td><td><span class="stchip">暂停</span></td></tr>
+      </table>
+      <div class="mstat"><div class="st"><div class="v">1,423</div><div class="l">藏书</div></div><div class="st"><div class="v">12</div><div class="l">在读</div></div><div class="st"><div class="v">3</div><div class="l">重复</div></div></div>
+    </div>
+  </div>
+  <div class="col c3">
+    <div class="head"><div class="n">③ 炭黑琥珀</div><div class="d">深炭底 + 琥珀金强调。Audible/Kindle 夜间。沉浸、暗色优先。</div><div class="f">字体：系统无衬线 · 强调色 #d4a574 · 圆角 7px · 暗色优先</div></div>
+    <div class="mock">
+      <div class="mtop"><span class="t">全部图书</span><span class="r"><span>排序 ▾</span><span class="btn">＋ 导入</span></span></div>
+      <table class="mtable"><tr><th>书名 / 作者</th><th>格式</th><th>进度</th><th>状态</th></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#d4a574"/><circle cx="150" cy="120" r="50" fill="#1c1c1e"/></svg></span><b>三体</b> / 刘慈欣</div></td><td>EPUB</td><td><span class="pgbar"><i style="width:72%"></i></span>72%</td><td><span class="stchip">阅读中</span></td></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#2a2a2c"/><rect x="80" y="0" width="80" height="360" fill="#d4a574"/></svg></span><b>Clean Code</b> / Martin</div></td><td>PDF</td><td><span class="pgbar"><i style="width:100%"></i></span>100%</td><td><span class="stchip rd">已读</span></td></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#252527"/><polygon points="0,360 240,120 240,360" fill="#6a6a6e"/></svg></span><b>DDIA</b> / Kleppmann</div></td><td>MOBI</td><td><span class="pgbar"><i style="width:45%"></i></span>45%</td><td><span class="stchip">暂停</span></td></tr>
+      </table>
+      <div class="mstat"><div class="st"><div class="v">1,423</div><div class="l">藏书</div></div><div class="st"><div class="v">12</div><div class="l">在读</div></div><div class="st"><div class="v">3</div><div class="l">重复</div></div></div>
+    </div>
+  </div>
+  <div class="col c4">
+    <div class="head"><div class="n">④ 纯白极简</div><div class="d">纯白 + 纯黑 + 无强调色。MUJI/无印。层级全靠字重与间距，极度克制。</div><div class="f">字体：系统 · 无强调色 · 圆角 0 · 直角美学</div></div>
+    <div class="mock">
+      <div class="mtop"><span class="t">全部图书</span><span class="r"><span>排序 ▾</span><span class="btn">＋ 导入</span></span></div>
+      <table class="mtable"><tr><th>书名 / 作者</th><th>格式</th><th>进度</th><th>状态</th></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#000"/><circle cx="150" cy="120" r="50" fill="none" stroke="#fff" stroke-width="2"/></svg></span><b>三体</b> / 刘慈欣</div></td><td>EPUB</td><td><span class="pgbar"><i style="width:72%"></i></span>72%</td><td><span class="stchip">阅读中</span></td></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#fff"/><rect x="80" y="0" width="80" height="360" fill="#000"/></svg></span><b>Clean Code</b> / Martin</div></td><td>PDF</td><td><span class="pgbar"><i style="width:100%"></i></span>100%</td><td><span class="stchip rd">已读</span></td></tr>
+        <tr><td><div class="books"><span class="mini"><svg viewBox="0 0 240 360"><rect width="240" height="360" fill="#f5f5f5"/><polygon points="0,360 240,120 240,360" fill="#ccc"/></svg></span><b>DDIA</b> / Kleppmann</div></td><td>MOBI</td><td><span class="pgbar"><i style="width:45%"></i></span>45%</td><td><span class="stchip">暂停</span></td></tr>
+      </table>
+      <div class="mstat"><div class="st"><div class="v">1,423</div><div class="l">藏书</div></div><div class="st"><div class="v">12</div><div class="l">在读</div></div><div class="st"><div class="v">3</div><div class="l">重复</div></div></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
