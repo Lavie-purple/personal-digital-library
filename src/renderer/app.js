@@ -336,27 +336,26 @@ function closeDrawer() {
 }
 
 async function handleFileAction(act, fileId, book) {
-  if (act === 'move') {
+    if (act === 'move') {
     const dir = await api.pickFolder();
     if (!dir) return;
     if (!confirm(`移动真实文件到：\n${dir}\n\n确认执行（先校验 → 移动 → 校验 → 才写数据库）。`)) return;
-    const r = await api.moveFile(fileId, dir);
-    r.ok === false ? alert(`移动失败：${r.error}`) : refreshAll();
+    try { await api.moveFile(fileId, dir); refreshAll(); }
+    catch (err) { alert(`移动失败：${err.message}`); }
   } else if (act === 'rename') {
     const file = book.files.find((f) => f.id === fileId);
     const name = prompt('新文件名：', file.filename);
     if (!name || name === file.filename) return;
-    const r = await api.renameFile(fileId, name);
-    r.ok === false ? alert(`重命名失败：${r.error}`) : refreshAll();
+    try { await api.renameFile(fileId, name); refreshAll(); }
+    catch (err) { alert(`重命名失败：${err.message}`); }
   } else if (act === 'delete') {
-    // 删除三档（SPEC 锁死项 5）：这里提供两档，永久删除须二次输入确认
     const mode = confirm('「确定」= 移出库并删文件（进回收站，可恢复）\n「取消」= 仅移出库，文件不动') ? 'trash' : 'library-only';
     if (mode === 'library-only') {
       alert('仅移出库：文件保留（该操作在阶段 4 后半接入完整实现）');
       return;
     }
-    const r = await api.deleteFile(fileId, { mode });
-    r.ok === false ? alert(`删除失败：${r.error}`) : (closeDrawer(), refreshAll());
+    try { await api.deleteFile(fileId, { mode }); closeDrawer(); refreshAll(); }
+    catch (err) { alert(`删除失败：${err.message}`); }
   }
 }
 

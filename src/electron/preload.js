@@ -3,45 +3,52 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 /**
- * 渲染层唯一入口：固定方法集 = IPC 白名单的镜像（docs/architecture.md §6）。
- * 禁止新增通用 invoke 通道；每个方法对应 ipc.js 中显式注册的 channel。
+ * 渲染层唯一入口：固定方法集 = IPC 白名单的镜像。
+ * invoke 自动解包 {ok, data/error} → 渲染层拿到的直接是业务数据。
+ * 错误统一 throw Error，让调用方用 try-catch 或 .catch 处理。
  */
+const invoke = (channel, payload) =>
+  ipcRenderer.invoke(channel, payload).then((r) => {
+    if (r && r.ok) return r.data;
+    throw new Error(r && r.error ? r.error : `IPC ${channel} 未知错误`);
+  });
+
 contextBridge.exposeInMainWorld('pdl', {
   appVersion: '0.1.0-stage4',
   // dialog
-  pickFolder: () => ipcRenderer.invoke('dialog:pickFolder'),
+  pickFolder: () => invoke('dialog:pickFolder'),
   // settings
-  getSettings: () => ipcRenderer.invoke('settings:get'),
+  getSettings: () => invoke('settings:get'),
   // library roots
-  listRoots: () => ipcRenderer.invoke('library:listRoots'),
-  addRoot: (dir) => ipcRenderer.invoke('library:addRoot', { dir }),
-  removeRoot: (dir) => ipcRenderer.invoke('library:removeRoot', { dir }),
+  listRoots: () => invoke('library:listRoots'),
+  addRoot: (dir) => invoke('library:addRoot', { dir }),
+  removeRoot: (dir) => invoke('library:removeRoot', { dir }),
   // scan
-  startScan: (roots) => ipcRenderer.invoke('scan:start', { roots }),
+  startScan: (roots) => invoke('scan:start', { roots }),
   onScanProgress: (callback) => {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on('scan:progress', listener);
     return () => ipcRenderer.removeListener('scan:progress', listener);
   },
   // library
-  listBooks: (params) => ipcRenderer.invoke('library:listBooks', params),
-  countBooks: (params) => ipcRenderer.invoke('library:countBooks', params),
-  getBook: (id) => ipcRenderer.invoke('library:getBook', { id }),
-  getHealth: () => ipcRenderer.invoke('library:health'),
+  listBooks: (params) => invoke('library:listBooks', params),
+  countBooks: (params) => invoke('library:countBooks', params),
+  getBook: (id) => invoke('library:getBook', { id }),
+  getHealth: () => invoke('library:health'),
   // review
-  listReviews: () => ipcRenderer.invoke('review:list'),
-  resolveReview: (id, resolution) => ipcRenderer.invoke('review:resolve', { id, resolution }),
+  listReviews: () => invoke('review:list'),
+  resolveReview: (id, resolution) => invoke('review:resolve', { id, resolution }),
   // fs
-  moveFile: (fileId, targetDir) => ipcRenderer.invoke('fs:moveFile', { fileId, targetDir }),
-  renameFile: (fileId, newFilename) => ipcRenderer.invoke('fs:renameFile', { fileId, newFilename }),
-  deleteFile: (fileId, mode) => ipcRenderer.invoke('fs:deleteFile', { fileId, mode }),
+  moveFile: (fileId, targetDir) => invoke('fs:moveFile', { fileId, targetDir }),
+  renameFile: (fileId, newFilename) => invoke('fs:renameFile', { fileId, newFilename }),
+  deleteFile: (fileId, mode) => invoke('fs:deleteFile', { fileId, mode }),
   // reader
-  openReader: (bookId) => ipcRenderer.invoke('reader:open', { bookId }),
-  saveReaderProgress: (handle, payload) => ipcRenderer.invoke('reader:saveProgress', { handle, payload }),
-  closeReader: (handle, sessionId, payload) => ipcRenderer.invoke('reader:close', { handle, sessionId, payload }),
+  openReader: (bookId) => invoke('reader:open', { bookId }),
+  saveReaderProgress: (handle, payload) => invoke('reader:saveProgress', { handle, payload }),
+  closeReader: (handle, sessionId, payload) => invoke('reader:close', { handle, sessionId, payload }),
   // reader text
-  readTextFile: (filePath) => ipcRenderer.invoke('reader:readTextFile', { filePath }),
+  readTextFile: (filePath) => invoke('reader:readTextFile', { filePath }),
   // annotations
-  addAnnotation: (payload) => ipcRenderer.invoke('annotations:add', payload),
-  listAnnotations: (bookId) => ipcRenderer.invoke('annotations:list', { bookId }),
+  addAnnotation: (payload) => invoke('annotations:add', payload),
+  listAnnotations: (bookId) => invoke('annotations:list', { bookId }),
 });
