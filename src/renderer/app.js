@@ -471,13 +471,14 @@ async function openScanModal() {
     $('#scan-log').textContent = '';
     state.scanning = true;
     setScanBusy(true);
-      api.startScan(current).then(report => {
-        $('#scan-log').textContent =
-          `发现 ${report.discovered} · 新入库 ${report.imported} · 归并 ${report.attached} · 重复 ${report.duplicates} · 待确认 ${report.review} · 无变化 ${report.unchanged} · 跳过 ${report.skipped} · 错误 ${report.errors.length}` +
-          (report.errors.length ? `\n${report.errors.slice(0, 5).map((e) => `${e.path}: ${e.error}`).join('\n')}` : '');
-        setTimeout(() => { overlay.innerHTML = ''; refreshAll(); }, 1500);
-        return refreshAll();
-      }).catch(err => {
+    try {
+      const report = await api.startScan(current);
+      $('#scan-log').textContent =
+        `发现 ${report.discovered} · 新入库 ${report.imported} · 归并 ${report.attached} · 重复 ${report.duplicates} · 待确认 ${report.review} · 无变化 ${report.unchanged} · 跳过 ${report.skipped} · 错误 ${report.errors.length}` +
+        (report.errors.length ? `\n${report.errors.slice(0, 5).map((e) => `${e.path}: ${e.error}`).join('\n')}` : '');
+      setTimeout(() => { overlay.innerHTML = ''; refreshAll(); }, 1500);
+      await refreshAll();
+    } catch (err) {
       $('#scan-log').textContent = `扫描失败：${err.message}`;
     } finally {
       state.scanning = false;
