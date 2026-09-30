@@ -263,6 +263,8 @@ function renderReaderOverlay(data) {
       content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">PDF 加载失败</div><div class="hint">${err.message}</div></div></div>`;
     });
   } else {
+    content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">${data.format.toUpperCase()} 格式暂不支持</div><div class="hint">当前版本支持 TXT · EPUB · PDF</div></div></div>`;
+  }
 
   // EPUB 恢复位置
   if (data.format === 'epub' && data.resume && data.position) {
