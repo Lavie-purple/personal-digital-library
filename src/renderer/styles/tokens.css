@@ -4,7 +4,28 @@
    本文件是全产品唯一色源——组件只引用变量，禁止内联色值
    ═══════════════════════════════════════════════════════════ */
 :root {
-  /* ── 管理视角（深海军金）── */
+  /* ══ 兼容别名（app.css 使用的变量名 → ⑧ 雾蓝亮色主题）══ */
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --ink: #0f172a;
+  --ink-muted: #64748b;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-ink: #ffffff;
+  --ok: #16a34a;
+  --warn: #d97706;
+  --danger: #dc2626;
+  --radius-card: 10px;
+  --radius-ctl: 6px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .05);
+  --shadow-pop: 0 6px 24px rgb(0 0 0 / .14);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px;
+  --dur: 120ms;
+
+  /* ══ 管理视角（深海军金）══ */
   --mgmt-bg: #0f172a;
   --mgmt-panel: #1e293b;
   --mgmt-surface: #16203a;
@@ -16,7 +37,7 @@
   --mgmt-accent: #f59e0b;
   --mgmt-accent-text: #0f172a;
 
-  /* ── 阅读视角（雾蓝）── */
+  /* ══ 阅读视角（雾蓝）══ */
   --read-bg: #f8fafc;
   --read-surface: #ffffff;
   --read-ink: #0f172a;
@@ -26,19 +47,19 @@
   --read-accent: #3b82f6;
   --read-accent-soft: #eff6ff;
 
-  /* ── 展示视角（同管理暗色）── */
+  /* ══ 展示视角（同管理暗色）══ */
   --show-bg: #0f172a;
   --show-ink: #e2e8f0;
   --show-accent: #f59e0b;
 
-  /* ── 夜间主题叠加（P 静默舱规格）── */
+  /* ══ 夜间主题叠加（P 静默舱规格）══ */
   --night-bg: #141414;
   --night-panel: #1d1d1d;
   --night-ink: #c9c9c9;
   --night-ink2: #a8a8a8;
   --night-line: #333;
 
-  /* ── 通用 ── */
+  /* ══ 通用 ══ */
   --font-ui: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
   --font-mono: Consolas, 'Courier New', monospace;
   --font-serif: Georgia, 'Times New Roman', 'SimSun', serif;
