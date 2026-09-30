@@ -281,11 +281,10 @@ function renderReaderOverlay(data) {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       const ratio = content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight);
+      if (data.format === 'pdf') return; // PDF 用翻页保存（showPage 内），滚动不触发保存
       const payload = data.format === 'epub'
         ? { ratio, sectionIndex: getVisibleSection(content) }
-        : data.format === 'txt'
-        ? { ratio }
-        : { page: 1, ratio };
+        : { ratio };
       api.saveReaderProgress(data.handle, payload).then(r => {
         if (r && r.progress != null) {
           barEl.style.width = (r.progress / 100) + '%';
@@ -321,7 +320,7 @@ function closeReaderView(data) {
   if (!overlay) return;
   const content = overlay.querySelector('#r-content');
   const ratio = content ? content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight) : 0;
-  const payload = data.format === 'epub' ? { ratio, sectionIndex: getVisibleSection(content) } : { ratio };
+  const payload = data.format === 'pdf' ? null : data.format === 'epub' ? { ratio, sectionIndex: getVisibleSection(content) } : { ratio };
   api.closeReader(data.handle, data.sessionId, payload).catch(() => {});
   document.removeEventListener('keydown', overlay._escHandler);
   overlay.remove();
