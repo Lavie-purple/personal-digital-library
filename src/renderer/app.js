@@ -211,9 +211,58 @@ function renderReaderOverlay(data) {
       content.querySelector('pre').textContent = text;
       if (data.resume && data.position) scrollToRatio(data.position.charOffset / (data.position.totalChars || 1));
     });
+  } else if (data.format === 'pdf') {
+    // PDF 渲染（pdf.js）
+    content.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;"><div style="text-align:center;"><div style="font-size:14px;opacity:.5;">正在加载 PDF…</div></div></div>`;
+    import('./vendor/pdf.mjs').then(async (pdfjsLib) => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.mjs';
+      const url = `pdl-file://${encodeURIComponent(data.filePath)}`;
+      const pdfDoc = await pdfjsLib.getDocument({ url }).promise;
+      const totalPages = pdfDoc.numPages;
+      let currentPage = data.resume && data.position ? Math.max(1, Math.min(totalPages, data.position.page || 1)) : 1;
+
+      content.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;padding:10px 20px 70px;">
+          <canvas id="pdf-canvas" style="max-width:100%;box-shadow:0 2px 12px rgba(0,0,0,.3);border-radius:4px;"></canvas>
+        </div>
+        <div style="position:fixed;bottom:48px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:20px;z-index:5;padding:6px 0;">
+          <span id="pdf-prev" style="cursor:pointer;font-size:12px;">← 上一页</span>
+          <span id="pdf-page" style="font-size:12px;color:${dark ? '#94a3b8' : '#64748b'};font-variant-numeric:tabular-nums;"></span>
+          <span id="pdf-next" style="cursor:pointer;font-size:12px;">下一页 →</span>
+        </div>`;
+
+      const canvas = content.querySelector('#pdf-canvas');
+      const pageEl = content.querySelector('#pdf-page');
+
+      async function showPage(num) {
+        if (num < 1 || num > totalPages) return;
+        currentPage = num;
+        const page = await pdfDoc.getPage(num);
+        const vp = page.getViewport({ scale: 1.5 });
+        canvas.width = vp.width;
+        canvas.height = vp.height;
+        canvas.style.width = Math.min(vp.width, content.clientWidth - 60) + 'px';
+        canvas.style.height = 'auto';
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+        pageEl.textContent = `${currentPage} / ${totalPages}`;
+        barEl.style.width = ((currentPage / totalPages) * 100) + '%';
+        pctEl.textContent = Math.round((currentPage / totalPages) * 100) + '%';
+        api.saveReaderProgress(data.handle, { page: currentPage }).catch(() => {});
+      }
+
+      content.querySelector('#pdf-prev').onclick = () => showPage(currentPage - 1);
+      content.querySelector('#pdf-next').onclick = () => showPage(currentPage + 1);
+      overlay._pdfKey = (e) => {
+        if (e.key === 'ArrowLeft') showPage(currentPage - 1);
+        if (e.key === 'ArrowRight') showPage(currentPage + 1);
+      };
+      document.addEventListener('keydown', overlay._pdfKey);
+
+      await showPage(currentPage);
+    }).catch(err => {
+      content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">PDF 加载失败</div><div class="hint">${err.message}</div></div></div>`;
+    });
   } else {
-    content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">${data.format.toUpperCase()} 阅读器在后续阶段接入</div><div class="hint">当前版本支持 TXT 与 EPUB</div></div></div>`;
-  }
 
   // EPUB 恢复位置
   if (data.format === 'epub' && data.resume && data.position) {
@@ -422,13 +471,13 @@ async function openScanModal() {
     $('#scan-log').textContent = '';
     state.scanning = true;
     setScanBusy(true);
-    try {
-      const report = await api.startScan(current);
-      $('#scan-log').textContent =
-        `发现 ${report.discovered} · 新入库 ${report.imported} · 归并 ${report.attached} · 重复 ${report.duplicates} · 待确认 ${report.review} · 无变化 ${report.unchanged} · 跳过 ${report.skipped} · 错误 ${report.errors.length}` +
-        (report.errors.length ? `\n${report.errors.slice(0, 5).map((e) => `${e.path}: ${e.error}`).join('\n')}` : '');
-      await refreshAll();
-    } catch (err) {
+      api.startScan(current).then(report => {
+        $('#scan-log').textContent =
+          `发现 ${report.discovered} · 新入库 ${report.imported} · 归并 ${report.attached} · 重复 ${report.duplicates} · 待确认 ${report.review} · 无变化 ${report.unchanged} · 跳过 ${report.skipped} · 错误 ${report.errors.length}` +
+          (report.errors.length ? `\n${report.errors.slice(0, 5).map((e) => `${e.path}: ${e.error}`).join('\n')}` : '');
+        setTimeout(() => { overlay.innerHTML = ''; refreshAll(); }, 1500);
+        return refreshAll();
+      }).catch(err => {
       $('#scan-log').textContent = `扫描失败：${err.message}`;
     } finally {
       state.scanning = false;

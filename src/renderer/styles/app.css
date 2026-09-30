@@ -105,7 +105,7 @@ input, select { font-family: inherit; font-size: 12px; }
 .sentinel { height: 8px; }
 
 /* ── 详情抽屉 ── */
-.drawer-mask { position: fixed; inset: 0; background: rgb(36 33 28 / .25); }
+.drawer-mask { position: fixed; inset: 0; background: rgb(0 0 0 / .55); }
 .drawer {
   position: fixed; top: 0; right: 0; bottom: 0; width: 380px; background: var(--surface);
   border-left: 1px solid var(--line); box-shadow: var(--shadow-pop); overflow-y: auto;
@@ -128,7 +128,7 @@ input, select { font-family: inherit; font-size: 12px; }
 .missing-banner { background: var(--surface-2); border-left: 3px solid var(--danger); padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-3); font-size: 12px; }
 
 /* ── 扫描弹层 ── */
-.modal-mask { position: fixed; inset: 0; background: rgb(36 33 28 / .3); display: flex; align-items: center; justify-content: center; }
+.modal-mask { position: fixed; inset: 0; background: rgb(0 0 0 / .6); display: flex; align-items: center; justify-content: center; }
 .modal { width: 460px; background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); padding: var(--sp-6); }
 .modal h3 { margin: 0 0 var(--sp-3); }
 .modal .roots-list { border: 1px solid var(--line); border-radius: var(--radius-ctl); margin: var(--sp-3) 0; max-height: 160px; overflow-y: auto; }
