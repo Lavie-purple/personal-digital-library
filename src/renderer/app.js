@@ -220,6 +220,7 @@ function renderReaderOverlay(data) {
       const pdfDoc = await pdfjsLib.getDocument({ url }).promise;
       const totalPages = pdfDoc.numPages;
       let currentPage = data.resume && data.position ? Math.max(1, Math.min(totalPages, data.position.page || 1)) : 1;
+      console.log('[PDF restore] resume:', data.resume, '| position:', JSON.stringify(data.position), '| → page', currentPage, '/', totalPages);
 
       content.innerHTML = `
         <div style="display:flex;flex-direction:column;align-items:center;padding:10px 20px 70px;">
