@@ -5,7 +5,8 @@
   "main": "src/electron/main.js",
   "private": true,
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "start": "electron ."
   },
   "engines": {
     "node": ">=20"
