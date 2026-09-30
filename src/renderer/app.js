@@ -215,9 +215,15 @@ function renderReaderOverlay(data) {
     // PDF 渲染（pdf.js）
     content.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;"><div style="text-align:center;"><div style="font-size:14px;opacity:.5;">正在加载 PDF…</div></div></div>`;
     import('./vendor/pdf.mjs').then(async (pdfjsLib) => {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.mjs';
+      pdfjsLib.GlobalWorkerOptions.workerSrc = '';
       const url = `pdl-file://${encodeURIComponent(data.filePath)}`;
-      const pdfDoc = await pdfjsLib.getDocument({ url }).promise;
+      let pdfDoc;
+      try {
+        pdfDoc = await pdfjsLib.getDocument({ url }).promise;
+      } catch (loadErr) {
+        content.innerHTML = `<div class="r-inner"><div style="color:#f87171;font-size:13px;padding:20px;">PDF 加载失败: ${loadErr.message}<br>路径: ${data.filePath}<br>URL: ${url.slice(0, 80)}…</div></div>`;
+        return;
+      }
       const totalPages = pdfDoc.numPages;
       let currentPage = data.resume && data.position ? Math.max(1, Math.min(totalPages, data.position.page || 1)) : 1;
       console.log('[PDF restore] resume:', data.resume, '| position:', JSON.stringify(data.position), '| → page', currentPage, '/', totalPages);
