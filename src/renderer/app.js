@@ -215,7 +215,13 @@ function renderReaderOverlay(data) {
     // PDF 渲染（pdf.js）
     content.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;"><div style="text-align:center;"><div style="font-size:14px;opacity:.5;">正在加载 PDF…</div></div></div>`;
     import('./vendor/pdf.mjs').then(async (pdfjsLib) => {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = '';
+      try {
+        const workerUrl = new URL('./vendor/pdf.worker.mjs', window.location.href).href;
+        const worker = new Worker(workerUrl, { type: 'module' });
+        pdfjsLib.GlobalWorkerOptions.workerPort = worker;
+      } catch (wErr) {
+        console.warn('Worker setup failed, using main thread:', wErr.message);
+      }
       const url = `pdl-file://${encodeURIComponent(data.filePath)}`;
       let pdfDoc;
       try {
