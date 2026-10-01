@@ -54,6 +54,8 @@ contextBridge.exposeInMainWorld('pdl', {
   // batch
   batchStatus: (bookIds, status) => invoke('library:batchStatus', { bookIds, status }),
   batchShelf: (bookIds, shelfName) => invoke('library:batchShelf', { bookIds, shelfName }),
+  // cover
+  saveCover: (bookId, base64) => invoke('cover:save', { bookId, base64 }),
   // annotations
   addAnnotation: (payload) => invoke('annotations:add', payload),
   listAnnotations: (bookId) => invoke('annotations:list', { bookId }),

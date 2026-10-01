@@ -98,6 +98,18 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return { added: bookIds.length };
   });
 
+  handle('cover:save', async ({ bookId, base64 }) => {
+    const fsp = require('node:fs/promises');
+    const path = require('node:path');
+    const idx = base64.indexOf(',');
+    const b64data = idx >= 0 ? base64.substring(idx + 1) : base64;
+    const buf = Buffer.from(b64data, 'base64');
+    const coverPath = path.join(services.coversDir, 'book_' + bookId + '.jpg');
+    await fsp.writeFile(coverPath, buf);
+    services.db.prepare('UPDATE book SET cover_path = ? WHERE id = ?').run(coverPath, bookId);
+    return { coverPath };
+  });
+
   handle('annotations:add', (p) => services.annotations.addAnnotation(p));
   handle('annotations:list', ({ bookId }) => services.annotations.listAnnotations(bookId));
 

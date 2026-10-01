@@ -186,7 +186,8 @@ class AppServices {
     const toc = await adapter.getToc();
     const sections =
       file.format === 'epub'
-        ? this.readerHandles.get(handle).adapter.sections.map((s, i) => ({ index: i, title: (this.readerHandles.get(handle).adapter.getToc().find((t) => t.locator.sectionIndex === i) || {}).title || null, html: s.html, textLength: s.text.length }))
+        ? this.readerHandles.get(handle).adapter.sections.map((s, i) => ({ index: i, bookId: bookId,
+      title: (this.readerHandles.get(handle).adapter.getToc().find((t) => t.locator.sectionIndex === i) || {}).title || null, html: s.html, textLength: s.text.length }))
         : null;
     return {
       handle,

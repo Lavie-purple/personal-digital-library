@@ -295,6 +295,17 @@ function renderReaderOverlay(data) {
         pageEl.textContent = `${currentPage} / ${totalPages}`;
         barEl.style.width = ((currentPage / totalPages) * 100) + '%';
         pctEl.textContent = Math.round((currentPage / totalPages) * 100) + '%';
+        // 首页封面截取：PDF 首次打开时自动生成真实封面替换占位图
+        if (num === 1 && data.bookId) {
+          try {
+            const tc = document.createElement('canvas');
+            tc.width = 256;
+            tc.height = Math.round(256 * vp.height / vp.width);
+            tc.getContext('2d').drawImage(canvas, 0, 0, tc.width, tc.height);
+            const b64 = tc.toDataURL('image/jpeg', 0.75);
+            window.pdl.saveCover(data.bookId, b64).catch(() => {});
+          } catch { /* 封面截取失败不阻断阅读 */ }
+        }
         api.saveReaderProgress(data.handle, { page: currentPage }).catch(() => {});
       }
 
