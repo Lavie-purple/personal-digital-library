@@ -519,6 +519,12 @@ function setScanBusy(busy) {
 $('#search-input').addEventListener('input', (e) => {
   state.query = e.target.value.trim();
   refreshAll();
+  // FTS 全文命中（防抖 500ms）
+  clearTimeout(state._ftsTimer);
+  state._ftsTimer = setTimeout(async () => {
+    if (!state.query || state.query.length < 2) { delete state.ftsHits; return; }
+    try { const r = await api.search(state.query); state.ftsHits = r; } catch { state.ftsHits = null; }
+  }, 500);
 });
 $('#sort-select').addEventListener('change', (e) => {
   state.sort = e.target.value;
