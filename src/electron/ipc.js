@@ -46,9 +46,9 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return report;
   });
 
-  handle('library:listBooks', ({ view, query, sort, offset, limit }) =>
+  handle('library:listBooks', ({ view, query, sort, format, offset, limit }) =>
     services.listBooks({ view, query, sort, offset, limit }));
-  handle('library:countBooks', ({ view, query }) => services.countBooks({ view, query }));
+  handle('library:countBooks', ({ view, query, format }) => services.countBooks({ view, query }));
   handle('library:getBook', ({ id }) => services.getBook(id));
   handle('library:health', () => services.health());
 

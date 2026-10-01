@@ -82,7 +82,7 @@ class AppServices {
   // ── 书架查询 ──
 
   /** 视图过滤的 WHERE 片段与参数（口径见 SPEC §9：系统书架 = 查询口径不落冗余）。 */
-  #viewFilter(view, query) {
+  #viewFilter(view, query, format) {
     const clauses = [];
     const params = [];
     switch (view) {
@@ -96,6 +96,10 @@ class AppServices {
       case 'recent': /* 最近加入：按添加时间排序即可 */ break;
       default: break; // all
     }
+    if (format) {
+      clauses.push('EXISTS (SELECT 1 FROM book_file bf WHERE bf.book_id = b.id AND bf.format = ?)');
+      params.push(format);
+    }
     if (query) {
       clauses.push('(b.title LIKE ? OR b.author LIKE ?)');
       const like = `%${query}%`;
@@ -104,8 +108,8 @@ class AppServices {
     return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
   }
 
-  listBooks({ view = 'all', query = '', sort = 'addedDesc', offset = 0, limit = 60 } = {}) {
-    const { where, params } = this.#viewFilter(view, query);
+  listBooks({ view = 'all', query = '', sort = 'addedDesc', format = '', offset = 0, limit = 60 } = {}) {
+    const { where, params } = this.#viewFilter(view, query, format);
     const orderSql =
       sort === 'titleAsc' ? 'b.title COLLATE NOCASE ASC'
       : sort === 'lastReadDesc' ? 'b.last_read_at DESC'
@@ -125,8 +129,8 @@ class AppServices {
     return rows.map((r) => ({ ...r, formats: r.formats ? r.formats.split(',') : [] }));
   }
 
-  countBooks({ view = 'all', query = '' } = {}) {
-    const { where, params } = this.#viewFilter(view, query);
+  countBooks({ view = 'all', query = '', format = '' } = {}) {
+    const { where, params } = this.#viewFilter(view, query, format);
     return this.db.prepare(`SELECT COUNT(*) AS n FROM book b ${where}`).get(...params).n;
   }
 

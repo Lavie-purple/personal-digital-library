@@ -137,7 +137,7 @@ function escapeHtml(s) {
 }
 
 async function refresh() {
-  state.total = await api.countBooks({ view: state.view, query: state.query });
+  state.total = await api.countBooks({ view: state.view, query: state.query, format: state.format });
 }
 
 function renderShell() {
@@ -197,7 +197,7 @@ function renderGrid() {
 async function loadMore() {
   if (state.loading || state.books.length >= state.total) return;
   state.loading = true;
-  const page = await api.listBooks({ view: state.view, query: state.query, sort: state.sort, offset: state.offset, limit: state.limit });
+  const page = await api.listBooks({ view: state.view, query: state.query, sort: state.sort, format: state.format, offset: state.offset, limit: state.limit });
   state.books.push(...page);
   state.offset += page.length;
   const grid = $('#grid');
@@ -486,6 +486,16 @@ async function doBatch(action) {
     }
   } catch (err) { alert('批量操作失败: ' + err.message); }
 }
+
+// ── 格式筛选芯片 ──
+document.querySelector('.fmt-chips')?.addEventListener('click', (e) => {
+  const chip = e.target.closest('.fc');
+  if (!chip) return;
+  document.querySelectorAll('.fc').forEach(c => c.classList.remove('on'));
+  chip.classList.add('on');
+  state.format = chip.dataset.fmt;
+  refreshAll();
+});
 
 // ── 详情抽屉 ──
 

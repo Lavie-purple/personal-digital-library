@@ -210,3 +210,9 @@ input, select { font-family: inherit; font-size: 12px; }
 .batch-bar .bb-act.bb-danger { border-color: var(--danger, #dc2626); color: var(--danger, #dc2626); }
 .batch-bar .bb-act.bb-danger:hover { background: var(--danger, #dc2626); color: #fff; }
 .batch-bar .bb-cancel { cursor: pointer; color: var(--ink-muted, #64748b); margin-left: auto; font-size: 11px; text-decoration: underline; }
+
+/* ── 格式筛选芯片 ── */
+.fmt-chips { display: flex; gap: 6px; }
+.fc { padding: 4px 12px; border-radius: 12px; border: 1px solid var(--line-strong, #cbd5e1); font-size: 11px; cursor: pointer; color: var(--ink-muted, #64748b); transition: all var(--dur, 120ms) ease-out; background: var(--surface, #fff); }
+.fc:hover { border-color: var(--accent, #3b82f6); color: var(--accent, #3b82f6); }
+.fc.on { background: var(--accent, #3b82f6); color: #fff; border-color: var(--accent, #3b82f6); font-weight: 600; }
