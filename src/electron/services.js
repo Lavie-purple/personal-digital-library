@@ -44,6 +44,7 @@ class AppServices {
     this.readerHandles = new Map(); // handle → { adapter }
     this.nextHandle = 1;
     this.appliedMigrations = appliedMigrations;
+    this._ftsBackfilled = false;
   }
 
   injectTrashAdapter(trashAdapter) {
@@ -236,6 +237,29 @@ class AppServices {
     }
     if (sessionId != null) this.readingProgress.closeBook(sessionId, { locator: last ? last.locator : null, progress: last ? last.progress : null });
     return { ok: true };
+  }
+
+  async backfillFullText() {
+    if (this._ftsBackfilled) return;
+    this._ftsBackfilled = true;
+    const missing = this.search.backfillFullText();
+    const fsp = require('node:fs/promises');
+    const { decodeTextBuffer } = require('../core/util/text-decode');
+    const { EpubReader } = require('../core/reader');
+    for (const item of missing) {
+      try {
+        if (item.format === 'txt') {
+          const buf = await fsp.readFile(item.path);
+          this.search.indexFile(item.book_id, item.file_id, decodeTextBuffer(buf).text);
+        } else if (item.format === 'epub') {
+          const reader = new EpubReader();
+          await reader.open(item.path);
+          const text = reader.sections.map(s => s.text).join(' ');
+          this.search.indexFile(item.book_id, item.file_id, text);
+          await reader.close();
+        }
+      } catch { /* 单文件失败不阻断 */ }
+    }
   }
 
   // ── 冒烟自检（PDL_SMOKE=1：不开窗口，验证原生模块与服务装配，打印后退出）──

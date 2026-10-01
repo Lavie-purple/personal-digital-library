@@ -101,6 +101,18 @@ function renderShell() {
     </div>`;
     return;
   }
+  // 全文命中片段
+  if (state.ftsHits && state.ftsHits.textHits && state.ftsHits.textHits.length) {
+    const panel = document.createElement('div');
+    panel.className = 'fts-hits';
+    panel.innerHTML = `<div class="fts-hits-h">全文命中 ${state.ftsHits.textHits.length} 条</div>` +
+      state.ftsHits.textHits.map(h => {
+        const bk = state.books.find(b => b.id === h.book_id);
+        const title = bk ? bk.title : '未知';
+        return `<div class="fts-hit" data-book="${h.book_id}"><b>${escapeHtml(title)}</b><br/><span class="fts-snip">${h.snippet || ''}</span></div>`;
+      }).join('');
+    content.appendChild(panel);
+  }
   const grid = document.createElement('div');
   grid.className = `grid ${state.mode === 'list' ? 'list-view' : ''}`;
   grid.id = 'grid';

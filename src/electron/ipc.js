@@ -79,7 +79,9 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return decodeTextBuffer(buf).text;
   });
 
-  handle('search:query', ({ query, limit }) => services.search.search(query, { limit }));
+  handle('search:query', async ({ query, limit }) => { await services.backfillFullText(); return services.search.search(query, { limit }); });
+
+  handle('search:query_legacy', ({ query, limit }) => services.search.search(query, { limit }));
 
   handle('annotations:add', (p) => services.annotations.addAnnotation(p));
   handle('annotations:list', ({ bookId }) => services.annotations.listAnnotations(bookId));
