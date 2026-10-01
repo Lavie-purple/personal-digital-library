@@ -83,6 +83,21 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
 
   handle('search:query_legacy', ({ query, limit }) => services.search.search(query, { limit }));
 
+  handle('library:batchStatus', ({ bookIds, status }) => {
+    const run = services.db.transaction(() => {
+      const stmt = services.db.prepare("UPDATE book SET reading_status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?");
+      for (const id of bookIds) stmt.run(status, id);
+    });
+    run();
+    return { updated: bookIds.length };
+  });
+
+  handle('library:batchShelf', ({ bookIds, shelfName }) => {
+    const shelfId = services.libraryIndex.createShelf(shelfName);
+    for (const id of bookIds) services.libraryIndex.assignShelf(id, shelfId);
+    return { added: bookIds.length };
+  });
+
   handle('annotations:add', (p) => services.annotations.addAnnotation(p));
   handle('annotations:list', ({ bookId }) => services.annotations.listAnnotations(bookId));
 

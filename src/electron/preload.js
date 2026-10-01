@@ -51,6 +51,9 @@ contextBridge.exposeInMainWorld('pdl', {
   readTextFile: (filePath) => invoke('reader:readTextFile', { filePath }),
   // search
   search: (query, limit) => invoke('search:query', { query, limit }),
+  // batch
+  batchStatus: (bookIds, status) => invoke('library:batchStatus', { bookIds, status }),
+  batchShelf: (bookIds, shelfName) => invoke('library:batchShelf', { bookIds, shelfName }),
   // annotations
   addAnnotation: (payload) => invoke('annotations:add', payload),
   listAnnotations: (bookId) => invoke('annotations:list', { bookId }),

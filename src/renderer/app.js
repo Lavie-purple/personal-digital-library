@@ -118,6 +118,19 @@ function renderShell() {
   grid.id = 'grid';
   grid.innerHTML = state.books.map(cardHtml).join('');
   content.appendChild(grid);
+  if (state.selected.size > 0) {
+    const bar = document.createElement('div');
+    bar.className = 'batch-bar';
+    bar.innerHTML = '<span class="bb-count">已选 ' + state.selected.size + ' 本</span>' +
+      '<span class="bb-act" data-batch="READING">标为在读</span>' +
+      '<span class="bb-act" data-batch="COMPLETED">标为已读</span>' +
+      '<span class="bb-act" data-batch="favorite">加入收藏</span>' +
+      '<span class="bb-act bb-danger" data-batch="delete">批量删除</span>' +
+      '<span class="bb-cancel">取消</span>';
+    content.insertBefore(bar, grid);
+    bar.querySelectorAll('[data-batch]').forEach(btn => btn.onclick = () => doBatch(btn.dataset.batch));
+    bar.querySelector('.bb-cancel').onclick = () => { state.selected.clear(); renderShell(); };
+  }
   const sentinel = document.createElement('div');
   sentinel.className = 'sentinel';
   sentinel.id = 'sentinel';
@@ -386,6 +399,32 @@ function closeReaderView(data) {
   overlay.remove();
   readerSession = null;
   refreshAll();
+}
+
+async function doBatch(action) {
+  const ids = [...state.selected];
+  if (!ids.length) return;
+  try {
+    if (action === 'favorite') {
+      await api.batchShelf(ids, '我的收藏');
+      state.selected.clear();
+      renderShell();
+    } else if (action === 'delete') {
+      if (!confirm('确认删除选中的 ' + ids.length + ' 本书？\n（进回收站，可恢复）')) return;
+      for (const id of ids) {
+        const book = await api.getBook(id);
+        for (const f of (book.files || [])) {
+          if (f.status === 'AVAILABLE') await api.deleteFile(f.id, { mode: 'trash' });
+        }
+      }
+      state.selected.clear();
+      refreshAll();
+    } else {
+      await api.batchStatus(ids, action);
+      state.selected.clear();
+      refreshAll();
+    }
+  } catch (err) { alert('批量操作失败: ' + err.message); }
 }
 
 // ── 详情抽屉 ──
