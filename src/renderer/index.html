@@ -43,6 +43,14 @@
   </div>
 
   <div id="overlay-root"></div>
+  <script>
+    window.onerror = function (msg, src, line, col, err) {
+      var d = document.createElement('div');
+      d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#dc2626;color:#fff;padding:12px 20px;font-size:13px;z-index:99999;font-family:monospace;max-height:200px;overflow-y:auto;';
+      d.textContent = 'JS ERROR: ' + msg + ' | ' + (src || '').split('/').pop() + ':' + line;
+      document.body.appendChild(d);
+    };
+  </script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
