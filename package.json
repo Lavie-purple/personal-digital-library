@@ -41,6 +41,7 @@
     "nsis": {
       "oneClick": true,
       "allowToChangeInstallationDirectory": false
-    }
+    },
+    "npmRebuild": false
   }
 }
