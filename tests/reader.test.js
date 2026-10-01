@@ -31,7 +31,7 @@ test('TxtReader：打开/搜索带行号/进度换算/越界收敛/GBK', async (
     assert.ok(Math.abs(reader.computeProgress(half) - 5000) <= 10);
 
     await assert.rejects(createReader('txt').open(path.join(ws.root, '不存在.txt')), /ENOENT/);
-    assert.throws(() => createReader('mobi'), /暂无/);
+    assert.throws(() => createReader('azw3'), /暂无/);
   } finally {
     await ws.cleanup();
   }
