@@ -47,6 +47,7 @@ contextBridge.exposeInMainWorld('pdl', {
   saveReaderProgress: (handle, payload) => invoke('reader:saveProgress', { handle, payload }),
   closeReader: (handle, sessionId, payload) => invoke('reader:close', { handle, sessionId, payload }),
   // reader text
+  readPdfFile: (filePath) => invoke('reader:readPdfFile', { filePath }),
   readTextFile: (filePath) => invoke('reader:readTextFile', { filePath }),
   // annotations
   addAnnotation: (payload) => invoke('annotations:add', payload),

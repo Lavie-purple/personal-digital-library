@@ -225,10 +225,8 @@ function renderReaderOverlay(data) {
       const url = `pdl-file://${encodeURIComponent(data.filePath)}`;
       let pdfDoc;
       try {
-        const resp = await fetch(url);
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
-        const pdfData = new Uint8Array(await resp.arrayBuffer());
-        pdfDoc = await pdfjsLib.getDocument({ data: pdfData }).promise;
+        const pdfData = await window.pdl.readPdfFile(data.filePath);
+                        pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(pdfData) }).promise;
       } catch (loadErr) {
         content.innerHTML = `<div class="r-inner"><div style="color:#f87171;font-size:13px;padding:20px;">PDF 加载失败: ${loadErr.message}<br>路径: ${data.filePath}<br>URL: ${url.slice(0, 80)}…</div></div>`;
         return;

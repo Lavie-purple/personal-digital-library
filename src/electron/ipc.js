@@ -66,6 +66,12 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   handle('reader:saveProgress', ({ handle, payload }) => services.saveReaderProgress(handle, payload));
   handle('reader:close', ({ handle, sessionId, payload }) => services.closeReader(handle, { sessionId, payload }));
 
+  handle('reader:readPdfFile', async ({ filePath }) => {
+    const fsp = require('node:fs/promises');
+    const buf = await fsp.readFile(filePath);
+    return new Uint8Array(buf);
+  });
+
   handle('reader:readTextFile', async ({ filePath }) => {
     const fsp = require('node:fs/promises');
     const { decodeTextBuffer } = require('../core/util/text-decode');
