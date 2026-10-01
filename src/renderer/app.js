@@ -44,7 +44,55 @@ function renderViewNav() {
     btn.addEventListener('click', () => {
       state.view = btn.dataset.view;
       state.offset = 0;
-      renderViewNav();
+      
+// ── 标注系统（EPUB 选中文本 → 浮出菜单 → 保存）──
+function setupAnnotationMenu(overlay, content, data) {
+  const menu = document.createElement('div');
+  menu.id = 'ann-menu';
+  menu.style.cssText = 'position:fixed;display:none;z-index:300;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:6px 4px;font-size:11.5px;box-shadow:0 6px 20px rgba(0,0,0,.4);gap:2px;';
+  menu.innerHTML = ['复制','高亮','笔记','书签'].map(a =>
+    '<span data-a="' + a + '" style="padding:4px 10px;cursor:pointer;border-radius:4px;display:inline-block">' + a + '</span>'
+  ).join('');
+  document.body.appendChild(menu);
+
+  let selData = null;
+  content.addEventListener('mouseup', () => {
+    setTimeout(() => {
+      const sel = window.getSelection();
+      const text = sel.toString().trim();
+      if (!text || text.length < 2) { menu.style.display = 'none'; return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      menu.style.left = Math.max(10, rect.left + rect.width / 2 - 60) + 'px';
+      menu.style.top = (rect.top - 42) + 'px';
+      menu.style.display = 'flex';
+      selData = { text, sectionIndex: getVisibleSection(content) };
+    }, 50);
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (!menu.contains(e.target)) menu.style.display = 'none';
+  });
+
+  menu.addEventListener('click', async (e) => {
+    const act = e.target.dataset.a;
+    if (!act || !selData) return;
+    const locator = { kind: 'epub', sectionIndex: selData.sectionIndex, charOffset: 0, anchorText: selData.text.slice(0, 32) };
+    if (act === '复制') {
+      navigator.clipboard.writeText(selData.text);
+    } else if (act === '高亮') {
+      await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'highlight', selectedText: selData.text, locator, color: 'yellow' });
+    } else if (act === '笔记') {
+      const note = prompt('笔记内容：');
+      if (note) await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'note', content: note, selectedText: selData.text, locator });
+    } else if (act === '书签') {
+      await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'bookmark', locator });
+    }
+    menu.style.display = 'none';
+    window.getSelection().removeAllRanges();
+  });
+}
+
+renderViewNav();
       refresh().then(renderGrid);
     });
   });
@@ -237,6 +285,7 @@ function renderReaderOverlay(data) {
 
   // 渲染内容
   if (data.format === 'epub' && data.sections) {
+    setupAnnotationMenu(overlay, content, data);
     content.innerHTML = `<div class="r-inner">${data.sections.map(s => s.html).join('<hr style="border:none;border-top:1px solid rgba(128,128,128,.15);margin:32px 0">')}</div>`;
   } else if (data.format === 'txt') {
     content.innerHTML = `<div class="r-inner"><pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:2.05;margin:0;${dark ? 'color:#c9c9c9' : 'color:#334155'}">正在加载文本…</pre></div>`;
