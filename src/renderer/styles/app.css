@@ -183,3 +183,12 @@ input, select { font-family: inherit; font-size: 12px; }
 .r-loading { display: flex; align-items: center; justify-content: center; height: 100%; font-size: 13px; }
 .r-theme-dark .r-loading { color: #64748b; }
 .r-theme-light .r-loading { color: #94a3b8; }
+
+
+/* ── 阅读器目录侧板 ── */
+.r-toc { width: 230px; flex: none; overflow-y: auto; padding: 12px 8px; border-right: 1px solid rgba(128,128,128,.15); display: none; }
+.r-toc.open { display: block; }
+.r-toc-item { padding: 6px 10px; font-size: 12px; cursor: pointer; border-radius: 4px; color: inherit; opacity: .7; }
+.r-toc-item:hover { opacity: 1; background: rgba(128,128,128,.1); }
+.r-theme-dark .r-toc { background: #16203a; }
+.r-theme-light .r-toc { background: #f1f5f9; }

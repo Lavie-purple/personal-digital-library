@@ -184,15 +184,24 @@ function renderReaderOverlay(data) {
     <div class="r-bar">
       <span id="r-back">← 返回书架</span>
       <span class="r-title">${escapeHtml(data.title)}</span>
-      <div class="r-acts"><span>目录</span><span>搜索</span><span>标注</span><span id="r-pct">${data.progress ? (data.progress / 100).toFixed(1) + '%' : '0%'}</span></div>
+      <div class="r-acts">
+        ${data.toc && data.toc.length ? '<span id="r-toc-toggle">目录</span>' : ''}
+        <span id="r-theme-toggle">${dark ? '☀' : '☾'}</span>
+        <span id="r-pct">${data.progress ? (data.progress / 100).toFixed(1) + '%' : '0%'}</span>
+      </div>
     </div>
-    <div class="r-content" id="r-content">
-      <div class="r-loading">正在加载…</div>
+    <div style="display:flex;flex:1;overflow:hidden;">
+      ${data.toc && data.toc.length ? `<div class="r-toc" id="r-toc">${data.toc.map((t, i) =>
+        `<div class="r-toc-item" data-sec="${t.locator.sectionIndex ?? 0}" style="padding-left:${8 + t.level * 16}px">${escapeHtml(t.title || '第' + (i + 1) + '节')}</div>`
+      ).join('')}</div>` : ''}
+      <div class="r-content" id="r-content">
+        <div class="r-loading">正在加载…</div>
+      </div>
     </div>
     <div class="r-bot">
       <span>${data.format.toUpperCase()}</span>
       <div class="bar"><i id="r-bar" style="width:${data.progress / 100}%"></i></div>
-      <span id="r-loc">${data.resume ? '已恢复' : '新读'}</span>
+      <span id="r-loc">${data.resume ? '已恢复 ' + (data.progress / 100).toFixed(1) + '%' : '新读'}</span>
     </div>`;
   document.body.appendChild(overlay);
 
@@ -314,6 +323,31 @@ function renderReaderOverlay(data) {
   // esc 关闭
   overlay._escHandler = (e) => { if (e.key === 'Escape') closeReaderView(data); };
   document.addEventListener('keydown', overlay._escHandler);
+
+  // TOC 侧板开关 + 章节跳转
+  const tocToggle = overlay.querySelector('#r-toc-toggle');
+  const tocPanel = overlay.querySelector('#r-toc');
+  if (tocToggle && tocPanel) {
+    tocToggle.onclick = () => tocPanel.classList.toggle('open');
+    tocPanel.querySelectorAll('.r-toc-item').forEach(item => {
+      item.onclick = () => {
+        const sec = Number(item.dataset.sec);
+        const target = content.querySelectorAll('.r-inner > *')[sec];
+        if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        tocPanel.classList.remove('open');
+      };
+    });
+  }
+
+  // 夜间模式切换
+  const themeToggle = overlay.querySelector('#r-theme-toggle');
+  if (themeToggle) {
+    themeToggle.onclick = () => {
+      overlay.classList.toggle('r-theme-dark');
+      overlay.classList.toggle('r-theme-light');
+      themeToggle.textContent = overlay.classList.contains('r-theme-dark') ? '☀' : '☾';
+    };
+  }
 }
 
 function getVisibleSection(content) {
