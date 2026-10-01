@@ -49,6 +49,8 @@ contextBridge.exposeInMainWorld('pdl', {
   // reader text
   readPdfFile: (filePath) => invoke('reader:readPdfFile', { filePath }),
   readTextFile: (filePath) => invoke('reader:readTextFile', { filePath }),
+  // search
+  search: (query, limit) => invoke('search:query', { query, limit }),
   // annotations
   addAnnotation: (payload) => invoke('annotations:add', payload),
   listAnnotations: (bookId) => invoke('annotations:list', { bookId }),

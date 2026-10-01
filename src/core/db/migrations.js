@@ -9,7 +9,7 @@
  *  - 时间戳口径：全库统一 UTC ISO-8601（strftime '%Y-%m-%dT%H:%M:%SZ'）
  */
 
-const CURRENT_SCHEMA_VERSION = 2;
+const CURRENT_SCHEMA_VERSION = 3;
 
 const MIGRATIONS = [
   {
@@ -212,6 +212,30 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    version: 3,
+    name: 'fts-search',
+    up: (db) => {
+      db.exec(`
+        CREATE VIRTUAL TABLE fts_books USING fts5(
+          book_id UNINDEXED,
+          title, author, description,
+          tokenize='unicode61 remove_diacritics 2'
+        );
+
+        CREATE VIRTUAL TABLE fts_fulltext USING fts5(
+          book_id UNINDEXED,
+          file_id UNINDEXED,
+          content,
+          tokenize='unicode61 remove_diacritics 2'
+        );
+
+        INSERT INTO fts_books (book_id, title, author, description)
+          SELECT id, title, COALESCE(author,''), COALESCE(description,'') FROM book;
+      `);
+    },
+  },
+
 ];
 
 /**

@@ -13,6 +13,7 @@ const FileSystemService = require('../core/services/file-system.service');
 const ReadingProgressService = require('../core/services/reading-progress.service');
 const AnnotationService = require('../core/services/annotation.service');
 const { createReader } = require('../core/reader');
+const SearchService = require('../core/services/search.service.js');
 
 const OPEN_FORMAT_PRIORITY = ['epub', 'pdf', 'txt', 'mobi']; // 打开顺序偏好（MOBI 适配器就绪前会明确报暂无）
 
@@ -38,6 +39,7 @@ class AppServices {
     this.fileSystem = new FileSystemService({ db, trashAdapter: null }); // trashAdapter 由 main.js 注入 shell.trashItem
     this.readingProgress = new ReadingProgressService({ db });
     this.annotations = new AnnotationService({ db });
+    this.search = new SearchService({ db });
 
     this.readerHandles = new Map(); // handle → { adapter }
     this.nextHandle = 1;
@@ -247,7 +249,7 @@ class AppServices {
       appliedMigrations: this.appliedMigrations,
       tables,
       betterSqlite3: betterSqlite,
-      services: ['libraryIndex', 'dedup', 'importService', 'scanner', 'fileSystem', 'readingProgress', 'annotations'].filter((k) => this[k]).length,
+      services: ['libraryIndex', 'dedup', 'importService', 'scanner', 'fileSystem', 'readingProgress', 'annotations', 'search'].filter((k) => this[k]).length,
       roots: this.getRoots().length,
     };
   }
