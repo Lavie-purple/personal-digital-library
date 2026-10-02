@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, protocol, ipcMain, net, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, protocol, ipcMain, net, dialog, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -47,6 +47,60 @@ function registerFileProtocol() {
   });
 }
 
+/** 中文应用菜单：role 保留标准行为与快捷键，仅覆盖显示文案。 */
+function setupChineseMenu() {
+  const isMac = process.platform === 'darwin';
+  const template = [
+    ...(isMac ? [{
+      label: app.name,
+      submenu: [
+        { role: 'about', label: '关于' },
+        { type: 'separator' },
+        { role: 'quit', label: '退出' },
+      ],
+    }] : []),
+    {
+      label: '文件',
+      submenu: [isMac ? { role: 'close', label: '关闭窗口' } : { role: 'quit', label: '退出' }],
+    },
+    {
+      label: '编辑',
+      submenu: [
+        { role: 'undo', label: '撤销' },
+        { role: 'redo', label: '重做' },
+        { type: 'separator' },
+        { role: 'cut', label: '剪切' },
+        { role: 'copy', label: '复制' },
+        { role: 'paste', label: '粘贴' },
+        { role: 'selectAll', label: '全选' },
+      ],
+    },
+    {
+      label: '视图',
+      submenu: [
+        { role: 'reload', label: '重新加载' },
+        { role: 'forceReload', label: '强制重新加载' },
+        { type: 'separator' },
+        { role: 'resetZoom', label: '重置缩放' },
+        { role: 'zoomIn', label: '放大' },
+        { role: 'zoomOut', label: '缩小' },
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: '全屏' },
+        { role: 'toggleDevTools', label: '开发者工具' },
+      ],
+    },
+    {
+      label: '窗口',
+      submenu: [
+        { role: 'minimize', label: '最小化' },
+        { role: 'zoom', label: '最大化' },
+        ...(isMac ? [] : [{ role: 'close', label: '关闭窗口' }]),
+      ],
+    },
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -88,6 +142,7 @@ app.whenReady().then(async () => {
     shell,
     getWebContents: () => mainWindow && mainWindow.webContents,
   });
+  setupChineseMenu();
   createWindow();
 
   app.on('activate', () => {
