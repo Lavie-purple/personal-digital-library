@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld('pdl', {
   openReader: (bookId) => invoke('reader:open', { bookId }),
   saveReaderProgress: (handle, payload) => invoke('reader:saveProgress', { handle, payload }),
   closeReader: (handle, sessionId, payload) => invoke('reader:close', { handle, sessionId, payload }),
+  searchInReader: (handle, query, limit) => invoke('reader:search', { handle, query, limit }),
   // reader text
   readPdfFile: (filePath) => invoke('reader:readPdfFile', { filePath }),
   readTextFile: (filePath) => invoke('reader:readTextFile', { filePath }),
@@ -56,6 +57,12 @@ contextBridge.exposeInMainWorld('pdl', {
   // batch
   batchStatus: (bookIds, status) => invoke('library:batchStatus', { bookIds, status }),
   batchShelf: (bookIds, shelfName) => invoke('library:batchShelf', { bookIds, shelfName }),
+  // categories
+  listCategories: () => invoke('category:list'),
+  createCategory: (name) => invoke('category:create', { name }),
+  renameCategory: (categoryId, name) => invoke('category:rename', { categoryId, name }),
+  deleteCategory: (categoryId) => invoke('category:delete', { categoryId }),
+  assignCategory: (bookIds, categoryId) => invoke('category:assign', { bookIds, categoryId }),
   // cover
   saveCover: (bookId, base64) => invoke('cover:save', { bookId, base64 }),
   // annotations

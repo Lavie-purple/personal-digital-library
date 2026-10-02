@@ -2,6 +2,7 @@
   "name": "personal-digital-library",
   "version": "0.1.0",
   "description": "仅供个人使用的 Windows 本地数字图书馆：图书文件管家 + 电子书阅读器 + 本地全文搜索",
+  "author": "lavie",
   "main": "src/electron/main.js",
   "private": true,
   "scripts": {
@@ -36,7 +37,7 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": null
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": true,

@@ -46,11 +46,16 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return report;
   });
 
-  handle('library:listBooks', ({ view, query, sort, format, offset, limit }) =>
-    services.listBooks({ view, query, sort, offset, limit }));
-  handle('library:countBooks', ({ view, query, format }) => services.countBooks({ view, query }));
+  handle('library:listBooks', ({ view, query, sort, format, categoryId, offset, limit }) =>
+    services.listBooks({ view, query, sort, format, categoryId, offset, limit }));
+  handle('library:countBooks', ({ view, query, format, categoryId }) => services.countBooks({ view, query, format, categoryId }));
   handle('library:getBook', ({ id }) => services.getBook(id));
   handle('library:health', () => services.health());
+  handle('category:list', () => services.libraryIndex.listCategories());
+  handle('category:create', ({ name }) => services.libraryIndex.createCategory(name));
+  handle('category:rename', ({ categoryId, name }) => services.libraryIndex.renameCategory(categoryId, name));
+  handle('category:delete', ({ categoryId }) => services.libraryIndex.deleteCategory(categoryId));
+  handle('category:assign', ({ bookIds, categoryId }) => services.libraryIndex.assignCategoryBatch(bookIds, categoryId));
 
   handle('review:list', () => services.listReviews());
   handle('review:resolve', ({ id, resolution }) => services.resolveReview(id, resolution));
@@ -65,6 +70,11 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   handle('reader:open', ({ bookId }) => services.openReader(bookId));
   handle('reader:saveProgress', ({ handle, payload }) => services.saveReaderProgress(handle, payload));
   handle('reader:close', ({ handle, sessionId, payload }) => services.closeReader(handle, { sessionId, payload }));
+  handle('reader:search', ({ handle, query, limit }) => {
+    const entry = services.readerHandles.get(handle);
+    if (!entry) throw new Error(`阅读句柄不存在或已关闭：handle=${handle}`);
+    return entry.adapter.searchInDocument(String(query || ''), { limit: limit || 100 });
+  });
 
   handle('reader:readPdfFile', async ({ filePath }) => {
     const fsp = require('node:fs/promises');

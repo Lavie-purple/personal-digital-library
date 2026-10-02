@@ -70,6 +70,12 @@ export default {
   openReader: async () => { throw new Error('阅读器在阶段 4 后半接入（先锁视觉基线）'); },
   saveReaderProgress: async () => ({}),
   closeReader: async () => ({}),
+  searchInReader: async () => [],
   addAnnotation: async () => 1,
   listAnnotations: async () => [],
+  listCategories: async () => [],
+  createCategory: async () => 1,
+  renameCategory: async () => ({}),
+  deleteCategory: async () => 0,
+  assignCategory: async () => 0,
 };

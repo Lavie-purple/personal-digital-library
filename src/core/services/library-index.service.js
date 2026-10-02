@@ -235,6 +235,54 @@ class LibraryIndexService {
     this.db.prepare('UPDATE book SET category_id = ? WHERE id = ?').run(categoryId, bookId);
   }
 
+  /** 批量归类；categoryId=null 表示移出分类。返回实际更新数。 */
+  assignCategoryBatch(bookIds, categoryId) {
+    if (categoryId != null) {
+      const exists = this.db.prepare('SELECT 1 FROM category WHERE id = ?').get(categoryId);
+      if (!exists) throw new Error(`分类不存在：id=${categoryId}`);
+    }
+    const run = this.db.transaction(() => {
+      const stmt = this.db.prepare('UPDATE book SET category_id = ? WHERE id = ?');
+      let n = 0;
+      for (const id of bookIds) n += stmt.run(categoryId, id).changes;
+      return n;
+    });
+    return run();
+  }
+
+  createCategory(name) {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) throw new Error('分类名不能为空');
+    const dup = this.db.prepare('SELECT id FROM category WHERE name = ? AND parent_id IS NULL').get(trimmed);
+    if (dup) throw new Error(`分类已存在：${trimmed}`);
+    return Number(this.db.prepare('INSERT INTO category (parent_id, name) VALUES (NULL, ?)').run(trimmed).lastInsertRowid);
+  }
+
+  renameCategory(categoryId, name) {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) throw new Error('分类名不能为空');
+    const dup = this.db.prepare('SELECT id FROM category WHERE name = ? AND parent_id IS NULL AND id != ?').get(trimmed, categoryId);
+    if (dup) throw new Error(`分类已存在：${trimmed}`);
+    const result = this.db.prepare('UPDATE category SET name = ? WHERE id = ?').run(trimmed, categoryId);
+    if (!result.changes) throw new Error(`分类不存在：id=${categoryId}`);
+  }
+
+  /** 删除分类（书回落到未分类，FK ON DELETE SET NULL）。返回影响的书数。 */
+  deleteCategory(categoryId) {
+    const affected = this.db.prepare('SELECT COUNT(*) AS n FROM book WHERE category_id = ?').get(categoryId).n;
+    this.db.prepare('DELETE FROM category WHERE id = ?').run(categoryId);
+    return affected;
+  }
+
+  /** 分类列表 + 藏书计数（口径：Book 数）。 */
+  listCategories() {
+    return this.db
+      .prepare(`SELECT c.id, c.name, COUNT(b.id) AS count
+                FROM category c LEFT JOIN book b ON b.category_id = c.id
+                GROUP BY c.id ORDER BY c.name COLLATE NOCASE ASC`)
+      .all();
+  }
+
   ensureTag(name) {
     const row = this.db.prepare('SELECT id FROM tag WHERE name = ?').get(name);
     if (row) return row.id;

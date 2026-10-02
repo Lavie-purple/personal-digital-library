@@ -153,3 +153,41 @@ test('Review 处置：merged 并书 / rejected 保留两书', async () => {
     await ws.cleanup();
   }
 });
+
+test('分类管理：建/重名拒/改名/删除回落未分类/批量归属计数', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    // 造 3 本书
+    const bookIds = [];
+    for (let i = 0; i < 3; i++) {
+      const entry = await makeEntry(ws.root, `book${i}.epub`, 'c');
+      bookIds.push(libraryIndex.createBookWithFile({ fields: {}, entry, format: 'epub' }).bookId);
+    }
+
+    const catId = libraryIndex.createCategory('心理学');
+    assert.throws(() => libraryIndex.createCategory('心理学'), /已存在/, '重名分类必须被拒绝');
+    assert.throws(() => libraryIndex.createCategory('  '), /不能为空/, '空名必须被拒绝');
+
+    libraryIndex.assignCategoryBatch(bookIds.slice(0, 2), catId);
+    const cats = libraryIndex.listCategories();
+    assert.equal(cats.length, 1);
+    assert.equal(cats[0].count, 2, '计数口径 = Book 数');
+
+    libraryIndex.renameCategory(catId, '心理与认知');
+    assert.equal(libraryIndex.listCategories()[0].name, '心理与认知');
+
+    // 批量移出（null）→ 未分类
+    libraryIndex.assignCategoryBatch([bookIds[0]], null);
+    assert.equal(libraryIndex.listCategories()[0].count, 1);
+    assert.throws(() => libraryIndex.assignCategoryBatch([bookIds[0]], 9999), /不存在/, '不存在的分类必须报错');
+
+    // 删除分类 → 剩余书回落未分类
+    const affected = libraryIndex.deleteCategory(catId);
+    assert.equal(affected, 1, '删除返回受影响书数');
+    assert.equal(libraryIndex.listCategories().length, 0);
+    assert.equal(ws.db.prepare('SELECT COUNT(*) n FROM book WHERE category_id IS NULL').get().n, 3);
+  } finally {
+    await ws.cleanup();
+  }
+});

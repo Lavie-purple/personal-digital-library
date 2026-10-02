@@ -82,7 +82,7 @@ class AppServices {
   // ── 书架查询 ──
 
   /** 视图过滤的 WHERE 片段与参数（口径见 SPEC §9：系统书架 = 查询口径不落冗余）。 */
-  #viewFilter(view, query, format) {
+  #viewFilter(view, query, format, categoryId) {
     const clauses = [];
     const params = [];
     switch (view) {
@@ -96,6 +96,10 @@ class AppServices {
       case 'recent': /* 最近加入：按添加时间排序即可 */ break;
       default: break; // all
     }
+    if (categoryId != null) {
+      clauses.push('b.category_id = ?');
+      params.push(categoryId);
+    }
     if (format) {
       clauses.push('EXISTS (SELECT 1 FROM book_file bf WHERE bf.book_id = b.id AND bf.format = ?)');
       params.push(format);
@@ -108,8 +112,8 @@ class AppServices {
     return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
   }
 
-  listBooks({ view = 'all', query = '', sort = 'addedDesc', format = '', offset = 0, limit = 60 } = {}) {
-    const { where, params } = this.#viewFilter(view, query, format);
+  listBooks({ view = 'all', query = '', sort = 'addedDesc', format = '', categoryId = null, offset = 0, limit = 60 } = {}) {
+    const { where, params } = this.#viewFilter(view, query, format, categoryId);
     const orderSql =
       sort === 'titleAsc' ? 'b.title COLLATE NOCASE ASC'
       : sort === 'authorAsc' ? "b.author IS NULL, b.author = '', b.author COLLATE NOCASE ASC, b.title COLLATE NOCASE ASC"
@@ -132,8 +136,8 @@ class AppServices {
     return rows.map((r) => ({ ...r, formats: r.formats ? r.formats.split(',') : [] }));
   }
 
-  countBooks({ view = 'all', query = '', format = '' } = {}) {
-    const { where, params } = this.#viewFilter(view, query, format);
+  countBooks({ view = 'all', query = '', format = '', categoryId = null } = {}) {
+    const { where, params } = this.#viewFilter(view, query, format, categoryId);
     return this.db.prepare(`SELECT COUNT(*) AS n FROM book b ${where}`).get(...params).n;
   }
 

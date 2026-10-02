@@ -11,6 +11,7 @@ const state = {
   limit: 60,
   selected: new Set(),
   scanning: false,
+  categoryId: null,
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -43,8 +44,13 @@ function renderViewNav() {
   $('#view-nav').querySelectorAll('[data-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.view = btn.dataset.view;
+      state.categoryId = null;
       state.offset = 0;
-      
+      refresh().then(renderGrid);
+    });
+  });
+}
+
 // ── 标注系统（EPUB 选中文本 → 浮出菜单 → 保存 → 高亮渲染）──
 
 /** 把已保存的高亮/笔记标注渲染到正文：文本节点查找 + <mark> 包裹。跨元素选区跳过（MVP 口径）。 */
@@ -131,10 +137,6 @@ function setupAnnotationMenu(overlay, content, data) {
 }
 
 renderViewNav();
-      refresh().then(renderGrid);
-    });
-  });
-}
 
 async function renderCounts() {
   for (const [view] of VIEWS) {
@@ -175,7 +177,7 @@ function escapeHtml(s) {
 }
 
 async function refresh() {
-  state.total = await api.countBooks({ view: state.view, query: state.query, format: state.format });
+  state.total = await api.countBooks({ view: state.view, query: state.query, format: state.format, categoryId: state.categoryId });
 }
 
 function renderShell() {
@@ -208,6 +210,7 @@ function renderShell() {
     const bar = document.createElement('div');
     bar.className = 'batch-bar';
     bar.innerHTML = '<span class="bb-count">已选 ' + state.selected.size + ' 本</span>' +
+      '<span class="bb-act" data-batch="categorize">归类…</span>' +
       '<span class="bb-act" data-batch="READING">标为在读</span>' +
       '<span class="bb-act" data-batch="COMPLETED">标为已读</span>' +
       '<span class="bb-act" data-batch="favorite">加入收藏</span>' +
@@ -229,13 +232,14 @@ function renderShell() {
 function renderGrid() {
   state.books = [];
   state.offset = 0;
+  renderCrumb();
   renderShell();
 }
 
 async function loadMore() {
   if (state.loading || state.books.length >= state.total) return;
   state.loading = true;
-  const page = await api.listBooks({ view: state.view, query: state.query, sort: state.sort, format: state.format, offset: state.offset, limit: state.limit });
+  const page = await api.listBooks({ view: state.view, query: state.query, sort: state.sort, format: state.format, categoryId: state.categoryId, offset: state.offset, limit: state.limit });
   state.books.push(...page);
   state.offset += page.length;
   const grid = $('#grid');
@@ -296,10 +300,19 @@ function renderReaderOverlay(data) {
       <span id="r-back">← 返回书架</span>
       <span class="r-title">${escapeHtml(data.title)}</span>
       <div class="r-acts">
+        <span id="r-search-toggle">搜索</span>
         ${data.toc && data.toc.length ? '<span id="r-toc-toggle">目录</span>' : ''}
         <span id="r-theme-toggle">${dark ? '☀' : '☾'}</span>
         <span id="r-pct">${data.progress ? (data.progress / 100).toFixed(1) + '%' : '0%'}</span>
       </div>
+    </div>
+    <div class="r-search" id="r-search">
+      <input type="text" placeholder="文内搜索…" />
+      <span class="rs-count"></span>
+      <span class="rs-prev" title="上一处（Shift+Enter）">↑</span>
+      <span class="rs-next" title="下一处（Enter）">↓</span>
+      <span class="rs-close" title="关闭（Esc）">✕</span>
+      <div class="rs-list"></div>
     </div>
     <div style="display:flex;flex:1;overflow:hidden;">
       ${data.toc && data.toc.length ? `<div class="r-toc" id="r-toc">${data.toc.map((t, i) =>
@@ -423,6 +436,7 @@ function renderReaderOverlay(data) {
 
       content.querySelector('#pdf-prev').onclick = () => showPage(currentPage - step);
       content.querySelector('#pdf-next').onclick = () => showPage(currentPage + step);
+      overlay._pdfShowPage = (n) => showPage(n);
       overlay._pdfKey = (e) => {
         if (e.key === 'ArrowLeft') showPage(currentPage - step);
         if (e.key === 'ArrowRight') showPage(currentPage + step);
@@ -439,6 +453,17 @@ function renderReaderOverlay(data) {
   } else {
     content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">${data.format.toUpperCase()} 格式暂不支持</div><div class="hint">当前版本支持 TXT · EPUB · PDF</div></div></div>`;
   }
+
+  // 文内搜索（所有格式统一挂接；PDF 跳页用 _pdfShowPage 钩子）
+  setupReaderSearch(overlay, content, data);
+  overlay.querySelector('#r-search-toggle').onclick = () => overlay._searchOpen();
+  overlay._searchKey = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      overlay._searchOpen();
+    }
+  };
+  document.addEventListener('keydown', overlay._searchKey);
 
   // EPUB 恢复位置
   if (data.format === 'epub' && data.resume && data.position) {
@@ -471,8 +496,16 @@ function renderReaderOverlay(data) {
   // 返回
   overlay.querySelector('#r-back').onclick = () => closeReaderView(data);
 
-  // esc 关闭
-  overlay._escHandler = (e) => { if (e.key === 'Escape') closeReaderView(data); };
+  // esc 关闭（搜索框开着时先关搜索框）
+  overlay._escHandler = (e) => {
+    if (e.key === 'Escape') {
+      if (overlay._searchState && overlay._searchState.open) {
+        overlay._searchClose();
+      } else {
+        closeReaderView(data);
+      }
+    }
+  };
   document.addEventListener('keydown', overlay._escHandler);
 
   // TOC 侧板开关 + 章节跳转
@@ -522,6 +555,123 @@ async function indexPdfFullText(data, pdfDoc) {
   finally { _pdfIndexing.delete(data.fileId); }
 }
 
+// ── 阅读器文内搜索（文本格式 DOM 直搜高亮；PDF 走主进程检索 + 页跳转）──
+
+function setupReaderSearch(overlay, content, data) {
+  const bar = overlay.querySelector('#r-search');
+  if (!bar) return;
+  const input = bar.querySelector('input');
+  const countEl = bar.querySelector('.rs-count');
+  const listEl = bar.querySelector('.rs-list');
+  const state2 = { hits: [], idx: -1, open: false };
+  const isPdf = data.format === 'pdf';
+  overlay._searchState = state2;
+
+  function clearTextHits() {
+    content.querySelectorAll('mark.pdl-hit').forEach((m) => {
+      const parent = m.parentNode;
+      if (!parent) return;
+      parent.replaceChild(document.createTextNode(m.textContent), m);
+      parent.normalize();
+    });
+    state2.hits = [];
+    state2.idx = -1;
+  }
+
+  function focusHit(i) {
+    if (!state2.hits.length) return;
+    state2.idx = (i + state2.hits.length) % state2.hits.length;
+    state2.hits.forEach((m, j) => m.classList.toggle('on', j === state2.idx));
+    state2.hits[state2.idx].scrollIntoView({ block: 'center' });
+    countEl.textContent = `${state2.idx + 1} / ${state2.hits.length}`;
+  }
+
+  async function runSearch() {
+    const q = input.value.trim();
+    clearTextHits();
+    countEl.textContent = '';
+    listEl.innerHTML = '';
+    if (!q) return;
+    if (isPdf) {
+      const results = await api.searchInReader(data.handle, q, 100).catch(() => []);
+      countEl.textContent = `${results.length} 处`;
+      listEl.innerHTML = results.length
+        ? results.slice(0, 20).map((r) =>
+            `<div class="rs-item" data-page="${r.locator.page}"><b>第 ${r.locator.page} 页</b> ${escapeHtml(r.snippet)}</div>`).join('')
+        : '<div class="rs-item rs-empty">无命中</div>';
+      listEl.querySelectorAll('[data-page]').forEach((item) => {
+        item.onclick = () => {
+          overlay._pdfShowPage?.(Number(item.dataset.page));
+          countEl.textContent = `第 ${item.dataset.page} 页`;
+        };
+      });
+    } else {
+      const needle = q.toLowerCase();
+      const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => (n.parentElement && n.parentElement.closest('mark'))
+          ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      });
+      const queue = [];
+      while (walker.nextNode()) queue.push(walker.currentNode);
+      while (queue.length && state2.hits.length < 500) {
+        const node = queue.shift();
+        if (!node.isConnected || node.nodeType !== 3) continue;
+        const idx = node.textContent.toLowerCase().indexOf(needle);
+        if (idx < 0) continue;
+        try {
+          const range = document.createRange();
+          range.setStart(node, idx);
+          range.setEnd(node, idx + q.length);
+          const mark = document.createElement('mark');
+          mark.className = 'pdl-hit';
+          range.surroundContents(mark);
+          state2.hits.push(mark);
+          // 命中拆出的后段文本节点继续搜（同一节点多处命中）
+          if (mark.nextSibling && mark.nextSibling.nodeType === 3) queue.push(mark.nextSibling);
+        } catch { /* 跨元素边界等无法包裹的情况跳过 */ }
+      }
+      countEl.textContent = state2.hits.length ? `${state2.hits.length} 处` : '无命中';
+      if (state2.hits.length) focusHit(0);
+    }
+  }
+
+  function openSearch() {
+    state2.open = true;
+    bar.classList.add('open');
+    input.focus();
+    input.select();
+  }
+
+  function closeSearch() {
+    state2.open = false;
+    bar.classList.remove('open');
+    clearTextHits();
+    input.value = '';
+    countEl.textContent = '';
+    listEl.innerHTML = '';
+  }
+
+  bar.querySelector('.rs-close').onclick = closeSearch;
+  bar.querySelector('.rs-next').onclick = () => state2.hits.length && focusHit(state2.idx + 1);
+  bar.querySelector('.rs-prev').onclick = () => state2.hits.length && focusHit(state2.idx - 1);
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // Esc/方向键先归搜索框，不透传给阅读器
+    if (e.key === 'Escape') closeSearch();
+    else if (e.key === 'Enter') {
+      if (e.shiftKey) focusHit(state2.idx - 1);
+      else if (state2.hits.length) focusHit(state2.idx + 1);
+      else runSearch();
+    }
+  });
+  let debounce = null;
+  input.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(runSearch, 350);
+  });
+  overlay._searchOpen = openSearch;
+  overlay._searchClose = closeSearch;
+}
+
 function getVisibleSection(content) {
   const children = content.querySelectorAll('.r-inner > *');
   for (let i = children.length - 1; i >= 0; i--) {
@@ -543,16 +693,107 @@ function closeReaderView(data) {
   const payload = data.format === 'pdf' ? null : data.format === 'epub' ? { ratio, sectionIndex: getVisibleSection(content) } : { ratio };
   api.closeReader(data.handle, data.sessionId, payload).catch(() => {});
   document.removeEventListener('keydown', overlay._escHandler);
+  document.removeEventListener('keydown', overlay._searchKey);
   overlay.remove();
   readerSession = null;
   refreshAll();
 }
 
+// ── 分类管理 ──
+
+async function renderCategories() {
+  let cats;
+  try { cats = await api.listCategories(); } catch { return; }
+  const box = $('#category-nav');
+  if (!box) return;
+  box.innerHTML = cats.map((c) =>
+    `<div class="nav-item cat-row ${state.categoryId === c.id ? 'active' : ''}" data-cat="${c.id}">
+      <span class="cat-name">${escapeHtml(c.name)}</span>
+      <span class="cat-acts"><i class="cat-act" data-rename="${c.id}" title="重命名">✎</i><i class="cat-act" data-del="${c.id}" title="删除分类（书回到未分类）">✕</i></span>
+      <span class="count">${c.count}</span>
+    </div>`).join('');
+  box.querySelectorAll('.cat-row').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.cat-act')) return;
+      state.categoryId = state.categoryId === Number(row.dataset.cat) ? null : Number(row.dataset.cat);
+      state.offset = 0;
+      renderCategories();
+      renderCrumb();
+      refresh().then(renderGrid);
+    });
+  });
+  box.querySelectorAll('[data-rename]').forEach((el) => el.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const id = Number(el.dataset.rename);
+    const cat = cats.find((c) => c.id === id);
+    const name = prompt('重命名分类：', cat.name);
+    if (!name || !name.trim() || name.trim() === cat.name) return;
+    try { await api.renameCategory(id, name.trim()); } catch (err) { alert(err.message || err); return; }
+    renderCategories();
+    renderCrumb();
+  }));
+  box.querySelectorAll('[data-del]').forEach((el) => el.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const id = Number(el.dataset.del);
+    const cat = cats.find((c) => c.id === id);
+    if (!confirm(`删除分类「${cat.name}」？\n（${cat.count} 本书将回到未分类，书目本身不删）`)) return;
+    await api.deleteCategory(id);
+    if (state.categoryId === id) { state.categoryId = null; renderCrumb(); }
+    renderCategories();
+    refresh().then(renderGrid);
+  }));
+}
+
+/** 归类对话框：序号选已有 / 输入新名建新 / 留空移出。 */
+async function chooseCategoryDialog(bookIds) {
+  const cats = await api.listCategories();
+  const list = cats.map((c, i) => `${i + 1}. ${c.name}（${c.count}）`).join('\n');
+  const input = prompt(`把选中的 ${bookIds.length} 本书归类到：\n${list || '（暂无分类，直接输入新名称）'}\n\n输入序号，或输入新分类名；留空 = 移出分类`);
+  if (input == null) return;
+  const trimmed = input.trim();
+  let categoryId = null;
+  if (trimmed) {
+    const n = Number(trimmed);
+    if (cats[n - 1] && String(n) === trimmed) {
+      categoryId = cats[n - 1].id;
+    } else {
+      const existing = cats.find((c) => c.name === trimmed);
+      categoryId = existing ? existing.id : await api.createCategory(trimmed);
+    }
+  }
+  await api.assignCategory(bookIds, categoryId);
+  renderCategories();
+  refreshAll();
+}
+
+function renderCrumb() {
+  const el = $('#crumb');
+  if (!el) return;
+  if (state.categoryId != null) {
+    api.listCategories().then((cats) => {
+      const cat = cats.find((c) => c.id === state.categoryId);
+      el.textContent = `分类：${cat ? cat.name : '未知'}`;
+    });
+  } else {
+    const found = VIEWS.find(([v]) => v === state.view);
+    el.textContent = found ? found[1] : '全部图书';
+  }
+}
+
+$('#cat-add')?.addEventListener('click', async () => {
+  const name = prompt('新分类名称：');
+  if (!name || !name.trim()) return;
+  try { await api.createCategory(name.trim()); } catch (err) { alert(err.message || err); return; }
+  renderCategories();
+});
+
 async function doBatch(action) {
   const ids = [...state.selected];
   if (!ids.length) return;
   try {
-    if (action === 'favorite') {
+    if (action === 'categorize') {
+      await chooseCategoryDialog(ids);
+    } else if (action === 'favorite') {
       await api.batchShelf(ids, '我的收藏');
       state.selected.clear();
       renderShell();
@@ -604,7 +845,7 @@ async function openDetail(bookId) {
         <dt>语言</dt><dd>${escapeHtml(book.language || '—')}</dd>
         <dt>出版日期</dt><dd>${escapeHtml(book.publication_date || '—')}</dd>
         <dt>ISBN</dt><dd>${escapeHtml(book.isbn || '—')}</dd>
-        <dt>分类</dt><dd>${book.category ? escapeHtml(book.category.name) : '未分类'}</dd>
+        <dt>分类</dt><dd>${book.category ? escapeHtml(book.category.name) : '未分类'} <a href="javascript:void 0" class="dd-link" data-change-cat="${book.id}">更改</a></dd>
         <dt>标签</dt><dd>${book.tags.map((t) => escapeHtml(t.name)).join('、') || '—'}</dd>
       </dl>
       ${missingFile ? '<div class="missing-banner">有文件丢失或错误——文件仍在原位置时可用「重新定位」修复。</div>' : ''}
@@ -628,6 +869,10 @@ async function openDetail(bookId) {
     </div>`;
   $('#drawer-mask').onclick = closeDrawer;
   $('#btn-close-drawer').onclick = closeDrawer;
+  overlay.querySelector('[data-change-cat]')?.addEventListener('click', async () => {
+    await chooseCategoryDialog([book.id]);
+    closeDrawer();
+  });
   $('#btn-read').onclick = () => {
     closeDrawer();
     openReaderView(bookId);
@@ -667,7 +912,7 @@ async function handleFileAction(act, fileId, book) {
 
 async function refreshAll() {
   closeDrawer();
-  await Promise.all([renderCounts(), refresh()]);
+  await Promise.all([renderCounts(), refresh(), renderCategories()]);
   renderGrid();
   renderHealth();
 }
@@ -790,4 +1035,5 @@ if (IS_MOCK) {
 }
 
 renderViewNav();
+renderCategories();
 refreshAll();
