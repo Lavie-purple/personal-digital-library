@@ -112,7 +112,10 @@ class AppServices {
     const { where, params } = this.#viewFilter(view, query, format);
     const orderSql =
       sort === 'titleAsc' ? 'b.title COLLATE NOCASE ASC'
-      : sort === 'lastReadDesc' ? 'b.last_read_at DESC'
+      : sort === 'authorAsc' ? "b.author IS NULL, b.author = '', b.author COLLATE NOCASE ASC, b.title COLLATE NOCASE ASC"
+      : sort === 'formatAsc' ? "(SELECT MIN(bf.format) FROM book_file bf WHERE bf.book_id = b.id AND bf.status != 'DUPLICATE') ASC, b.title COLLATE NOCASE ASC"
+      : sort === 'sizeDesc' ? "(SELECT COALESCE(SUM(bf.size), 0) FROM book_file bf WHERE bf.book_id = b.id AND bf.status != 'DUPLICATE') DESC, b.title COLLATE NOCASE ASC"
+      : sort === 'lastReadDesc' ? 'b.last_read_at IS NULL, b.last_read_at DESC'
       : 'b.created_at DESC, b.id DESC';
     const rows = this.db
       .prepare(

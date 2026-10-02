@@ -45,7 +45,41 @@ function renderViewNav() {
       state.view = btn.dataset.view;
       state.offset = 0;
       
-// ── 标注系统（EPUB 选中文本 → 浮出菜单 → 保存）──
+// ── 标注系统（EPUB 选中文本 → 浮出菜单 → 保存 → 高亮渲染）──
+
+/** 把已保存的高亮/笔记标注渲染到正文：文本节点查找 + <mark> 包裹。跨元素选区跳过（MVP 口径）。 */
+async function applyAnnotationHighlights(content, bookId) {
+  let annotations;
+  try { annotations = (await api.listAnnotations(bookId)) || []; } catch { return; }
+  const marks = annotations.filter((a) => (a.type === 'highlight' || a.type === 'note') && a.selected_text);
+  if (!marks.length) return;
+  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest('.pdl-hl')
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const ann of marks) {
+    const needle = ann.selected_text;
+    for (const node of nodes) {
+      if (!node.isConnected) continue; // 可能已被前一次包裹拆分
+      const idx = node.textContent.indexOf(needle);
+      if (idx < 0) continue;
+      try {
+        const range = document.createRange();
+        range.setStart(node, idx);
+        range.setEnd(node, idx + needle.length);
+        const mark = document.createElement('mark');
+        mark.className = ann.type === 'note' ? 'pdl-hl pdl-hl-note' : 'pdl-hl';
+        mark.dataset.annId = ann.id;
+        if (ann.content) mark.title = `笔记：${ann.content}`;
+        range.surroundContents(mark);
+      } catch { /* 跨元素边界等无法包裹的情况跳过 */ }
+      break;
+    }
+  }
+}
+
 function setupAnnotationMenu(overlay, content, data) {
   const menu = document.createElement('div');
   menu.id = 'ann-menu';
@@ -81,9 +115,13 @@ function setupAnnotationMenu(overlay, content, data) {
       navigator.clipboard.writeText(selData.text);
     } else if (act === '高亮') {
       await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'highlight', selectedText: selData.text, locator, color: 'yellow' });
+      applyAnnotationHighlights(content, data.bookId);
     } else if (act === '笔记') {
       const note = prompt('笔记内容：');
-      if (note) await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'note', content: note, selectedText: selData.text, locator });
+      if (note) {
+        await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'note', content: note, selectedText: selData.text, locator });
+        applyAnnotationHighlights(content, data.bookId);
+      }
     } else if (act === '书签') {
       await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'bookmark', locator });
     }
@@ -287,6 +325,7 @@ function renderReaderOverlay(data) {
   if (data.format === 'epub' && data.sections) {
     setupAnnotationMenu(overlay, content, data);
     content.innerHTML = `<div class="r-inner">${data.sections.map(s => s.html).join('<hr style="border:none;border-top:1px solid rgba(128,128,128,.15);margin:32px 0">')}</div>`;
+    applyAnnotationHighlights(content, data.bookId);
   } else if (data.format === 'txt') {
     content.innerHTML = `<div class="r-inner"><pre style="white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:2.05;margin:0;${dark ? 'color:#c9c9c9' : 'color:#334155'}">正在加载文本…</pre></div>`;
     // TXT 文本经 IPC 读取
@@ -318,9 +357,15 @@ function renderReaderOverlay(data) {
       let currentPage = data.resume && data.position ? Math.max(1, Math.min(totalPages, data.position.page || 1)) : 1;
       console.log('[PDF restore] resume:', data.resume, '| position:', JSON.stringify(data.position), '| → page', currentPage, '/', totalPages);
 
+      // SPEC §17：视口 ≥1440px 自动双页；单双页在打开时判定
+      const dual = window.innerWidth >= 1440;
+      const canvasShadow = 'box-shadow:0 2px 12px rgba(0,0,0,.3);border-radius:4px;';
       content.innerHTML = `
         <div style="display:flex;flex-direction:column;align-items:center;padding:10px 20px 70px;">
-          <canvas id="pdf-canvas" style="max-width:100%;box-shadow:0 2px 12px rgba(0,0,0,.3);border-radius:4px;"></canvas>
+          <div style="display:flex;gap:16px;align-items:flex-start;justify-content:center;">
+            <canvas id="pdf-canvas" style="max-width:100%;${canvasShadow}"></canvas>
+            ${dual ? `<canvas id="pdf-canvas2" style="max-width:100%;${canvasShadow}"></canvas>` : ''}
+          </div>
         </div>
         <div style="position:fixed;bottom:48px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:20px;z-index:5;padding:6px 0;">
           <span id="pdf-prev" style="cursor:pointer;font-size:12px;">← 上一页</span>
@@ -329,19 +374,37 @@ function renderReaderOverlay(data) {
         </div>`;
 
       const canvas = content.querySelector('#pdf-canvas');
+      const canvas2 = content.querySelector('#pdf-canvas2');
       const pageEl = content.querySelector('#pdf-page');
+      const step = dual ? 2 : 1;
 
       async function showPage(num) {
         if (num < 1 || num > totalPages) return;
         currentPage = num;
+        const avail = dual ? (content.clientWidth - 90) / 2 : content.clientWidth - 60;
         const page = await pdfDoc.getPage(num);
         const vp = page.getViewport({ scale: 1.5 });
         canvas.width = vp.width;
         canvas.height = vp.height;
-        canvas.style.width = Math.min(vp.width, content.clientWidth - 60) + 'px';
+        canvas.style.width = Math.min(vp.width, avail) + 'px';
         canvas.style.height = 'auto';
         await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-        pageEl.textContent = `${currentPage} / ${totalPages}`;
+        // 双页：右画布渲染 num+1，末页无右页时隐藏
+        if (dual) {
+          if (num + 1 <= totalPages) {
+            const p2 = await pdfDoc.getPage(num + 1);
+            const vp2 = p2.getViewport({ scale: 1.5 });
+            canvas2.style.display = '';
+            canvas2.width = vp2.width;
+            canvas2.height = vp2.height;
+            canvas2.style.width = Math.min(vp2.width, avail) + 'px';
+            canvas2.style.height = 'auto';
+            await p2.render({ canvasContext: canvas2.getContext('2d'), viewport: vp2 }).promise;
+          } else {
+            canvas2.style.display = 'none';
+          }
+        }
+        pageEl.textContent = dual ? `${num}–${Math.min(num + 1, totalPages)} / ${totalPages}` : `${num} / ${totalPages}`;
         barEl.style.width = ((currentPage / totalPages) * 100) + '%';
         pctEl.textContent = Math.round((currentPage / totalPages) * 100) + '%';
         // 首页封面截取：PDF 首次打开时自动生成真实封面替换占位图
@@ -358,11 +421,11 @@ function renderReaderOverlay(data) {
         api.saveReaderProgress(data.handle, { page: currentPage }).catch(() => {});
       }
 
-      content.querySelector('#pdf-prev').onclick = () => showPage(currentPage - 1);
-      content.querySelector('#pdf-next').onclick = () => showPage(currentPage + 1);
+      content.querySelector('#pdf-prev').onclick = () => showPage(currentPage - step);
+      content.querySelector('#pdf-next').onclick = () => showPage(currentPage + step);
       overlay._pdfKey = (e) => {
-        if (e.key === 'ArrowLeft') showPage(currentPage - 1);
-        if (e.key === 'ArrowRight') showPage(currentPage + 1);
+        if (e.key === 'ArrowLeft') showPage(currentPage - step);
+        if (e.key === 'ArrowRight') showPage(currentPage + step);
       };
       document.addEventListener('keydown', overlay._pdfKey);
 
