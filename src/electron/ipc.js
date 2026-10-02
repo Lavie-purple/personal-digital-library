@@ -56,6 +56,10 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   handle('category:rename', ({ categoryId, name }) => services.libraryIndex.renameCategory(categoryId, name));
   handle('category:delete', ({ categoryId }) => services.libraryIndex.deleteCategory(categoryId));
   handle('category:assign', ({ bookIds, categoryId }) => services.libraryIndex.assignCategoryBatch(bookIds, categoryId));
+  handle('stats:library', () => services.readingProgress.libraryStats());
+  handle('tag:list', () => services.libraryIndex.listTags());
+  handle('tag:assign', ({ bookIds, name }) => services.libraryIndex.attachTagBatch(bookIds, name));
+  handle('tag:detach', ({ bookId, tagId }) => services.libraryIndex.detachTag(bookId, tagId));
 
   handle('review:list', () => services.listReviews());
   handle('review:resolve', ({ id, resolution }) => services.resolveReview(id, resolution));

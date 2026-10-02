@@ -295,6 +295,31 @@ class LibraryIndexService {
     return tagId;
   }
 
+  /** 批量打标签（按名建/取一次，事务内逐本挂）。返回 tagId。 */
+  attachTagBatch(bookIds, tagName) {
+    const trimmed = String(tagName || '').trim();
+    if (!trimmed) throw new Error('标签名不能为空');
+    const tagId = this.ensureTag(trimmed);
+    const run = this.db.transaction(() => {
+      for (const id of bookIds) this.db.prepare('INSERT OR IGNORE INTO book_tag (book_id, tag_id) VALUES (?, ?)').run(id, tagId);
+    });
+    run();
+    return tagId;
+  }
+
+  detachTag(bookId, tagId) {
+    return this.db.prepare('DELETE FROM book_tag WHERE book_id = ? AND tag_id = ?').run(bookId, tagId).changes;
+  }
+
+  /** 标签列表 + 挂载数（口径：Book 数）。 */
+  listTags() {
+    return this.db
+      .prepare(`SELECT t.id, t.name, COUNT(bt.book_id) AS count
+                FROM tag t LEFT JOIN book_tag bt ON bt.tag_id = t.id
+                GROUP BY t.id ORDER BY t.name COLLATE NOCASE ASC`)
+      .all();
+  }
+
   createShelf(name) {
     return Number(this.db.prepare("INSERT INTO shelf (name, kind, sort_order) VALUES (?, 'custom', 0)").run(name).lastInsertRowid);
   }

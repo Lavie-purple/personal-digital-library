@@ -134,6 +134,46 @@ class ReadingProgressService {
       .get(bookId);
     return row;
   }
+
+  /**
+   * 全库阅读统计。口径：只计已结束会话；"今日/本周/连续"按本地时区的开始日期
+   * （DATE(started_at, 'localtime')）；连续天数 = 从今天（今天还没读则从昨天）往回的连续有阅读日。
+   */
+  libraryStats() {
+    const one = (sql, ...params) => this.db.prepare(sql).get(...params);
+    const todayMs = one(
+      `SELECT COALESCE(SUM(duration_ms), 0) AS v FROM reading_session
+       WHERE ended_at IS NOT NULL AND DATE(started_at, 'localtime') = DATE('now', 'localtime')`
+    ).v;
+    const weekMs = one(
+      `SELECT COALESCE(SUM(duration_ms), 0) AS v FROM reading_session
+       WHERE ended_at IS NOT NULL
+         AND DATE(started_at, 'localtime') >= DATE('now', 'localtime', '-6 days')`
+    ).v;
+    const total = one(
+      `SELECT COALESCE(SUM(duration_ms), 0) AS v, COUNT(*) AS n FROM reading_session WHERE ended_at IS NOT NULL`
+    );
+    const dates = this.db
+      .prepare(`SELECT DISTINCT DATE(started_at, 'localtime') AS d FROM reading_session WHERE ended_at IS NOT NULL ORDER BY d DESC`)
+      .all()
+      .map((r) => r.d);
+    let streak = 0;
+    const dayMs = 24 * 60 * 60 * 1000;
+    const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const cursor = new Date();
+    if (!dates.includes(localDate(cursor))) cursor.setTime(cursor.getTime() - dayMs);
+    while (dates.includes(localDate(cursor))) {
+      streak += 1;
+      cursor.setTime(cursor.getTime() - dayMs);
+    }
+    const topBooks = this.db
+      .prepare(`SELECT b.id, b.title, COALESCE(SUM(rs.duration_ms), 0) AS ms
+                FROM reading_session rs JOIN book b ON b.id = rs.book_id
+                WHERE rs.ended_at IS NOT NULL
+                GROUP BY rs.book_id ORDER BY ms DESC LIMIT 5`)
+      .all();
+    return { todayMs, weekMs, totalMs: total.v, sessionCount: total.n, streakDays: streak, topBooks };
+  }
 }
 
 module.exports = ReadingProgressService;

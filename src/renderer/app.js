@@ -211,6 +211,7 @@ function renderShell() {
     bar.className = 'batch-bar';
     bar.innerHTML = '<span class="bb-count">已选 ' + state.selected.size + ' 本</span>' +
       '<span class="bb-act" data-batch="categorize">归类…</span>' +
+      '<span class="bb-act" data-batch="tag">打标签…</span>' +
       '<span class="bb-act" data-batch="READING">标为在读</span>' +
       '<span class="bb-act" data-batch="COMPLETED">标为已读</span>' +
       '<span class="bb-act" data-batch="favorite">加入收藏</span>' +
@@ -780,6 +781,37 @@ function renderCrumb() {
   }
 }
 
+// ── 阅读统计（口径：reading_session 已结束会话，本地时区）──
+
+async function renderStats() {
+  const el = $('#stats-box');
+  if (!el) return;
+  let s;
+  try { s = await api.libraryStats(); } catch { return; }
+  const fmt = (ms) => (ms >= 3600000 ? (ms / 3600000).toFixed(1) + ' 小时' : Math.round(ms / 60000) + ' 分钟');
+  el.innerHTML = `<div class="group-title">阅读统计</div>
+    <div class="stat-grid">
+      <div class="stat-cell"><b>${fmt(s.todayMs)}</b><span>今日</span></div>
+      <div class="stat-cell"><b>${fmt(s.weekMs)}</b><span>本周</span></div>
+      <div class="stat-cell"><b>${s.streakDays}</b><span>连续天数</span></div>
+      <div class="stat-cell"><b>${fmt(s.totalMs)}</b><span>累计</span></div>
+    </div>`;
+}
+
+// ── 标签 ──
+
+/** 打标签对话框：序号选已有 / 输入新名。 */
+async function chooseTagDialog(bookIds) {
+  const tags = await api.listTags();
+  const list = tags.map((t, i) => `${i + 1}. ${t.name}（${t.count}）`).join('\n');
+  const input = prompt(`给选中的 ${bookIds.length} 本书加标签：\n${list || '（暂无标签，直接输入新名称）'}\n\n输入序号，或输入新标签名：`);
+  if (input == null) return;
+  const trimmed = input.trim();
+  if (!trimmed) return;
+  await api.assignTag(bookIds, trimmed);
+  refreshAll();
+}
+
 $('#cat-add')?.addEventListener('click', async () => {
   const name = prompt('新分类名称：');
   if (!name || !name.trim()) return;
@@ -793,6 +825,8 @@ async function doBatch(action) {
   try {
     if (action === 'categorize') {
       await chooseCategoryDialog(ids);
+    } else if (action === 'tag') {
+      await chooseTagDialog(ids);
     } else if (action === 'favorite') {
       await api.batchShelf(ids, '我的收藏');
       state.selected.clear();
@@ -846,7 +880,7 @@ async function openDetail(bookId) {
         <dt>出版日期</dt><dd>${escapeHtml(book.publication_date || '—')}</dd>
         <dt>ISBN</dt><dd>${escapeHtml(book.isbn || '—')}</dd>
         <dt>分类</dt><dd>${book.category ? escapeHtml(book.category.name) : '未分类'} <a href="javascript:void 0" class="dd-link" data-change-cat="${book.id}">更改</a></dd>
-        <dt>标签</dt><dd>${book.tags.map((t) => escapeHtml(t.name)).join('、') || '—'}</dd>
+        <dt>标签</dt><dd>${book.tags.map((t) => `<span class="tag-chip">${escapeHtml(t.name)}<i class="tag-x" data-tag-x="${t.id}" data-tag-book="${book.id}" title="移除该标签">✕</i></span>`).join(' ') || ''}<a href="javascript:void 0" class="dd-link" data-add-tag="${book.id}">＋ 打标签</a></dd>
       </dl>
       ${missingFile ? '<div class="missing-banner">有文件丢失或错误——文件仍在原位置时可用「重新定位」修复。</div>' : ''}
       <div class="section-title">文件（${book.files.length}）</div>
@@ -872,6 +906,14 @@ async function openDetail(bookId) {
   overlay.querySelector('[data-change-cat]')?.addEventListener('click', async () => {
     await chooseCategoryDialog([book.id]);
     closeDrawer();
+  });
+  overlay.querySelectorAll('[data-tag-x]').forEach((el) => el.addEventListener('click', async () => {
+    await api.detachTag(Number(el.dataset.tagBook), Number(el.dataset.tagX));
+    openDetail(book.id); // 重开抽屉刷新标签
+  }));
+  overlay.querySelector('[data-add-tag]')?.addEventListener('click', async () => {
+    await chooseTagDialog([book.id]);
+    openDetail(book.id);
   });
   $('#btn-read').onclick = () => {
     closeDrawer();
@@ -912,7 +954,7 @@ async function handleFileAction(act, fileId, book) {
 
 async function refreshAll() {
   closeDrawer();
-  await Promise.all([renderCounts(), refresh(), renderCategories()]);
+  await Promise.all([renderCounts(), refresh(), renderCategories(), renderStats()]);
   renderGrid();
   renderHealth();
 }

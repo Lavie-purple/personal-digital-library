@@ -191,3 +191,27 @@ test('分类管理：建/重名拒/改名/删除回落未分类/批量归属计�
     await ws.cleanup();
   }
 });
+
+test('标签：批量挂载幂等 / detach / 计数', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const bookIds = [];
+    for (let i = 0; i < 3; i++) {
+      const entry = await makeEntry(ws.root, `t${i}.epub`, 'c');
+      bookIds.push(libraryIndex.createBookWithFile({ fields: {}, entry, format: 'epub' }).bookId);
+    }
+    const tagId1 = libraryIndex.attachTagBatch(bookIds.slice(0, 2), '科幻');
+    const tagId1Again = libraryIndex.attachTagBatch(bookIds, '科幻'); // 同名幂等
+    assert.equal(tagId1, tagId1Again, '同名标签必须复用同一行');
+    assert.throws(() => libraryIndex.attachTagBatch(bookIds, '  '), /不能为空/);
+    const tags = libraryIndex.listTags();
+    assert.equal(tags.length, 1);
+    assert.equal(tags[0].count, 3, '重复挂载不得重复计数');
+    libraryIndex.detachTag(bookIds[0], tagId1);
+    assert.equal(libraryIndex.listTags()[0].count, 2);
+    assert.equal(libraryIndex.detachTag(bookIds[0], tagId1), 0, '重复 detach 返回 0');
+  } finally {
+    await ws.cleanup();
+  }
+});

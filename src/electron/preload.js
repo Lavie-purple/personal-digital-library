@@ -63,6 +63,12 @@ contextBridge.exposeInMainWorld('pdl', {
   renameCategory: (categoryId, name) => invoke('category:rename', { categoryId, name }),
   deleteCategory: (categoryId) => invoke('category:delete', { categoryId }),
   assignCategory: (bookIds, categoryId) => invoke('category:assign', { bookIds, categoryId }),
+  // tags
+  listTags: () => invoke('tag:list'),
+  assignTag: (bookIds, name) => invoke('tag:assign', { bookIds, name }),
+  detachTag: (bookId, tagId) => invoke('tag:detach', { bookId, tagId }),
+  // stats
+  libraryStats: () => invoke('stats:library'),
   // cover
   saveCover: (bookId, base64) => invoke('cover:save', { bookId, base64 }),
   // annotations

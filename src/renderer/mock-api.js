@@ -78,4 +78,8 @@ export default {
   renameCategory: async () => ({}),
   deleteCategory: async () => 0,
   assignCategory: async () => 0,
+  listTags: async () => [],
+  assignTag: async () => 1,
+  detachTag: async () => 0,
+  libraryStats: async () => ({ todayMs: 0, weekMs: 0, totalMs: 0, sessionCount: 0, streakDays: 0, topBooks: [] }),
 };
