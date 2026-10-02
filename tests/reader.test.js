@@ -123,3 +123,73 @@ test('PdfReader：页数/页文本/大纲目录解析到页码/进度', async ()
     await ws.cleanup();
   }
 });
+
+test('EpubReader：章节 <link rel=stylesheet> 内联为 <style>（不产生外部 404）', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const cssText = '@import url("nested.css"); body { line-height: 1.7; } .cal { background: url("img.png") no-repeat; }';
+    const nestedCss = '.inner { color: blue; }';
+    const chapterHtml = '<html><head><link rel="stylesheet" type="text/css" href="style.css"/></head><body><p>章节正文</p></body></html>';
+    const file = path.join(ws.root, 'styled.epub');
+    await fs.writeFile(file, buildEpub({
+      chapters: [{ id: 'ch1', title: '第一章', html: chapterHtml }],
+      extraFiles: [
+        { name: 'OEBPS/style.css', data: cssText },
+        { name: 'OEBPS/nested.css', data: nestedCss },
+        { name: 'OEBPS/img.png', data: Buffer.from([0x89, 0x50, 0x4e, 0x47]) }, // PNG 魔数
+      ],
+    }));
+    const reader = await createReader('epub').open(file);
+    const html = reader.sections[0].html;
+
+    assert.ok(!/<link[^>]*stylesheet/i.test(html), '渲染层不得再引用外部样式表（404 根因）');
+    assert.ok(html.includes('<style>'), '样式必须内联为 <style>');
+    assert.ok(html.includes('#r-content { line-height: 1.7'), 'body 选择器必须改写为 #r-content（防污染应用外壳）');
+    assert.ok(html.includes('data:image/png;base64,'), 'url() 资源必须内联为 data URI');
+    assert.ok(html.includes('.inner { color: blue; }'), '@import 必须递归内联');
+    await reader.close();
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('EpubReader：样式表缺失/外链/超限资源降级为删除引用，不抛错', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const chapterHtml = '<html><head>'
+      + '<link rel="stylesheet" href="missing.css"/>'
+      + '<link rel="stylesheet" href="https://cdn.example.com/x.css"/>'
+      + '</head><body><p>正文</p></body></html>';
+    const file = path.join(ws.root, 'degraded.epub');
+    await fs.writeFile(file, buildEpub({
+      chapters: [{ id: 'ch1', title: '第一章', html: chapterHtml }],
+    }));
+    const reader = await createReader('epub').open(file);
+    const html = reader.sections[0].html;
+    assert.ok(!/<link[^>]*stylesheet/i.test(html), '缺资源与外链都必须删除而不是保留 404');
+    assert.ok(html.includes('<p>正文</p>'), '正文不受影响');
+    assert.equal(reader.sections[0].text.includes('正文'), true, '文本提取不受样式处理影响');
+    await reader.close();
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('EpubReader：spine href 带 URL 编码（%20）也能解析到 zip 条目（真机回归）', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    // 坏法注入：OPF 里 href 用 %20 编码，zip 条目用真实空格——解码前必 404
+    const file = path.join(ws.root, 'encoded.epub');
+    const buf = buildEpub({
+      chapters: [{ id: 'ch 1', title: '第一章', html: '<html><body><p>编码章节</p></body></html>' }],
+      encodeChapterHrefs: true,
+    });
+    await fs.writeFile(file, buf);
+    const reader = await createReader('epub').open(file);
+    assert.ok(reader.sections.length >= 1, 'URL 编码 href 必须能解析到章节');
+    assert.ok(reader.sections[0].text.includes('编码章节'));
+    await reader.close();
+  } finally {
+    await ws.cleanup();
+  }
+});

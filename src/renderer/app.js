@@ -430,6 +430,9 @@ function renderReaderOverlay(data) {
       document.addEventListener('keydown', overlay._pdfKey);
 
       await showPage(currentPage);
+
+      // 全文索引回填：正文首屏之后后台逐页提取（P-41 不阻塞阅读），上限 200 万字符
+      indexPdfFullText(data, pdfDoc);
     }).catch(err => {
       content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">PDF 加载失败</div><div class="hint">${err.message}</div></div></div>`;
     });
@@ -496,6 +499,27 @@ function renderReaderOverlay(data) {
       themeToggle.textContent = overlay.classList.contains('r-theme-dark') ? '☀' : '☾';
     };
   }
+}
+
+/** PDF 全文回填：逐页 getTextContent 后经 IPC 入 fts_fulltext；已索引/提取中则跳过。 */
+const _pdfIndexing = new Set();
+async function indexPdfFullText(data, pdfDoc) {
+  if (!data.fileId || _pdfIndexing.has(data.fileId)) return;
+  _pdfIndexing.add(data.fileId);
+  try {
+    if (await window.pdl.hasFullText(data.fileId)) return;
+    let text = '';
+    for (let i = 1; i <= pdfDoc.numPages; i++) {
+      try {
+        const page = await pdfDoc.getPage(i);
+        const tc = await page.getTextContent();
+        text += tc.items.map(it => it.str).join(' ') + '\n';
+      } catch { /* 单页提取失败跳过 */ }
+      if (text.length > 2000000) break;
+    }
+    if (text.trim()) await window.pdl.indexFullText({ bookId: data.bookId, fileId: data.fileId, text });
+  } catch { /* 回填失败不阻断阅读 */ }
+  finally { _pdfIndexing.delete(data.fileId); }
 }
 
 function getVisibleSection(content) {

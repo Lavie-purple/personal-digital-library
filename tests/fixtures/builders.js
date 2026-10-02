@@ -20,10 +20,13 @@ function buildEpub({
   legacyCover = true,
   epub3Cover = true,
   chapters = [{ id: 'ch1', title: '第一章', html: '<html><body><p>第一章内容</p></body></html>' }],
+  extraFiles = [],
+  encodeChapterHrefs = false,
 } = {}) {
   const metaCover = legacyCover ? '<meta name="cover" content="cover-img"/>' : '';
   const chapterManifest = chapters
-    .map((c) => `    <item id="${c.id}" href="${c.id}.xhtml" media-type="application/xhtml+xml"/>`)
+    // encodeChapterHrefs：模拟真机坏法——OPF href 用 %20 编码，zip 条目名保留真实空格
+    .map((c) => `    <item id="${c.id}" href="${encodeChapterHrefs ? c.id.replace(/ /g, '%20') : c.id}.xhtml" media-type="application/xhtml+xml"/>`)
     .join('\n');
   const chapterFiles = chapters.map((c) => ({ name: `OEBPS/${c.id}.xhtml`, data: c.html }));
   const spineRefs = chapters.map((c) => `<itemref idref="${c.id}"/>`).join('');
@@ -73,6 +76,7 @@ ${ncxPoints}
     { name: 'OEBPS/toc.ncx', data: ncx },
     { name: 'OEBPS/cover.jpg', data: coverBytes },
     ...chapterFiles,
+    ...extraFiles,
   ]);
 }
 

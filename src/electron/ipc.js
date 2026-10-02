@@ -83,6 +83,10 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
 
   handle('search:query_legacy', ({ query, limit }) => services.search.search(query, { limit }));
 
+  // PDF 全文回填（渲染层逐页提取后上报；主进程查重 + 入库）
+  handle('search:hasFullText', ({ fileId }) => !!services.db.prepare('SELECT 1 FROM fts_fulltext WHERE file_id = ?').get(fileId));
+  handle('search:indexFile', ({ bookId, fileId, text }) => services.search.indexFile(bookId, fileId, String(text || '')));
+
   handle('library:batchStatus', ({ bookIds, status }) => {
     const run = services.db.transaction(() => {
       const stmt = services.db.prepare("UPDATE book SET reading_status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?");

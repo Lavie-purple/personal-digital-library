@@ -15,6 +15,25 @@ function asArray(value) {
 
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 
+/** 章节/样式表引用的内部资源 MIME（data URI 内联用） */
+const MIME_BY_EXT = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+  '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff': 'font/woff', '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf', '.otf': 'font/otf', '.eot': 'application/vnd.ms-fontobject',
+};
+const RESOURCE_INLINE_LIMIT = 5 * 1024 * 1024; // 单资源内联上限：超过则丢弃该引用（防止超大字体撑爆 DOM）
+
+/** zip 内相对引用解析（路径口径与 OPF/spine 一致：posix 归一化 + URL 解码） */
+function zipResolve(fromEntryPath, ref) {
+  let decoded = ref;
+  try { decoded = decodeURIComponent(ref); } catch { /* 编码异常按原样解析 */ }
+  return path.posix.normalize(path.posix.join(path.posix.dirname(fromEntryPath), decoded));
+}
+
+function isExternalRef(ref) {
+  return /^(data:|https?:|\/\/)/i.test(ref);
+}
+
 /** XHTML → 纯文本（进度/搜索/锚点用；渲染仍用原始 HTML，UI 阶段接入）。 */
 function htmlToText(html) {
   let s = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ');
@@ -29,6 +48,9 @@ function htmlToText(html) {
  * 标准 EPUB CFI 的生成/解析随渲染层接入，locator JSON 带 kind 版本化，升级不破坏旧数据。
  */
 class EpubReader extends ReaderAdapter {
+  #cssCache = null;
+  #resCache = null;
+
   async open(filePath) {
     this.zip = await fsp.readFile(filePath);
     const container = xmlParser.parse(readZipEntry(this.zip, 'META-INF/container.xml').toString('utf8'));
@@ -48,14 +70,17 @@ class EpubReader extends ReaderAdapter {
 
     // spine → 章节顺序
     const spineRefs = asArray(opf.package?.spine?.itemref).map((r) => r['@_idref']);
-    const resolveHref = (href) => path.posix.join(opfDir === '.' ? '' : opfDir, href);
+    // href 可能带 URL 编码（如 %20）；zip 条目名是解码后的字面名，解析前必须还原
+    const decodeRef = (ref) => { try { return decodeURIComponent(ref); } catch { return ref; } };
+    const resolveHref = (href) => path.posix.join(opfDir === '.' ? '' : opfDir, decodeRef(href));
     this.sections = [];
     for (const idref of spineRefs) {
       const item = byId.get(idref);
       if (!item || !/xhtml|html/i.test(item.mediaType)) continue;
       const entryPath = resolveHref(item.href);
-      const html = readZipEntry(this.zip, entryPath).toString('utf8');
-      this.sections.push({ id: idref, href: item.href, html, text: htmlToText(html) });
+      const rawHtml = readZipEntry(this.zip, entryPath).toString('utf8');
+      const html = this.#inlineSectionStyles(rawHtml, entryPath);
+      this.sections.push({ id: idref, href: item.href, html, text: htmlToText(rawHtml) });
     }
     if (!this.sections.length) throw new Error('EPUB spine 中没有可读章节');
     this.cumulative = [];
@@ -91,6 +116,8 @@ class EpubReader extends ReaderAdapter {
 
   async close() {
     this.zip = null;
+    this.#cssCache = null;
+    this.#resCache = null;
   }
 
   getDocumentInfo() {
@@ -149,6 +176,68 @@ class EpubReader extends ReaderAdapter {
       if (found >= 0) charOffset = found;
     }
     return { kind: 'epub', sectionIndex, charOffset, anchorText: section.text.slice(charOffset, charOffset + 32) };
+  }
+
+  /** 章节 <link rel=stylesheet> 内联为 <style>；缺资源降级为删除该标签（渲染不 404）。 */
+  #inlineSectionStyles(html, entryPath) {
+    this.#cssCache = this.#cssCache || new Map();
+    this.#resCache = this.#resCache || new Map();
+    return html.replace(/<link\b[^>]*>/gi, (tag) => {
+      if (!/stylesheet/i.test(tag)) return tag;
+      const hrefMatch = tag.match(/href\s*=\s*["']?([^"'\s>]+)/i);
+      if (!hrefMatch) return '';
+      const ref = hrefMatch[1].split('#')[0];
+      if (!ref || isExternalRef(ref)) return '';
+      const cssPath = zipResolve(entryPath, ref);
+      if (!this.#cssCache.has(cssPath)) {
+        try {
+          const raw = readZipEntry(this.zip, cssPath).toString('utf8');
+          this.#cssCache.set(cssPath, this.#processCss(raw, cssPath, 0));
+        } catch {
+          this.#cssCache.set(cssPath, null);
+        }
+      }
+      const css = this.#cssCache.get(cssPath);
+      return css ? `<style>${css}</style>` : '';
+    });
+  }
+
+  /** CSS 预处理：@import 递归内联（深度≤3）→ url() 转 data URI → body/html 选择器改写 #r-content。 */
+  #processCss(cssText, cssEntryPath, depth) {
+    let out = cssText.replace(/@import\s+(?:url\(\s*(['"]?)([^'")]+)\1\s*\)|(['"])([^'"]+)\3)[^;{}]*;?/gi,
+      (m, _q1, u1, _q2, u2) => {
+        const ref = (u1 || u2 || '').split('#')[0];
+        if (!ref || isExternalRef(ref) || depth >= 3) return '';
+        try {
+          const subPath = zipResolve(cssEntryPath, ref);
+          const raw = readZipEntry(this.zip, subPath).toString('utf8');
+          return this.#processCss(raw, subPath, depth + 1);
+        } catch {
+          return '';
+        }
+      });
+    out = out.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, (m, _q, ref) => {
+      const clean = ref.split('#')[0];
+      if (!clean || isExternalRef(clean)) return m;
+      const uri = this.#resourceDataUri(zipResolve(cssEntryPath, clean));
+      return uri ? `url("${uri}")` : 'none';
+    });
+    // 书籍样式只作用于阅读正文容器，不许污染应用外壳与夜间主题
+    return out.replace(/\b(html|body)\b/gi, '#r-content').replace(/<\/(style)/gi, '<\\/$1');
+  }
+
+  #resourceDataUri(entryPath) {
+    if (this.#resCache.has(entryPath)) return this.#resCache.get(entryPath);
+    let uri = null;
+    try {
+      const data = readZipEntry(this.zip, entryPath);
+      const mime = MIME_BY_EXT[path.posix.extname(entryPath).toLowerCase()];
+      if (mime && data.length <= RESOURCE_INLINE_LIMIT) {
+        uri = `data:${mime};base64,${data.toString('base64')}`;
+      }
+    } catch { /* 缺资源降级 */ }
+    this.#resCache.set(entryPath, uri);
+    return uri;
   }
 
   /** 枚举 zip 条目（供子类/工具使用） */
