@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N15 等距书房）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: linear-gradient(#12141d, #0a0b10); color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  .room { position: relative; width: 720px; height: 460px; transform: rotateX(52deg) rotateZ(-38deg); transform-style: preserve-3d; margin-top: 60px; }
+  .floor { position: absolute; inset: 0; background: linear-gradient(135deg, #1c2130, #10131c); border: 1px solid #262d40; }
+  .block { position: absolute; transform-style: preserve-3d; }
+  .face { position: absolute; }
+  .case { left: 120px; top: 90px; width: 300px; height: 120px; }
+  .case .top { inset: 0; background: #2a2216; transform: translateZ(54px); }
+  .case .front { left: 0; top: -54px; width: 300px; height: 54px; background: #3a2f1e; transform-origin: top; transform: rotateX(-90deg); }
+  .case .side { right: 0; top: -54px; width: 54px; height: 54px; background: #241d12; transform-origin: left; transform: rotateY(90deg); }
+  .books { position: absolute; left: 12px; top: -34px; display: flex; gap: 2px; transform: translateZ(54px); }
+  .books i { display: block; width: 13px; height: 30px; border-radius: 1px; }
+  .rug { left: 190px; top: 250px; width: 250px; height: 140px; background: linear-gradient(135deg, #2b2338, #191423); border-radius: 4px; opacity: .9; }
+  .chair { left: 430px; top: 240px; width: 90px; height: 90px; }
+  .chair .top { inset: 0; background: #233043; border-radius: 6px; transform: translateZ(26px); }
+  .chair .front { left: 0; top: -26px; width: 90px; height: 26px; background: #1a2436; transform-origin: top; transform: rotateX(-90deg); }
+  .lamp-b { left: 520px; top: 100px; width: 30px; height: 30px; }
+  .lamp-b .top { inset: 0; background: #b0802a; border-radius: 50%; transform: translateZ(90px); box-shadow: 0 0 90px 50px rgba(245,158,11,.18); }
+  .title { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); text-align: center; }
+  .title b { font-size: 15px; letter-spacing: 8px; color: #e2e8f0; }
+  .title p { font-size: 11px; color: #565f73; margin-top: 6px; }
+  .hud { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 5; }
+  .hud span { font-size: 11px; padding: 7px 18px; background: rgba(16,19,28,.85); border: 1px solid #262d40; border-radius: 16px; color: #94a3b8; cursor: pointer; }
+  .hud span.pri { background: #f59e0b; color: #0b0d13; border-color: #f59e0b; font-weight: 600; }
+  .hint { position: absolute; bottom: 2.5%; font-size: 10.5px; color: #3d475e; }
+  .desc { position: absolute; bottom: -120px; width: 660px; font-size: 12.5px; line-height: 2; color: #64748b; text-align: center; }
+  .desc b { color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="title"><b>我 的 书 房</b><p>等距视角 · 每件家具是一个书区 · 点击走进去</p></div>
+  <div class="room">
+    <div class="floor"></div>
+    <div class="block case">
+      <div class="face top">
+        <div class="books">
+          <i style="background:#1e3a5f"></i><i style="background:#4a2338"></i><i style="background:#1f4034"></i>
+          <i style="background:#3a3a52"></i><i style="background:#5f4a1e"></i><i style="background:#26314a"></i>
+          <i style="background:#45222c"></i><i style="background:#14343d"></i><i style="background:#1e3a5f"></i>
+          <i style="background:#4a2338"></i><i style="background:#1f4034"></i><i style="background:#3a3a52"></i>
+        </div>
+      </div>
+      <div class="face front"></div><div class="face side"></div>
+    </div>
+    <div class="block rug"></div>
+    <div class="block chair"><div class="face top"></div><div class="face front"></div></div>
+    <div class="block lamp-b"><div class="face top"></div></div>
+  </div>
+  <div class="hud"><span class="pri">走进「心理学」书柜</span><span>切换房间</span><span>统计</span></div>
+  <div class="hint">方向键平移视角 · 点击家具 = 进入对应书区</div>
+  <div class="desc">
+    <b>关键词：游戏化 · 一间「看得见的书房」。</b><br>
+    等距 3D 小房间：书柜/阅读椅/台灯每件家具对应一个书区（分类、正在读、收藏），
+    点击家具走进去看书。个性与探索感最强；信息密度最低，适合当「入口仪式」而非日常视图。
+  </div>
+</body>
+</html>

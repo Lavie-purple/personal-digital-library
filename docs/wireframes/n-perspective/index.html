@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>展示视角 N · 方向选择（9 个方向稿）</title>
+<title>展示视角 N · 方向选择（11 个方向稿）</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #f8fafc; color: #0f172a; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; padding: 36px 24px 80px; }
@@ -81,16 +81,6 @@
   .n7-th { width: 30px; height: 44px; border-radius: 2px; opacity: .4; }
   .n7-th.on { opacity: 1; border-top: 2px solid #f59e0b; }
 
-  /* N8 翻阅台 */
-  .n8-desk { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); width: 320px; height: 170px; }
-  .n8-pg { float: left; width: 50%; height: 100%; background: linear-gradient(#f5efdd, #ece3cb); box-shadow: 0 10px 24px rgba(0,0,0,.55); }
-  .n8-pg.l { border-radius: 4px 0 0 4px; transform: perspective(700px) rotateY(5deg); transform-origin: right; }
-  .n8-pg.r { float: right; border-radius: 0 4px 4px 0; transform: perspective(700px) rotateY(-5deg); transform-origin: left; }
-  .n8-pg .ln { height: 5px; border-radius: 1.5px; background: rgba(59,52,35,.26); margin: 8px 14px 0; }
-  .n8-pg .q { margin: 12px 14px 0; font-size: 6.5px; color: #4a4128; line-height: 1.7; }
-  .n8-annot { position: absolute; right: 26px; top: 44px; width: 74px; background: #fbf6e4; border-left: 2px solid #b09a5f; padding: 5px 6px; font-size: 5px; color: #5c5136; line-height: 1.6; transform: rotate(1.2deg); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
-  .n8-under { position: absolute; bottom: 14px; width: 100%; text-align: center; font-size: 7.5px; color: #8a7a52; }
-
   /* N9 星图 */
   .n9-star { position: absolute; border-radius: 50%; }
   .n9-panel { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 118px; background: rgba(10,14,24,.9); border: 1px solid #1e293b; border-radius: 5px; padding: 8px 10px; }
@@ -116,12 +106,42 @@
   .n11-num { font-size: 11px; color: #d4c6a0; font-style: italic; }
   .n11-ttl { font-size: 8.5px; color: #2b2620; }
   .n11-q { font-size: 6px; color: #4a4128; margin-top: 3px; line-height: 1.6; }
+
+  /* N12 书架墙 */
+  .n12-wall { position: absolute; inset: 20px 30px; border: 5px solid #241a0f; border-radius: 3px; background: #1d150c; padding: 0 8px 8px; box-shadow: inset 0 0 30px rgba(0,0,0,.7); }
+  .n12-shelf { display: flex; align-items: flex-end; gap: 2px; height: 72px; padding: 0 4px 4px; border-bottom: 5px solid #2c2012; }
+  .n12-bk { flex: none; border-radius: 1px 1px 0 0; position: relative; }
+  .n12-bk i { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); writing-mode: vertical-rl; font-size: 5px; color: rgba(255,255,255,.8); white-space: nowrap; max-height: 52px; overflow: hidden; }
+
+  /* N13 书环 */
+  .n13-ring { position: absolute; inset: 0; }
+  .n13-c { position: absolute; width: 74px; height: 106px; border-radius: 2px 5px 5px 2px; border-top: 3px solid #f59e0b; box-shadow: 0 8px 18px rgba(0,0,0,.5); }
+  .n13-focus { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 82px; height: 114px; border: 1px solid rgba(245,158,11,.5); border-radius: 4px; }
+  .n13-t { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font-size: 8px; color: #94a3b8; }
+
+  /* N14 拼贴 */
+  .n14-tape { position: absolute; inset: 24px 16px 16px; }
+  .n14-clip { position: absolute; background: #fff; box-shadow: 0 6px 16px rgba(30,25,10,.2); padding: 4px 4px 6px; }
+  .n14-im { width: 100%; }
+  .n14-pin { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e8e0cc, #8c7a4e); }
+  .n14-cut { position: absolute; right: 12px; top: 40px; width: 110px; border-top: 2px solid #191610; padding-top: 6px; }
+  .n14-cut b { font-size: 9px; line-height: 1.4; display: block; }
+  .n14-cut span { font-size: 5.5px; color: #8a8272; }
+
+  /* N15 等距 */
+  .n15-room { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%) rotateX(52deg) rotateZ(-38deg); width: 260px; height: 170px; transform-style: preserve-3d; }
+  .n15-floor { position: absolute; inset: 0; background: linear-gradient(135deg, #1c2130, #10131c); border: 1px solid #262d40; }
+  .n15-case { position: absolute; left: 36px; top: 26px; width: 110px; height: 46px; background: #2a2216; box-shadow: -6px 6px 0 #3a2f1e, -10px 12px 0 rgba(0,0,0,.4); }
+  .n15-books { position: absolute; left: 5px; top: -8px; display: flex; gap: 1.5px; }
+  .n15-books i { display: block; width: 5px; height: 12px; border-radius: .5px; }
+  .n15-rug { position: absolute; left: 70px; top: 88px; width: 90px; height: 50px; background: linear-gradient(135deg, #2b2338, #191423); border-radius: 2px; }
+  .n15-glow { position: absolute; left: 150px; top: 20px; width: 60px; height: 60px; background: radial-gradient(circle, rgba(245,158,11,.2), transparent 60%); border-radius: 50%; }
 </style>
 </head>
 <body>
   <div class="head">
-    <h1>展示视角 N · 方向选择（9 选 1）</h1>
-    <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。大部分基于展示视角暗色基调（深海军金），N11 珍本手册是唯一亮色方向。
+    <h1>展示视角 N · 方向选择（11 选 1）</h1>
+    <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。大部分基于展示视角暗色基调（深海军金），N14 拼贴画报/N15 等距书房偏亮暖色。
     迷你样机按比例缩画，<b>完整大图点各卡片下方链接单独打开看</b>。选中后告诉我编号 + 想调整的点（如「选 N3，书脊廊放右侧」），我再进入实现。</p>
   </div>
   <div class="grid">
@@ -234,21 +254,7 @@
         <span class="pick">选 N7</span> · <a href="n7-hero.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    <div class="card">
-      <div class="mini" style="--m:#171310"><span class="mk-title" style="color:#8a7a52">翻 阅 台</span>
-        <div class="n8-desk">
-          <div class="n8-pg l"><div class="ln"></div><div class="ln" style="width:75%"></div><div class="ln"></div><div class="ln" style="width:60%"></div><div class="ln"></div></div>
-          <div class="n8-pg r"><div class="q">「尼罗河的定期泛滥塑造了两岸的秩序，也塑造了关于永恒的全部想象。」</div><div class="ln" style="margin-top:10px"></div><div class="ln" style="width:70%"></div></div>
-          <div class="n8-annot">我的批注：可并列《人类简史》河流文明章节</div>
-          <div style="clear:both"></div>
-        </div>
-        <div class="n8-under">← 翻页 · 摊开的两页就是展示主体 · 我的标注浮在页边</div>
-      </div>
-      <div class="info"><h2>N8 · 翻阅台<em>摊开的书</em></h2>
-        <p>展示「正在被阅读的书」：纸面双页摊开 + 我的批注浮在页边，方向键翻页。最安静亲密的方向，把「读」本身当成展品；单书视角，浏览全库靠翻页。</p>
-        <span class="pick">选 N8</span> · <a href="n8-desk.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
-    </div>
-
+    
     <div class="card">
       <div class="mini" style="--m:#04060d"><span class="mk-title" style="color:#3d475e">书 籍 星 图</span>
         <div class="n9-star" style="left:34%; top:36%; width:14px; height:14px; background:#f59e0b"></div>
@@ -284,29 +290,101 @@
         <span class="pick">选 N10</span> · <a href="n10-darkroom.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
+    
     <div class="card wide">
-      <div class="mini" style="--m:#efe8d8"><span class="mk-title" style="color:#8c7a4e">珍 本 手 册 · 唯一亮色</span>
-        <div class="n11-sheet">
-          <div class="n11-no">PERSONAL COLLECTION · CAT. NO. 074</div>
-          <div class="n11-entry">
-            <div class="n11-book" style="background:linear-gradient(160deg,#35507a,#1d2c47)"></div>
-            <div><div class="n11-num">No.074</div><div class="n11-ttl">乌瞰古文明：重游古埃及 · 奥德·格罗斯·德贝勒</div>
-            <div class="n11-q">「尼罗河的定期泛滥塑造了两岸的秩序，也塑造了关于永恒的全部想象。」—— 我的批注</div></div>
+      <div class="mini" style="--m:#17120c; height:300px"><span class="mk-title" style="color:#c9a15a">书 架 墙 · 正视连续架</span>
+        <div class="n12-wall">
+          <div class="n12-shelf">
+            <div class="n12-bk" style="width:13px; height:58px; background:#1e3a5f"><i>乌瞰古文明</i></div>
+            <div class="n12-bk" style="width:10px; height:52px; background:#4a2338"><i>心理学掌控</i></div>
+            <div class="n12-bk" style="width:15px; height:60px; background:#1f4034"><i>表象与本质</i></div>
+            <div class="n12-bk" style="width:11px; height:50px; background:#3a3a52"><i>预测之书</i></div>
+            <div class="n12-bk" style="width:14px; height:59px; background:#5f4a1e"><i>顾客情绪</i></div>
+            <div class="n12-bk" style="width:9px; height:49px; background:#26314a"><i>苏菲的世界</i></div>
+            <div class="n12-bk" style="width:14px; height:56px; background:#45222c"><i>犯罪侧写师</i></div>
+            <div class="n12-bk" style="width:10px; height:54px; background:#14343d"><i>酒的科學</i></div>
+            <div class="n12-bk" style="width:11px; height:51px; background:#2d2d1e"><i>认知红利</i></div>
           </div>
-          <div class="n11-entry" style="border-bottom:none">
-            <div class="n11-book" style="background:linear-gradient(160deg,#6e3a4e,#3d1f2b)"></div>
-            <div><div class="n11-num">No.109</div><div class="n11-ttl">表象与本质 · 侯世达</div>
-            <div class="n11-q">「类比是认知的核心：我们借已知理解未知。」—— 我的批注</div></div>
+          <div class="n12-shelf">
+            <div class="n12-bk" style="width:14px; height:58px; background:#5f4a1e"><i>行为心理学</i></div>
+            <div class="n12-bk" style="width:12px; height:52px; background:#1f4034"><i>焦虑心理学</i></div>
+            <div class="n12-bk" style="width:13px; height:56px; background:#1e3a5f"><i>认知操纵</i></div>
+            <div class="n12-bk" style="width:10px; height:50px; background:#45222c"><i>虛弱史</i></div>
+            <div class="n12-bk" style="width:12px; height:54px; background:#4a2338"><i>欲望的美學</i></div>
+            <div class="n12-bk" style="width:11px; height:51px; background:#26314a"><i>迷男方法</i></div>
+          </div>
+          <div class="n12-shelf" style="height:64px">
+            <div class="n12-bk" style="width:12px; height:44px; background:#4a2338"><i>下流社会</i></div>
+            <div class="n12-bk" style="width:11px; height:42px; background:#3a3a52"><i>社交天性</i></div>
+            <div class="n12-bk" style="width:13px; height:45px; background:#1f4034"><i>顶级悬案</i></div>
+            <div class="n12-bk" style="width:10px; height:41px; background:#5f4a1e"><i>动作会说话</i></div>
           </div>
         </div>
       </div>
-      <div class="info"><h2>N11 · 珍本手册<em>唯一亮色 · 藏品图录</em></h2>
-        <p>米色纸面 + 衬线排版 + 编号丝带，每本「珍品」配一句我的批注/摘句。展示重心从封面转移到<b>你和书的关系</b>，最安静也最私人；依赖标注数据（标注系统已上线）。</p>
-        <span class="pick">选 N11</span> · <a href="n11-catalog.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+      <div class="info"><h2>N12 · 书架墙<em>正视连续架</em></h2>
+        <p>整墙正视角的真实书架：木框、暖光、书脊连排、偶有斜倚。与 N5 陈列柜的「分类格子」不同，这是<b>连续整墙</b>——最接近「站在自己书房前」的观感。悬停抽出一半、点击开读。</p>
+        <span class="pick">选 N12</span> · <a href="n12-bookwall.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card">
+      <div class="mini" style="--m:#060709"><span class="mk-title" style="color:#3d475e">书 环</span>
+        <div class="n13-ring">
+          <div class="n13-c" style="left:22%; top:44px; width:56px; height:80px; background:linear-gradient(150deg,#1e3a5f,#0c1830); opacity:.4; transform:scale(.85)"></div>
+          <div class="n13-c" style="left:38%; top:34px; width:66px; height:94px; background:linear-gradient(150deg,#4a2338,#20090f); opacity:.6; transform:scale(.92)"></div>
+          <div class="n13-c" style="left:55%; top:44px; width:56px; height:80px; background:linear-gradient(150deg,#1f4034,#0a1c14); opacity:.4; transform:scale(.85)"></div>
+          <div class="n13-focus" style="left:30%; top:36px; width:74px; height:106px"></div>
+          <div class="n13-c" style="left:30.5%; top:40px; width:72px; height:102px; background:linear-gradient(150deg,#5f4a1e,#2a2010)"></div>
+          <div class="n13-t">乌瞰古文明 · 回车开读 · 左右键旋转书环</div>
+        </div>
+      </div>
+      <div class="info"><h2>N13 · 书环<em>3D 环形旋转</em></h2>
+        <p>封面绕成 3D 书环，左右键旋转、聚焦框停在当前书。比走马灯（N6）更聚焦、比巨幕（N7）更立体；一次永远只有一本在最前。</p>
+        <span class="pick">选 N13</span> · <a href="n13-ring.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card">
+      <div class="mini" style="--m:#f2ede2"><span class="mk-title" style="color:#191610; letter-spacing:4px; font-weight:800; font-size:13px">藏 书 画 报</span>
+        <div class="n14-tape">
+          <div class="n14-clip" style="left:6px; top:6px; transform:rotate(-2deg)"><span class="n14-pin"></span><div class="n14-im" style="height:92px; background:linear-gradient(150deg,#1e3a5f,#0c1830)"></div></div>
+          <div class="n14-clip" style="left:92px; top:26px; transform:rotate(1.5deg)"><span class="n14-pin"></span><div class="n14-im" style="height:80px; background:linear-gradient(150deg,#4a2338,#20090f)"></div></div>
+          <div class="n14-clip" style="left:170px; top:2px; transform:rotate(-1deg)"><span class="n14-pin"></span><div class="n14-im" style="height:86px; background:linear-gradient(150deg,#1f4034,#0a1c14)"></div></div>
+          <div class="n14-cut"><b>2026，我把 338 本搬进了一面墙。</b><br><span>本周在读 · 鸢尾花书第三册 31 分钟</span></div>
+        </div>
+      </div>
+      <div class="info"><h2>N14 · 拼贴画报<em>编辑杂志风</em></h2>
+        <p>封面像照片「钉」在画报版面上，微微歪斜；专题区放阅读动态与批注摘句。唯一的编辑设计方向，个性最强；极简党可能会皱眉。</p>
+        <span class="pick">选 N14</span> · <a href="n14-collage.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card wide">
+      <div class="mini" style="--m:#0a0b10; height:300px"><span class="mk-title">我 的 书 房 · 等距房间</span>
+        <div class="n15-room">
+          <div class="n15-floor"></div>
+          <div class="n15-glow"></div>
+          <div class="n15-case">
+            <div class="n15-books">
+              <i style="background:#1e3a5f"></i><i style="background:#4a2338"></i><i style="background:#1f4034"></i>
+              <i style="background:#3a3a52"></i><i style="background:#5f4a1e"></i><i style="background:#26314a"></i>
+              <i style="background:#45222c"></i><i style="background:#14343d"></i><i style="background:#1e3a5f"></i>
+              <i style="background:#4a2338"></i><i style="background:#1f4034"></i><i style="background:#3a3a52"></i>
+            </div>
+          </div>
+          <div class="n15-rug"></div>
+        </div>
+        <div style="position:absolute; left:50%; bottom:24px; transform:translateX(-50%); display:flex; gap:8px;">
+          <span style="font-size:8px; padding:3px 12px; border-radius:10px; background:#f59e0b; color:#0b0d13; font-weight:600;">走进「心理学」书柜</span>
+          <span style="font-size:8px; padding:3px 12px; border-radius:10px; background:rgba(16,19,28,.85); border:1px solid #262d40; color:#94a3b8;">切换房间</span>
+          <span style="font-size:8px; padding:3px 12px; border-radius:10px; background:rgba(16,19,28,.85); border:1px solid #262d40; color:#94a3b8;">统计</span>
+        </div>
+      </div>
+      <div class="info"><h2>N15 · 等距书房<em>游戏化房间</em></h2>
+        <p>等距 3D 小房间：书柜/阅读椅/台灯每件家具对应一个书区，点击家具走进去看书。个性与探索感最强；信息密度最低，适合当「入口仪式」而非日常视图。</p>
+        <span class="pick">选 N15</span> · <a href="n15-isometric.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
   </div>
   <div class="links">
+
 
     单独打开大图：
     <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a><a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a><a href="n7-hero.html" target="_blank">N7</a>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N12 正视书架墙）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #17120c; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; padding: 34px 4vw 60px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 22px; }
+  .head b { font-size: 13px; letter-spacing: 5px; color: #c9a15a; }
+  .head span { font-size: 11px; color: #7a6a4d; }
+  .wall { border: 10px solid #241a0f; border-radius: 4px; background: #1d150c; padding: 0 22px 22px; box-shadow: inset 0 0 80px rgba(0,0,0,.75), 0 20px 50px rgba(0,0,0,.5); }
+  .shelf { display: flex; align-items: flex-end; gap: 4px; height: 210px; padding: 0 8px 10px; border-bottom: 12px solid #2c2012; position: relative; overflow: hidden; }
+  .shelf::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.5), transparent 12%, transparent 88%, rgba(0,0,0,.5)); pointer-events: none; }
+  .bk { flex: none; border-radius: 2px 2px 0 0; position: relative; cursor: pointer; transition: transform .15s; box-shadow: inset -2px 0 0 rgba(0,0,0,.35), inset 1px 0 0 rgba(255,255,255,.08); }
+  .bk:hover { transform: translateY(-6px); }
+  .bk.lean { transform: rotate(7deg) translateY(-2px); transform-origin: bottom left; }
+  .bk i { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); writing-mode: vertical-rl; font-size: 10.5px; color: rgba(255,255,255,.85); white-space: nowrap; max-height: 150px; overflow: hidden; }
+  .b1 { width: 30px; height: 172px; background: #1e3a5f; } .b2 { width: 24px; height: 158px; background: #4a2338; }
+  .b3 { width: 36px; height: 180px; background: #1f4034; } .b4 { width: 26px; height: 150px; background: #3a3a52; }
+  .b5 { width: 32px; height: 176px; background: #5f4a1e; } .b6 { width: 22px; height: 148px; background: #26314a; }
+  .b7 { width: 34px; height: 168px; background: #45222c; } .b8 { width: 24px; height: 162px; background: #14343d; }
+  .lamp { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); width: 60%; height: 46px;
+          background: radial-gradient(ellipse at 50% 0%, rgba(255,196,90,.22), transparent 70%); }
+  .desc { max-width: 640px; margin: 46px auto 0; font-size: 12.5px; line-height: 2; color: #8a7a5c; }
+  .desc b { color: #c9b98f; }
+</style>
+</head>
+<body>
+  <div class="head"><b>书 架 墙</b><span>正视 · 连续架 · 悬停抽出一半</span></div>
+  <div class="wall">
+    <div class="shelf"><div class="lamp"></div>
+      <div class="bk b1"><i>乌瞰古文明</i></div><div class="bk b2"><i>心理学掌控世界</i></div><div class="bk b3"><i>表象与本质</i></div>
+      <div class="bk b4"><i>预测之书</i></div><div class="bk b5"><i>顾客情绪心理学</i></div><div class="bk b6"><i>苏菲的世界</i></div>
+      <div class="bk b7"><i>犯罪侧写师</i></div><div class="bk b8 lean"><i>酒的科學</i></div><div class="bk b2"><i>逃离心理学</i></div>
+      <div class="bk b3"><i>高敏感是种天赋</i></div><div class="bk b1"><i>知识管理</i></div><div class="bk b4 lean"><i>认知红利</i></div>
+      <div class="bk b5"><i>消费心理十四讲</i></div><div class="bk b6"><i>社交恐惧心理学</i></div><div class="bk b7"><i>下流社会</i></div>
+    </div>
+    <div class="shelf">
+      <div class="bk b5"><i>行为心理学</i></div><div class="bk b3"><i>焦虑心理学</i></div><div class="bk b1"><i>认知操纵</i></div>
+      <div class="bk b7"><i>虛弱史</i></div><div class="bk b2 lean"><i>欲望的美學</i></div><div class="bk b4"><i>迷男方法</i></div>
+      <div class="bk b6"><i>认知红利</i></div><div class="bk b8"><i>知识管理</i></div><div class="bk b1"><i>鸟瞰古文明</i></div>
+    </div>
+    <div class="shelf">
+      <div class="bk b2"><i>下流社会</i></div><div class="bk b4"><i>社交天性</i></div><div class="bk b6 lean"><i>海奥华预言</i></div>
+      <div class="bk b3"><i>顶级悬案</i></div><div class="bk b5"><i>动作会说话</i></div><div class="bk b1"><i>故事魔力</i></div>
+      <div class="bk b7"><i>阿尔弗雷德·阿德勒</i></div>
+    </div>
+  </div>
+  <div class="desc">
+    <b>关键词：真实书架正面 · 书脊连排 · 悬停抽出。</b><br>
+    与 N5 陈列柜的「分类格子」不同，这是<b>连续整墙</b>的正视书架：木框、暖光、斜倚的书，
+    最接近「站在自己书房前」的观感。悬停抽出、点击开读；顺序即书架排架，可按分类/加入时间换架。
+  </div>
+</body>
+</html>

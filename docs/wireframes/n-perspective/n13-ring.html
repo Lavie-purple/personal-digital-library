@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N13 书环）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: radial-gradient(900px 600px at 50% 40%, #14161f, #060709 75%); color: #e2e8f0;
+         font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; overflow: hidden;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring { position: relative; width: 620px; height: 380px; transform-style: preserve-3d; }
+  .card3d { position: absolute; left: 50%; top: 50%; width: 150px; height: 214px; margin: -107px 0 0 -75px;
+            border-radius: 4px 8px 8px 4px; cursor: pointer;
+            box-shadow: 0 16px 34px rgba(0,0,0,.6); transition: none; }
+  .card3d::after { content: attr(data-t); position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%);
+                   font-size: 10px; color: #64748b; white-space: nowrap; }
+  .c1 { background: linear-gradient(150deg, #1e3a5f, #0c1830); border-top: 4px solid #f59e0b; }
+  .c2 { background: linear-gradient(150deg, #4a2338, #20090f); border-top: 4px solid #e2e8f0; }
+  .c3 { background: linear-gradient(150deg, #1f4034, #0a1c14); border-top: 4px solid #f59e0b; }
+  .c4 { background: linear-gradient(150deg, #3a3a52, #16162a); border-top: 4px solid #6aa5ff; }
+  .c5 { background: linear-gradient(150deg, #5f4a1e, #2a2010); border-top: 4px solid #f59e0b; }
+  .c6 { background: linear-gradient(150deg, #26314a, #0d1120); border-top: 4px solid #4ade80; }
+  .c7 { background: linear-gradient(150deg, #45222c, #1a0a0e); border-top: 4px solid #e2e8f0; }
+  .focus-line { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 160px; height: 224px;
+                border: 1px solid rgba(245,158,11,.5); border-radius: 6px; pointer-events: none; }
+  .info { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); text-align: center; }
+  .info h2 { font-size: 17px; font-weight: 600; }
+  .info p { font-size: 11.5px; color: #64748b; margin-top: 4px; }
+  .ctrl { margin-top: 30px; display: flex; gap: 22px; font-size: 11px; color: #3d475e; }
+  .desc { position: absolute; bottom: -110px; width: 640px; font-size: 12.5px; line-height: 2; color: #64748b; text-align: center; }
+  .desc b { color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="ring">
+    <div class="focus-line"></div>
+    <div class="card3d c1" data-t="苏菲的世界" style="transform: translateX(-190px) translateZ(-260px) scale(.82); opacity:.45;"></div>
+    <div class="card3d c2" data-t="逃离心理学" style="transform: translateX(-130px) translateZ(-140px) scale(.9); opacity:.65;"></div>
+    <div class="card3d c3" data-t="心理学掌控世界" style="transform: translateX(130px) translateZ(-140px) scale(.9); opacity:.65;"></div>
+    <div class="card3d c4" data-t="表象与本质" style="transform: translateX(190px) translateZ(-260px) scale(.82); opacity:.45;"></div>
+    <div class="card3d c5" data-t="乌瞰古文明" style="transform: translateX(0) translateZ(30px);"></div>
+    <div class="card3d c6" data-t="预测之书" style="transform: translateX(-380px) translateZ(-420px) scale(.7); opacity:.3;"></div>
+    <div class="card3d c7" data-t="认知红利" style="transform: translateX(380px) translateZ(-420px) scale(.7); opacity:.3;"></div>
+  </div>
+  <div class="info">
+    <h2>乌瞰古文明：重游古埃及</h2>
+    <p>奥德·格罗斯·德贝勒 · 已读 45% · 回车开读</p>
+  </div>
+  <div class="ctrl"><span>← 左右键旋转书环</span><span>滚轮微调</span><span>回车 = 开读聚焦书</span></div>
+  <div class="desc">
+    <b>关键词：环形动线 · 书在转你在看。</b><br>
+    封面绕成 3D 书环，左右键让书环旋转、聚焦框停在当前书。比走马灯（N6）更聚焦、比巨幕（N7）更立体；
+    一次永运只有一本在最前，展示全库靠旋转。
+  </div>
+</body>
+</html>
