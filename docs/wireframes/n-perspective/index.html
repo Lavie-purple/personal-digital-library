@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>展示视角 N · 方向选择（14 个方向稿）</title>
+<title>展示视角 N · 方向选择（12 个方向稿）</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #f8fafc; color: #0f172a; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; padding: 36px 24px 80px; }
@@ -176,11 +176,47 @@
   .n23-g1 { border: 1.5px solid #ff2d95; color: #ff2d95; box-shadow: 0 0 10px rgba(255,45,149,.55), inset 0 0 8px rgba(255,45,149,.25); }
   .n23-g2 { border: 1.5px solid #22d3ee; color: #22d3ee; box-shadow: 0 0 10px rgba(34,211,238,.55), inset 0 0 8px rgba(34,211,238,.25); }
   .n23-g3 { border: 1.5px solid #fbbf24; color: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.5), inset 0 0 8px rgba(251,191,36,.25); }
-  .n23-g4 { border: 1.5px solid #a3e635; color: #a3e635; box-shadow: 0 0 10px rgba(163,230,53,.5), inset 0 0 8px rgba(163,230,53,.25); }</style>
+  .n23-g4 { border: 1.5px solid #a3e635; color: #a3e635; box-shadow: 0 0 10px rgba(163,230,53,.5), inset 0 0 8px rgba(163,230,53,.25); }
+  /* N24 收藏卡册 */
+  .n24-pockets { position: absolute; inset: 26px 22px; background: linear-gradient(#1a1822, #12101a); border: 1px solid #2c2836; border-radius: 6px; padding: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .n24-p { background: #0c0b10; border: 1px solid #26232f; border-radius: 4px; padding: 5px; }
+  .n24-c { border-radius: 3px; overflow: hidden; border: 1.5px solid #3d3a4a; position: relative; height: 84px; }
+  .n24-c.rare { border-color: #e6c979; box-shadow: 0 0 8px rgba(230,201,121,.3); }
+  .n24-g { position: absolute; top: 3px; right: 3px; font-size: 4.5px; padding: 1px 4px; border-radius: 4px; background: rgba(0,0,0,.55); }
+  .n24-g.gem { color: #4ade80; border: 1px solid #4ade80; }
+  .n24-g.nm { color: #94a3b8; border: 1px solid #52525e; }
+  .n24-s { display: flex; justify-content: space-between; font-size: 5px; color: #a9a1b8; padding: 3px 4px 0; }
+  .n24-e { display: flex; align-items: center; justify-content: center; height: 84px; color: #3d3a4a; font-size: 6px; border: 1px dashed #26232f; border-radius: 4px; text-align: center; }
+
+  /* N25 生态缸 */
+  .n25-tank { position: absolute; inset: 24px 26px; background: linear-gradient(#0e2436, #071522 70%); border: 4px solid #101d2b; border-radius: 6px; overflow: hidden; }
+  .n25-fish { position: absolute; width: 22px; height: 10px; border-radius: 50% 60% 60% 50% / 50% 55% 45% 50%; }
+  .n25-fish::after { content: ""; position: absolute; right: -5px; top: 2px; border: 3.5px solid transparent; border-right-color: inherit; }
+  .n25-z { position: absolute; font-size: 5px; color: #7fb6d9; letter-spacing: 1px; }
+  .n25-z span { display: block; font-size: 4.5px; color: #48708c; margin-top: 2px; }
+  .n25-hero { position: absolute; width: 40px; height: 18px; background: #f59e0b; border-radius: 50% 60% 60% 50% / 50% 58% 42% 50%; box-shadow: 0 0 16px rgba(245,158,11,.6); }
+  .n25-hero::after { content: ""; position: absolute; right: -8px; top: 4px; border: 5.5px solid transparent; border-right-color: #f59e0b; }
+
+  /* N26 时刻牌 */
+  .n26-board { position: absolute; inset: 26px 30px; background: #1d1812; border: 3px solid #2c2318; border-radius: 4px; padding: 12px 14px; }
+  .n26-row { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; }
+  .n26-tm { width: 30px; font-size: 6.5px; color: #d9b96a; text-align: right; }
+  .n26-fl { background: linear-gradient(#2e2820, #191510); border-radius: 1.5px; padding: 3px 6px; font-size: 6px; color: #e8dcc3; }
+  .n26-fl.on { color: #ffd97a; }
+  .n26-g { margin-left: auto; font-size: 5.5px; color: #8c7a4e; text-align: center; }
+  .n26-g em { display: block; font-style: normal; color: #d9b96a; font-size: 5px; }
+
+  /* N27 线装函阁 */
+  .n27-cab { position: absolute; inset: 24px 30px; display: flex; gap: 16px; justify-content: center; }
+  .n27-he { width: 88px; }
+  .n27-case { height: 130px; border: 1px solid #4a3b26; border-radius: 2px; position: relative; box-shadow: 0 8px 18px rgba(0,0,0,.5); }
+  .n27-strap { position: absolute; top: 0; bottom: 0; left: 16px; width: 6px; background: #26203a; }
+  .n27-qian { position: absolute; right: 10px; top: -6px; width: 18px; height: 88px; background: #efe6cd; border-radius: 1px; writing-mode: vertical-rl; text-align: center; padding-top: 9px; font-size: 6px; letter-spacing: 2px; color: #3b2f1a; box-shadow: 0 4px 8px rgba(0,0,0,.4); }
+  .n27-cnt { text-align: center; margin-top: 8px; font-size: 5.5px; color: #8a7a5c; }</style>
 </head>
 <body>
   <div class="head">
-    <h1>展示视角 N · 方向选择（14 选 1）</h1>
+    <h1>展示视角 N · 方向选择（12 选 1）</h1>
     <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。大部分基于展示视角暗色基调（深海军金），N14 拼贴画报偏亮暖色。
     迷你样机按比例缩画，<b>完整大图点各卡片下方链接单独打开看</b>。选中后告诉我编号 + 想调整的点（如「选 N15，家具换成台灯书堆」），我再进入实现。</p>
   </div>
@@ -394,36 +430,8 @@
 
     
     
-        <div class="card">
-      <div class="mini" style="--m:#14110c"><span class="mk-title" style="color:#8a7a52">装 订 解 剖 台</span>
-        <div class="n20-desk">
-          <div class="n20-book"><div class="n20-cut"></div></div>
-          <div class="n20-callouts">
-            <div class="n20-co"><b>格式</b><i></i>PDF · EPUB 双格式</div>
-            <div class="n20-co"><b>章节</b><i></i>24 章 · 8.7 万字</div>
-            <div class="n20-co"><b>标注</b><i></i>3 处高亮 · 1 条笔记</div>
-            <div class="n20-co"><b>进度</b><i></i>已读 45% · 累计 31 分钟</div>
-          </div>
-        </div>
-      </div>
-      <div class="info"><h2>N20 · 装订解剖台<em>书的剖面</em></h2>
-        <p>选中一本书像翻开它的解剖图：格式、章节、标注密度、阅读进度全部标注在「剖面」上。展示视角与文件视角的混血——别的方向展示「书有什么」，这个展示「这本书的内部构造」。</p>
-        <span class="pick">选 N20</span> · <a href="n20-binding.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
-    </div>
-
-    <div class="card">
-      <div class="mini" style="--m:#0a0a10"><span class="mk-title" style="color:#64748b">今 晚 读 哪 本</span>
-        <div class="n21-vs">
-          <div class="n21-side hot"><div class="n21-bk" style="background:linear-gradient(150deg,#1e3a5f,#0c1830)"></div><b>乌瞰古文明</b><span>历史 · 未读完</span></div>
-          <div class="n21-mid">VS</div>
-          <div class="n21-side"><div class="n21-bk" style="background:linear-gradient(150deg,#4a2338,#20090f)"></div><b>心理学掌控世界</b><span>心理 · 已读完</span></div>
-        </div>
-      </div>
-      <div class="info"><h2>N21 · 双书擂台<em>对比阅读推荐</em></h2>
-        <p>每次两本书对放（同主题/同作者/一读一未读），你选一本今晚读——选择困难症的对比式解法。功能创新：别的方向展示「藏书」，这个展示「抉择」。</p>
-        <span class="pick">选 N21</span> · <a href="n21-versus.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
-    </div>
-
+        
+    
     <div class="card wide">
       <div class="mini" style="--m:#e8d9b0; height:300px"><span class="mk-title" style="color:#7a5c2e">群 岛 地 图</span>
         <div class="n22-map">
@@ -446,30 +454,72 @@
         <span class="pick">选 N22</span> · <a href="n22-archipelago.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    <div class="card wide">
-      <div class="mini" style="--m:#060608; height:300px"><span class="mk-title" style="color:#ff2d95; letter-spacing:4px">霓 虹 夜 市 · 每本书一块灯牌</span>
-        <div class="n23-street">
-          <div class="n23-sign n23-g1">表象与<br>本质</div>
-          <div class="n23-sign n23-g2">乌瞰<br>古文明</div>
-          <div class="n23-sign n23-g3" style="transform:scale(1.18)">心理学<br>掌控世界</div>
-          <div class="n23-sign n23-g4">预测<br>之书</div>
-          <div class="n23-sign n23-g1">酒的<br>科學</div>
-          <div class="n23-sign n23-g2">犯罪<br>侧写师</div>
-          <div class="n23-sign n23-g4">认知<br>红利</div>
+    
+  </div>
+    <div class="card">
+      <div class="mini" style="--m:#101014"><span class="mk-title" style="color:#e6c979">收 藏 卡 册</span>
+        <div class="n24-pockets">
+          <div class="n24-p"><div class="n24-c rare" style="background:linear-gradient(160deg,#1e3a5f,#0c1830)"><span class="n24-g gem">GEM·在读</span></div><div class="n24-s"><span>乌瞰古文明</span><span>45%</span></div></div>
+          <div class="n24-p"><div class="n24-c" style="background:linear-gradient(160deg,#4a2338,#20090f)"><span class="n24-g nm">NM·未读</span></div><div class="n24-s"><span>预测之书</span><span>0%</span></div></div>
+          <div class="n24-p"><div class="n24-c" style="background:linear-gradient(160deg,#1f4034,#0a1c14)"><span class="n24-g nm">NM·未读</span></div><div class="n24-s"><span>表象与本质</span><span>0%</span></div></div>
+          <div class="n24-p"><div class="n24-e">空位等待<br>下一本好书</div></div>
         </div>
       </div>
-      <div class="info"><h2>N23 · 霓虹夜市<em>赛博灯牌街</em></h2>
-        <p>每本书一块霓虹灯牌，阅读时长 = 亮度，正在读的那块最大最亮。整个产品里唯一的全霓虹配色，视觉冲击最强、个性最张扬；灯牌文字 vs 封面图像——这条街卖的是「气氛」。</p>
-        <span class="pick">选 N23</span> · <a href="n23-neon.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+      <div class="info"><h2>N24 · 收藏卡册<em>卡牌收藏心智</em></h2>
+        <p>每本书一张收藏卡：GEM（在读）/ NM（未开始）即品相，稀有卡发光，空位暗示「还在收集」。不是书架，是集册——翻册即浏览。</p>
+        <span class="pick">选 N24</span> · <a href="n24-binder.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-  </div>
-  <div class="links">
-  <div class="links">
+    <div class="card">
+      <div class="mini" style="--m:#071522"><span class="mk-title" style="color:#7fb6d9">生 态 缸</span>
+        <div class="n25-tank">
+          <div class="n25-hero" style="left:44%; top:38%"></div>
+          <div class="n25-z" style="left:12%; top:30%">心理学<span>124 尾</span></div>
+          <div class="n25-fish" style="left:14%; top:48%; background:#f59e0b"></div>
+          <div class="n25-fish" style="left:24%; top:56%; background:#f59e0b"></div>
+          <div class="n25-z" style="right:12%; top:26%">文明历史<span>31 尾</span></div>
+          <div class="n25-fish" style="right:18%; top:46%; background:#6aa5ff"></div>
+          <div class="n25-z" style="right:20%; bottom:24%">认知科学<span>18 尾</span></div>
+          <div class="n25-fish" style="right:24%; bottom:36%; background:#4ade80"></div>
+          <div class="n25-z" style="left:16%; bottom:24%">社会观察<span>40 尾</span></div>
+          <div class="n25-fish" style="left:20%; bottom:34%; background:#f472b6"></div>
+          <div class="n25-fish" style="left:32%; bottom:40%; background:#f472b6"></div>
+        </div>
+      </div>
+      <div class="info"><h2>N25 · 生态缸<em>活的藏书</em></h2>
+        <p>分类 = 鱼群（一鱼一书），鱼群游动、气泡上浮；正在读的是发光领头鱼。书墙是静态收藏，缸是动态生态——最「活」的方向。</p>
+        <span class="pick">选 N25</span> · <a href="n25-aquarium.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
 
+    <div class="card">
+      <div class="mini" style="--m:#14100c"><span class="mk-title" style="color:#d9b96a">阅 读 时 刻 牌</span>
+        <div class="n26-board">
+          <div class="n26-row"><span class="n26-tm">19:30</span><span class="n26-fl on">乌瞰古文明</span><span class="n26-g">站台 3<em>● 续读</em></span></div>
+          <div class="n26-row"><span class="n26-tm">21:00</span><span class="n26-fl">表象与本质</span><span class="n26-g">站台 7<em>候读</em></span></div>
+          <div class="n26-row"><span class="n26-tm">21:40</span><span class="n26-fl">预测之书</span><span class="n26-g">站台 12<em>新开</em></span></div>
+          <div class="n26-row" style="margin-bottom:0"><span class="n26-tm">22:10</span><span class="n26-fl">苏菲的世界</span><span class="n26-g">站台 4<em>候读</em></span></div>
+        </div>
+      </div>
+      <div class="info"><h2>N26 · 机械时刻牌<em>翻牌发车</em></h2>
+        <p>候车厅大屏：每本书一次出发，机械翻牌切换书名（Split-flap 质感），状态栏显示 续读/候读/新开。把「接下来读什么」做成车站发车——时间感最强。</p>
+        <span class="pick">选 N26</span> · <a href="n26-flapboard.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
 
+    <div class="card">
+      <div class="mini" style="--m:#171310"><span class="mk-title" style="color:#cdbd93">线 装 函 阁</span>
+        <div class="n27-cab">
+          <div class="n27-he"><div class="n27-case" style="background:linear-gradient(160deg,#26314a,#0d1120)"><div class="n27-strap"></div><div class="n27-qian">心理学著述</div></div><div class="n27-cnt">函一 · 凡124册</div></div>
+          <div class="n27-he"><div class="n27-case" style="background:linear-gradient(160deg,#4a2338,#20090f)"><div class="n27-strap"></div><div class="n27-qian">文明旧闻</div></div><div class="n27-cnt">函二 · 凡31册</div></div>
+          <div class="n27-he"><div class="n27-case" style="background:linear-gradient(160deg,#1f4034,#0a1c14)"><div class="n27-strap"></div><div class="n27-qian">格物穷理</div></div><div class="n27-cnt">函三 · 凡18册</div></div>
+        </div>
+      </div>
+      <div class="info"><h2>N27 · 线装函阁<em>中式古籍</em></h2>
+        <p>每个分类一部「函」（书盒），函上贴手写题签竖排书名；点函抽开看内部成册的书。墨色、留白、竖排——与 N5 西式木柜相对的东方答案。</p>
+        <span class="pick">选 N27</span> · <a href="n27-threadbound.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+  <div class="links">
     单独打开大图：
-    <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a><a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a><a href="n7-hero.html" target="_blank">N7</a><a href="n9-starmap.html" target="_blank">N9</a><a href="n10-darkroom.html" target="_blank">N10</a><a href="n12-bookwall.html" target="_blank">N12</a><a href="n15-isometric.html" target="_blank">N15</a><a href="n16-skyline.html" target="_blank">N16</a>
+    <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a><a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a><a href="n7-hero.html" target="_blank">N7</a><a href="n9-starmap.html" target="_blank">N9</a><a href="n10-darkroom.html" target="_blank">N10</a><a href="n12-bookwall.html" target="_blank">N12</a><a href="n15-isometric.html" target="_blank">N15</a><a href="n16-skyline.html" target="_blank">N16</a><a href="n24-binder.html" target="_blank">N24</a><a href="n25-aquarium.html" target="_blank">N25</a><a href="n26-flapboard.html" target="_blank">N26</a><a href="n27-threadbound.html" target="_blank">N27</a>
   </div>
 </body>
 </html>

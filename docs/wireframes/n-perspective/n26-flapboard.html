@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N26 机械时刻牌）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #14100c; color: #e8dcc3; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .head { text-align: center; margin-bottom: 44px; }
+  .head b { font-size: 15px; letter-spacing: 8px; color: #d9b96a; }
+  .head p { font-size: 11px; color: #6b5c3d; margin-top: 8px; }
+  .board { background: #1d1812; border: 6px solid #2c2318; border-radius: 8px; padding: 34px 40px; box-shadow: inset 0 0 50px rgba(0,0,0,.6), 0 24px 60px rgba(0,0,0,.5); }
+  .brow { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+  .brow:last-child { margin-bottom: 0; }
+  .time { width: 96px; text-align: right; font-size: 15px; color: #d9b96a; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .flaps { display: flex; gap: 6px; }
+  .flap { background: linear-gradient(#2e2820, #191510); border-radius: 3px; padding: 9px 13px; font-size: 13px; letter-spacing: 1px;
+          color: #e8dcc3; position: relative; overflow: hidden; box-shadow: inset 0 -1px 0 rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06); }
+  .flap::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,.55); }
+  .flap.on { color: #ffd97a; }
+  .gate { width: 74px; font-size: 13px; text-align: center; color: #8c7a4e; border-left: 1px solid #2c2318; padding-left: 16px; }
+  .gate .st { display: block; font-size: 9.5px; color: #6b5c3d; margin-top: 4px; letter-spacing: 2px; }
+  .st.reading { color: #d9b96a; }
+  .note { margin-top: 26px; font-size: 11px; color: #6b5c3d; text-align: right; letter-spacing: 1px; }
+  .desc { max-width: 640px; margin-top: 56px; font-size: 12.5px; line-height: 2; color: #8a7a5c; text-align: center; }
+  .desc b { color: #c9b98f; }
+</style>
+</head>
+<body>
+  <div class="head"><b>阅 读 时 刻 牌</b><p>DEPARTURES · 机械翻牌 · 每本书是一次即将出发的旅程</p></div>
+  <div class="board">
+    <div class="brow">
+      <div class="time">19:30</div>
+      <div class="flaps"><span class="flap on">乌瞰古文明</span><span class="flap">：</span><span class="flap on">重游古埃及</span></div>
+      <div class="gate">站台 3<span class="st reading">● 续 读</span></div>
+    </div>
+    <div class="brow">
+      <div class="time">21:00</div>
+      <div class="flaps"><span class="flap">表象与本质</span></div>
+      <div class="gate">站台 7<span class="st">候 读</span></div>
+    </div>
+    <div class="brow">
+      <div class="time">21:40</div>
+      <div class="flaps"><span class="flap">预测之书</span></div>
+      <div class="gate">站台 12<span class="st">新 开</span></div>
+    </div>
+    <div class="brow">
+      <div class="time">22:10</div>
+      <div class="flaps"><span class="flap">苏菲的世界</span></div>
+      <div class="gate">站台 4<span class="st">候 读</span></div>
+    </div>
+  </div>
+  <div class="note">「乌瞰古文明」即将出发 —— 已停在 45% 处等你</div>
+  <div class="desc">
+    <b>关键词：机械翻牌 · 读书是出发 · 时刻表把「计划读」具象化。</b><br>
+    候车厅大屏：每本书一次出发，翻牌动画切换书名（机械 Split-flap 质感），状态栏显示
+    续读/候读/新开。把「接下来读什么」做成车站发车——时间感最强的方向，翻牌瞬间是记忆点。
+  </div>
+</body>
+</html>

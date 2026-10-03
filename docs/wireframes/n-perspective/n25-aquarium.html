@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N25 生态缸）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: linear-gradient(#0b1420, #060a12 70%); color: #cfe8f5; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  .tank { position: relative; width: 860px; max-width: 94vw; height: 520px; border-radius: 14px; overflow: hidden;
+          background: linear-gradient(#0e2436, #071522 70%); border: 10px solid #101d2b; box-shadow: inset 0 0 90px rgba(0,0,0,.55), 0 24px 60px rgba(0,0,0,.5); }
+  .light { position: absolute; inset: 0; background: linear-gradient(rgba(120,200,255,.10), transparent 40%); pointer-events: none; }
+  .bub { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: rgba(150,220,255,.35); animation: rise 7s linear infinite; }
+  .bub.b2 { animation-duration: 9s; left: 62%; } .bub.b3 { animation-duration: 11s; left: 40%; } .bub.b4 { animation-duration: 8s; left: 80%; }
+  @keyframes rise { from { transform: translateY(520px); } to { transform: translateY(-20px); } }
+  .zone { position: absolute; text-align: center; cursor: pointer; }
+  .zone .fishes { display: flex; gap: 14px; justify-content: center; margin-bottom: 10px; }
+  .fish { width: 46px; height: 22px; position: relative; border-radius: 50% 60% 60% 50% / 50% 55% 45% 50%; animation: swim 6s ease-in-out infinite alternate; }
+  .fish::after { content: ''; position: absolute; right: -9px; top: 5px; border: 6px solid transparent; border-right-color: inherit; }
+  @keyframes swim { from { transform: translateX(-16px); } to { transform: translateX(16px); } }
+  .z-psy .fish { background: #f59e0b; border-right-color: #f59e0b; }
+  .z-his .fish { background: #6aa5ff; border-right-color: #6aa5ff; }
+  .z-sci .fish { background: #4ade80; border-right-color: #4ade80; }
+  .z-soc .fish { background: #f472b6; border-right-color: #f472b6; }
+  .z-name { font-size: 11px; color: #7fb6d9; letter-spacing: 2px; }
+  .z-count { font-size: 9px; color: #48708c; font-variant-numeric: tabular-nums; }
+  .hero-fish { position: absolute; left: 46%; top: 38%; width: 96px; height: 44px; background: #f59e0b;
+               border-radius: 50% 62% 62% 50% / 50% 58% 42% 50%; cursor: pointer; box-shadow: 0 0 34px rgba(245,158,11,.6);
+               animation: swim 5s ease-in-out infinite alternate; z-index: 3; }
+  .hero-fish::after { content: ''; position: absolute; right: -20px; top: 10px; border: 13px solid transparent; border-right-color: #f59e0b; }
+  .hero-label { position: absolute; left: 46%; top: 55%; transform: translateX(-50%); z-index: 3; text-align: center; }
+  .hero-label b { font-size: 13px; color: #f5e9cf; display: block; }
+  .hero-label span { font-size: 10px; color: #7fb6d9; }
+  .sand { position: absolute; bottom: 0; left: 0; right: 0; height: 46px; background: linear-gradient(#132738, #0a1622); }
+  .weed { position: absolute; bottom: 30px; width: 8px; height: 70px; border-radius: 40%; background: linear-gradient(#1d5a45, #0d2e22); }
+  .desc { max-width: 640px; margin: 34px auto 0; font-size: 12.5px; line-height: 2; color: #48708c; text-align: center; }
+  .desc b { color: #7fb6d9; }
+</style>
+</head>
+<body>
+  <div class="tank">
+    <div class="light"></div>
+    <div class="bub"></div><div class="bub b2"></div><div class="bub b3"></div><div class="bub b4"></div>
+    <div class="weed" style="left:8%"></div><div class="weed" style="left:90%; height:52px"></div><div class="weed" style="left:26%; height:40px"></div>
+    <div class="hero-fish"></div>
+    <div class="hero-label"><b>乌瞰古文明：重游古埃及</b><span>正在读 · 点击聚焦 · 45%</span></div>
+    <div class="zone z-psy" style="left:7%; top:24%"><div class="fishes"><div class="fish"></div><div class="fish"></div><div class="fish"></div></div><div class="z-name">心 理 学</div><div class="z-count">124 尾</div></div>
+    <div class="zone z-his" style="right:10%; top:20%"><div class="fishes"><div class="fish"></div><div class="fish"></div></div><div class="z-name">文 明 历 史</div><div class="z-count">31 尾</div></div>
+    <div class="zone z-sci" style="right:16%; bottom:24%"><div class="fishes"><div class="fish"></div></div><div class="z-name">认 知 科 学</div><div class="z-count">18 尾</div></div>
+    <div class="zone z-soc" style="left:12%; bottom:26%"><div class="fishes"><div class="fish"></div><div class="fish"></div></div><div class="z-name">社 会 观 察</div><div class="z-count">40 尾</div></div>
+    <div class="sand"></div>
+  </div>
+  <div class="desc">
+    <b>关键词：活的藏书 · 分类=鱼群 · 正在读=领头大鱼。</b><br>
+    藏书缸：每个分类一群鱼（一鱼一书），鱼群游动、气泡上浮；正在读的那本是发光的领头鱼。
+    最「活」的方向——书墙是静态的收藏，缸是动态的生态；点鱼群进分类、点大鱼开读。
+  </div>
+</body>
+</html>
