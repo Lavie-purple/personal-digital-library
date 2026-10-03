@@ -12,6 +12,7 @@ const ScannerService = require('../core/services/scanner.service');
 const FileSystemService = require('../core/services/file-system.service');
 const ReadingProgressService = require('../core/services/reading-progress.service');
 const AnnotationService = require('../core/services/annotation.service');
+const { MetadataAiService } = require('../core/services/metadata-ai.service');
 const { createReader } = require('../core/reader');
 const SearchService = require('../core/services/search.service.js');
 
@@ -40,6 +41,7 @@ class AppServices {
     this.readingProgress = new ReadingProgressService({ db });
     this.annotations = new AnnotationService({ db });
     this.search = new SearchService({ db });
+    this.metadataAi = new MetadataAiService({ libraryIndex: this.libraryIndex, db, getConfig: () => this.config });
 
     this.readerHandles = new Map(); // handle → { adapter }
     this.nextHandle = 1;

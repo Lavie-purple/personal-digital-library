@@ -101,6 +101,17 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   handle('search:hasFullText', ({ fileId }) => !!services.db.prepare('SELECT 1 FROM fts_fulltext WHERE file_id = ?').get(fileId));
   handle('search:indexFile', ({ bookId, fileId, text }) => services.search.indexFile(bookId, fileId, String(text || '')));
 
+  // AI 元数据补全（SPEC v1.2）：config 受控写入（键白名单）+ 单书补全
+  handle('config:set', ({ key, value }) => {
+    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase']);
+    if (!ALLOWED.has(key)) throw new Error(`不允许写入的配置项：${key}`);
+    const { saveConfigOverride } = require('../core/config');
+    const { values } = saveConfigOverride(services.userDataDir, { [key]: String(value ?? '') });
+    services.config = values; // 进程内即时生效
+    return { ok: true };
+  });
+  handle('metadata:aiComplete', ({ bookId }) => services.metadataAi.completeBook(Number(bookId)));
+
   handle('library:batchStatus', ({ bookIds, status }) => {
     const run = services.db.transaction(() => {
       const stmt = services.db.prepare("UPDATE book SET reading_status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id = ?");

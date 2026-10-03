@@ -9,7 +9,7 @@
  *  - 时间戳口径：全库统一 UTC ISO-8601（strftime '%Y-%m-%dT%H:%M:%SZ'）
  */
 
-const CURRENT_SCHEMA_VERSION = 4;
+const CURRENT_SCHEMA_VERSION = 5;
 
 const MIGRATIONS = [
   {
@@ -254,6 +254,29 @@ const MIGRATIONS = [
         CREATE TRIGGER trg_book_fts_delete AFTER DELETE ON book BEGIN
           DELETE FROM fts_books WHERE book_id = old.id;
         END;
+      `);
+    },
+  },
+
+  {
+    version: 5,
+    name: 'meta-source-ai',
+    description: "meta_field_source.source 枚举加入 'ai'（AI 元数据补全，SPEC v1.2）；SQLite 无法改 CHECK，走表重建",
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE meta_field_source_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          entity_type TEXT NOT NULL CHECK (entity_type IN ('book','book_file')),
+          entity_id INTEGER NOT NULL,
+          field TEXT NOT NULL,
+          source TEXT NOT NULL CHECK (source IN ('user','import','filename','external','ai')),
+          updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          UNIQUE (entity_type, entity_id, field)
+        );
+        INSERT INTO meta_field_source_new (id, entity_type, entity_id, field, source, updated_at)
+          SELECT id, entity_type, entity_id, field, source, updated_at FROM meta_field_source;
+        DROP TABLE meta_field_source;
+        ALTER TABLE meta_field_source_new RENAME TO meta_field_source;
       `);
     },
   },

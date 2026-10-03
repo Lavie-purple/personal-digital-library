@@ -247,3 +247,54 @@ test('fts_books 触发器同步（迁移 v4）：新导入可搜 / 改名可搜 
     await ws.cleanup();
   }
 });
+
+test('MetadataAiService：ISBN 校验位坏法拒收 / fill-empty-only / source=ai / 服务端原文回显', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const { MetadataAiService } = require('../src/core/services/metadata-ai.service');
+    const entry = await makeEntry(ws.root, '元数据书 - 李四.epub', 'c');
+    const { bookId } = libraryIndex.createBookWithFile({
+      fields: { title: { value: '元数据书', source: 'import' }, author: { value: '原作名', source: 'import' }, publisher: { value: '原出版社', source: 'import' } },
+      entry, format: 'epub',
+    });
+    const svc = new MetadataAiService({
+      libraryIndex, db: ws.db,
+      getConfig: () => ({ aiApiKey: 'test-key', aiModel: 'test-model', aiApiBase: 'https://fake.local' }),
+      fetchImpl: async (url, opts) => {
+        global.__lastReq = { url, body: JSON.parse(opts.body) };
+        return {
+          ok: true,
+          json: async () => ({ choices: [{ message: { content: '```json\n{"author":"AI作者","publisher":"AI出版社","isbn":"9787536692931","publication_date":"2020-13","description":"AI 简介文本","language":"ZH"}\n```' } }] }),
+        };
+      },
+    });
+    const r = await svc.completeBook(bookId);
+    // ISBN 9787536692931 = 9787536692930 改末位 → 校验位必须不过 → 拒收
+    assert.ok(!r.updated.includes('isbn'), '校验位错误的 ISBN 必须被拒收');
+    assert.equal(ws.db.prepare('SELECT isbn FROM book WHERE id = ?').get(bookId).isbn, null, '坏 ISBN 不得入库');
+    // publication_date 2020-13 非法月份 → 拒收
+    assert.ok(!r.updated.includes('publicationDate'), '非法日期必须被拒收');
+    // fill-empty-only：publisher 已有值 → 保留；author 已有值 → 保留
+    assert.ok(r.kept.includes('publisher') && r.kept.includes('author'), '已有字段必须保留不覆盖');
+    assert.equal(ws.db.prepare('SELECT publisher FROM book WHERE id = ?').get(bookId).publisher, '原出版社');
+    // 空字段填上 + source=ai
+    assert.ok(r.updated.includes('description'), '空字段必须填上');
+    assert.equal(ws.db.prepare("SELECT source FROM meta_field_source WHERE entity_type = 'book' AND entity_id = ? AND field = 'description'").get(bookId).source, 'ai');
+    // language 归一化小写
+    assert.equal(ws.db.prepare('SELECT language FROM book WHERE id = ?').get(bookId).language, 'zh');
+    // 提示词带书名与文件名，密钥在 Authorization 头而非 body
+    assert.ok(global.__lastReq.body.messages[1].content.includes('元数据书'));
+    assert.ok(!JSON.stringify(global.__lastReq.body).includes('test-key'));
+
+    // 非 2xx：服务端原文必须回显
+    const svcFail = new MetadataAiService({
+      libraryIndex, db: ws.db,
+      getConfig: () => ({ aiApiKey: 'k', aiModel: 'm', aiApiBase: 'https://fake.local' }),
+      fetchImpl: async () => ({ ok: false, status: 429, text: async () => '{"error":"rate limited"}' }),
+    });
+    await assert.rejects(() => svcFail.completeBook(bookId), /429.*rate limited/, '非 2xx 必须带服务端原文');
+  } finally {
+    await ws.cleanup();
+  }
+});

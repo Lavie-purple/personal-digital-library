@@ -82,4 +82,6 @@ export default {
   assignTag: async () => 1,
   detachTag: async () => 0,
   libraryStats: async () => ({ todayMs: 0, weekMs: 0, totalMs: 0, sessionCount: 0, streakDays: 0, topBooks: [] }),
+  setConfig: async () => ({}),
+  aiCompleteMetadata: async () => { throw new Error('AI 补全在 Electron 内运行（mock 无网络）'); },
 };

@@ -69,6 +69,9 @@ contextBridge.exposeInMainWorld('pdl', {
   detachTag: (bookId, tagId) => invoke('tag:detach', { bookId, tagId }),
   // stats
   libraryStats: () => invoke('stats:library'),
+  // ai metadata
+  setConfig: (key, value) => invoke('config:set', { key, value }),
+  aiCompleteMetadata: (bookId) => invoke('metadata:aiComplete', { bookId }),
   // cover
   saveCover: (bookId, base64) => invoke('cover:save', { bookId, base64 }),
   // annotations

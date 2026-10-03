@@ -971,11 +971,42 @@ async function openDetail(bookId) {
       ${book.annotations.map((a) => `<div class="file-row">[${a.type}] ${escapeHtml(a.selected_text || '')}<br/>${escapeHtml(a.content || '')}</div>`).join('') || '<div class="sub">暂无标注——阅读时选中文本即可添加。</div>'}
       <div class="actions">
         <button class="btn primary" id="btn-read">打开阅读</button>
+        <button class="btn" id="btn-ai-meta">AI 补全</button>
         <button class="btn" id="btn-close-drawer">关闭</button>
       </div>
     </div>`;
   $('#drawer-mask').onclick = closeDrawer;
   $('#btn-close-drawer').onclick = closeDrawer;
+  // AI 补全（异步四态：默认/进行中/成功/失败；无 key 引导录入）
+  const aiBtn = $('#btn-ai-meta');
+  aiBtn.onclick = async () => {
+    const FIELD_ZH = { author: '作者', publisher: '出版社', publicationDate: '出版日期', language: '语言', isbn: 'ISBN', description: '简介' };
+    aiBtn.disabled = true;
+    aiBtn.textContent = '补全中…';
+    try {
+      const r = await api.aiCompleteMetadata(book.id);
+      const zh = (list) => list.map((f) => FIELD_ZH[f] || f).join('、') || '无';
+      alert(`AI 补全完成：\n新填 ${r.updated.length} 项：${zh(r.updated)}\n保留已有 ${r.kept.length} 项：${zh(r.kept)}\nAI 未提供 ${r.skipped.length} 项：${zh(r.skipped)}`);
+      openDetail(book.id); // 重开抽屉刷新字段
+    } catch (err) {
+      const msg = String(err.message || err);
+      if (/未配置 AI API Key/.test(msg)) {
+        const key = prompt('首次使用：粘贴 AI API Key（只存本机 config.json，不上传源码/仓库）：');
+        if (key && key.trim()) {
+          try {
+            await api.setConfig('aiApiKey', key.trim());
+            aiBtn.disabled = false;
+            aiBtn.click(); // 配好即重试
+            return;
+          } catch (e2) { alert('保存 Key 失败：' + (e2.message || e2)); }
+        }
+      } else {
+        alert('AI 补全失败：' + msg);
+      }
+      aiBtn.disabled = false;
+      aiBtn.textContent = 'AI 补全';
+    }
+  };
   overlay.querySelector('[data-change-cat]')?.addEventListener('click', async () => {
     await chooseCategoryDialog([book.id]);
     closeDrawer();
