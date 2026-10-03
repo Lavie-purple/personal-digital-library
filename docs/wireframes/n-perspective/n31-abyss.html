@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N31 阅读深渊）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #000; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; overflow: hidden; position: relative; }
+  .well { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
+  .step { width: 620px; max-width: 90vw; height: 64px; border-radius: 3px; display: flex; align-items: center;
+          padding: 0 26px; gap: 16px; font-size: 12px; }
+  .step .no { font-size: 10px; color: inherit; opacity: .55; font-variant-numeric: tabular-nums; width: 34px; }
+  .step b { font-weight: 600; }
+  .step span { margin-left: auto; opacity: .6; font-size: 11px; }
+  /* 上层 = 已读（亮），向下渐暗 */
+  .z0 { background: #f5efe2; color: #17130b; margin-top: 30px; }
+  .z1 { background: #d9cfae; color: #2b2620; }
+  .z2 { background: #8a8060; color: #14110c; }
+  .z3 { background: #4a4434; color: #c9c4b0; }
+  .z4 { background: #2b2820; color: #8a8578; }
+  .z5 { background: #1a1814; color: #56534a; }
+  .z6 { background: #0f0e0b; color: #3a382f; }
+  .z7 { background: #080806; color: #26241d; }
+  .z8 { background: #040403; color: #171610; }
+  .z9 { background: #020202; color: #0d0c09; }
+  .depth-mark { position: absolute; left: 24px; font-size: 10px; letter-spacing: 2px; color: #3f3f46; }
+  .lamp { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 400px; height: 220px;
+          background: radial-gradient(ellipse at 50% 0%, rgba(255,240,200,.22), transparent 70%); pointer-events: none; }
+  .tip { position: absolute; right: 30px; top: 40px; width: 220px; font-size: 11px; line-height: 2; color: #52525b; }
+  .tip b { color: #a1a1aa; }
+  .desc { position: absolute; bottom: -130px; left: 50%; transform: translateX(-50%); width: 660px; text-align: center;
+          font-size: 12.5px; line-height: 2; color: #52525b; }
+  .desc b { color: #a1a1aa; }
+</style>
+</head>
+<body>
+  <div class="well">
+    <div class="lamp"></div>
+    <div class="depth-mark" style="top:44px">地表 · 0m</div>
+    <div class="depth-mark" style="top:44%">-16m</div>
+    <div class="depth-mark" style="bottom:52px">深渊 · -34m</div>
+    <div class="step z0"><span class="no">01</span><b>乌瞰古文明：重游古埃及</b><span>本周在读 · 31 分钟</span></div>
+    <div class="step z1"><span class="no">02</span><b>逃离心理学</b><span>上月读完 · 24 分钟</span></div>
+    <div class="step z2"><span class="no">03</span><b>鸟瞰古文明重游古埃及</b><span>读完 · 2 小时</span></div>
+    <div class="step z3"><span class="no">04</span><b>心理学掌控世界</b><span>读完很久 · 记忆模糊</span></div>
+    <div class="step z4"><span class="no">05</span><b>犯罪侧写师</b><span>读过 · 细节沉底</span></div>
+    <div class="step z5"><span class="no">06</span><b>高敏感是种天赋</b><span>翻过几页</span></div>
+    <div class="step z6"><span class="no">07</span><b>欲望的美學</b><span>未开始</span></div>
+    <div class="step z7"><span class="no">08</span><b>认知红利</b><span>未开始</span></div>
+    <div class="step z8"><span class="no">09</span><b>预测之书</b><span>未开始</span></div>
+    <div class="step z9"><span class="no">10</span><b>更深处 … 328 本</b><span>光到不了的地方</span></div>
+  </div>
+  <div class="tip"><b>阅读深渊。</b><br>地表的最近读、最亮；越往下越久未读、越暗。
+    「未开始」的 333 本沉在光到不了的深渊里——滚动即潜水，把一本书拉回地表 = 开始读它。</div>
+  <div class="desc">
+    <b>关键词：纵向深渊 · 时间即深度 · 情绪冲击。</b><br>
+    与书塔天际线（N16）正好相反的方向：N16 向上生长是荣耀，这里向下是遗忘与沉睡——
+    把「多久没读」变成可见的深度，最情绪化的数据可视化。滚到底选一本，把它拉回地表。
+  </div>
+</body>
+</html>

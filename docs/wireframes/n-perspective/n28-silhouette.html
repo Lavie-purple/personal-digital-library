@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N28 光影剪影墙）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #060607; color: #d4d4d8; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; padding: 70px 6vw 70px; }
+  .head { text-align: center; margin-bottom: 80px; }
+  .head b { font-size: 15px; letter-spacing: 10px; color: #a1a1aa; }
+  .head p { font-size: 11px; color: #3f3f46; margin-top: 10px; }
+  .scene { position: relative; max-width: 1080px; margin: 0 auto; }
+  .window-light { position: absolute; left: 8%; top: -40px; width: 300px; height: 560px; transform: skewX(-18deg);
+                  background: linear-gradient(rgba(255,244,214,.14), rgba(255,244,214,.03) 70%, transparent); pointer-events: none; }
+  .window-light.w2 { left: auto; right: 14%; transform: skewX(14deg); opacity: .6; }
+  .silhouette { display: flex; align-items: flex-end; justify-content: center; gap: 7px; height: 420px;
+                filter: drop-shadow(0 30px 30px rgba(0,0,0,.8)); }
+  .s { background: #0c0c0e; border: 1px solid #1c1c21; position: relative; cursor: pointer;
+       transition: background .35s, box-shadow .35s; }
+  .s:hover { background: #2e2e38; box-shadow: 0 0 34px rgba(255,244,214,.25); }
+  .s:hover i { color: #e4e4e7; }
+  .s i { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); writing-mode: vertical-rl;
+         font-size: 10.5px; color: #2e2e35; white-space: nowrap; max-height: 200px; overflow: hidden; transition: color .35s; }
+  .v1 { width: 34px; height: 300px; } .v2 { width: 26px; height: 262px; } .v3 { width: 40px; height: 330px; }
+  .v4 { width: 28px; height: 246px; } .v5 { width: 36px; height: 312px; } .v6 { width: 24px; height: 238px; }
+  .v7 { width: 32px; height: 288px; } .v8 { width: 26px; height: 256px; }
+  .floorline { height: 1px; background: linear-gradient(90deg, transparent, #27272a 15%, #27272a 85%, transparent); }
+  .caption { text-align: center; margin-top: 40px; font-size: 11px; color: #3f3f46; letter-spacing: 3px; }
+  .desc { max-width: 640px; margin: 60px auto 0; font-size: 12.5px; line-height: 2; color: #52525b; text-align: center; }
+  .desc b { color: #a1a1aa; }
+</style>
+</head>
+<body>
+  <div class="head"><b>光 影 剪 影 墙</b><p>去色 · 书是剪影 · 光是唯一的主角</p></div>
+  <div class="scene">
+    <div class="window-light"></div>
+    <div class="window-light w2"></div>
+    <div class="silhouette">
+      <div class="s v1"><i>乌瞰古文明</i></div>
+      <div class="s v2"><i>心理学掌控世界</i></div>
+      <div class="s v3"><i>表象与本质</i></div>
+      <div class="s v4"><i>预测之书</i></div>
+      <div class="s v5"><i>高敏感是种天赋</i></div>
+      <div class="s v6"><i>苏菲的世界</i></div>
+      <div class="s v7"><i>犯罪侧写师</i></div>
+      <div class="s v8"><i>认知红利</i></div>
+    </div>
+    <div class="floorline"></div>
+    <div class="caption">午后的光从西窗进来 · 悬停让一本书亮起来</div>
+  </div>
+  <div class="desc">
+    <b>关键词：去色 · 黑白摄影 · 光是唯一主角。</b><br>
+    整面书墙是纯剪影，只有光带在墙上移动（随真实时间变化）。悬停时那本书才「被照亮」——
+    去掉所有颜色之后，光、影、形成为主角。与现有全部彩色方向相反：安静的极致。
+  </div>
+</body>
+</html>

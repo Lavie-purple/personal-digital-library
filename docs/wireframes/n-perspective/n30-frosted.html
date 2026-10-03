@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N30 磨砂玻璃 · 越读越清楚）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #101014; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; padding: 60px 5vw 70px; }
+  .head { text-align: center; margin-bottom: 60px; }
+  .head b { font-size: 15px; letter-spacing: 8px; }
+  .head p { font-size: 11px; color: #52525e; margin-top: 10px; }
+  .grid { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+  .pane { width: 250px; cursor: pointer; }
+  .glass { height: 350px; border-radius: 8px; overflow: hidden; position: relative; border: 1px solid #23232e;
+           background: linear-gradient(160deg, #1e3a5f, #0c1830); }
+  .glass .art { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .glass .art i { display: block; height: 12px; border-radius: 2px; background: rgba(255,255,255,.8); }
+  .glass .art i + i { width: 55%; background: rgba(245,158,11,.8); }
+  .glass .art i + i + i { width: 75%; background: rgba(255,255,255,.35); }
+  .frost { position: absolute; inset: 0; backdrop-filter: blur(14px); background: rgba(16,16,20,.38); transition: backdrop-filter .5s, background .5s; }
+  .pane.p1 .frost { backdrop-filter: blur(1px); background: rgba(16,16,20,0); }
+  .pane.p2 .frost { backdrop-filter: blur(7px); }
+  .pane.p3 .frost { backdrop-filter: blur(16px); background: rgba(16,16,20,.5); }
+  .pane:hover .frost { backdrop-filter: blur(0); background: transparent; }
+  .under { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding: 0 4px; }
+  .under b { font-size: 13px; }
+  .under span { font-size: 10px; color: #52525e; font-variant-numeric: tabular-nums; }
+  .meter { height: 3px; background: #23232e; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: #f59e0b; }
+  .desc { max-width: 640px; margin: 60px auto 0; font-size: 12.5px; line-height: 2; color: #64748b; text-align: center; }
+  .desc b { color: #a1a1aa; }
+</style>
+</head>
+<body>
+  <div class="head"><b>磨 砂 玻 璃</b><p>越读越清楚 · 阅读时长决定一本书的「清晰度」</p></div>
+  <div class="grid">
+    <div class="pane p1">
+      <div class="glass"><div class="art"><i></i><i></i><i></i></div><div class="frost"></div></div>
+      <div class="under"><b>乌瞰古文明</b><span>31 分钟 · 已擦亮</span></div><div class="meter"><i style="width:100%"></i></div>
+    </div>
+    <div class="pane p2">
+      <div class="glass" style="background:linear-gradient(160deg,#4a2338,#20090f)"><div class="art"><i></i><i></i><i></i></div><div class="frost"></div></div>
+      <div class="under"><b>心理学掌控世界</b><span>12 分钟 · 半透</span></div><div class="meter"><i style="width:38%"></i></div>
+    </div>
+    <div class="pane p3">
+      <div class="glass" style="background:linear-gradient(160deg,#1f4034,#0a1c14)"><div class="art"><i></i><i></i><i></i></div><div class="frost"></div></div>
+      <div class="under"><b>预测之书</b><span>0 分钟 · 未擦</span></div><div class="meter"><i style="width:4%"></i></div>
+    </div>
+  </div>
+  <div class="desc">
+    <b>关键词：交互即隐喻 · 越读越清楚。</b><br>
+    每本书隔着一层磨砂玻璃：阅读时长决定模糊度——新书朦胧，常读书清晰透亮；
+    悬停可以「擦亮」任何一本预览。唯一的交互隐喻方向：数据（时长）直接变成视觉（清晰度），
+    一眼看去就知道哪些书是你的老朋友。
+  </div>
+</body>
+</html>
