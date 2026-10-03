@@ -88,4 +88,7 @@ export default {
   getAppInfo: async () => ({ version: 'mock', userDataDir: '', dbPath: '' }),
   getBackfillStatus: async () => ({ total: 0, indexed: 0 }),
   reindexFullText: async () => ({}),
+  startAiBatch: async () => ({ kicked: false, reason: 'mock' }),
+  onAiBatchProgress: () => () => {},
+  createBackup: async () => ({}),
 };

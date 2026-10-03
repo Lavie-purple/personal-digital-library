@@ -77,3 +77,25 @@
   --shadow-card: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .05);
   --shadow-pop: 0 6px 24px rgb(0 0 0 / .14);
 }
+
+/* ══ 夜间主题（管理/主界面叠加，P 静默舱规格；P-5 对比度：正文≥.85、次要≥.60）══ */
+[data-theme="night"] {
+  --bg: #141414;
+  --surface: #1d1d1d;
+  --surface-2: #242424;
+  --ink: #e3e3e3;
+  --ink-muted: #9e9e9e;
+  --line: #333333;
+  --line-strong: #474747;
+  --accent: #6aa5ff;
+  --accent-hover: #8cbaff;
+  --accent-ink: #0b1220;
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / .4), 0 4px 14px rgb(0 0 0 / .3);
+  --shadow-pop: 0 6px 24px rgb(0 0 0 / .5);
+}
+[data-theme="night"] .card,
+[data-theme="night"] .drawer,
+[data-theme="night"] .review-card { background: var(--surface); }

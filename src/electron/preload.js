@@ -76,6 +76,12 @@ contextBridge.exposeInMainWorld('pdl', {
   getAppInfo: () => invoke('app:info'),
   getBackfillStatus: () => invoke('search:backfillStatus'),
   reindexFullText: () => invoke('search:reindex'),
+  startAiBatch: (limit) => invoke('metadata:aiBatch', { limit }),
+  onAiBatchProgress: (listener) => {
+    ipcRenderer.on('ai-batch-progress', listener);
+    return () => ipcRenderer.removeListener('ai-batch-progress', listener);
+  },
+  createBackup: (dir) => invoke('backup:create', { dir }),
   // cover
   saveCover: (bookId, base64) => invoke('cover:save', { bookId, base64 }),
   // annotations

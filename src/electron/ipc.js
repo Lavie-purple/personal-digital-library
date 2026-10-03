@@ -107,7 +107,7 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
 
   // AI 元数据补全（SPEC v1.2）：config 受控写入（键白名单）+ 单书补全
   handle('config:set', ({ key, value }) => {
-    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase']);
+    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase', 'uiTheme']);
     if (!ALLOWED.has(key)) throw new Error(`不允许写入的配置项：${key}`);
     const { saveConfigOverride } = require('../core/config');
     const { values } = saveConfigOverride(services.userDataDir, { [key]: String(value ?? '') });
@@ -115,10 +115,23 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return { ok: true };
   });
   handle('metadata:aiComplete', ({ bookId }) => services.metadataAi.completeBook(Number(bookId)));
+  // 批量 AI 补全：后台串行跑，进度经 webContents 推送（防 invoke 长等待无反馈）
+  handle('metadata:aiBatch', ({ limit }) => {
+    if (services._aiBatchRunning) return { kicked: false, reason: '已有批次在运行' };
+    services._aiBatchRunning = true;
+    const send = (payload) => { try { getWebContents?.()?.send('ai-batch-progress', payload); } catch { /* 窗口已关 */ } };
+    services.metadataAi.completeBatch(Number(limit) || 20, (p) => send({ type: 'progress', ...p }))
+      .then((summary) => send({ type: 'done', summary }))
+      .catch((err) => send({ type: 'error', message: String(err.message || err) }))
+      .finally(() => { services._aiBatchRunning = false; });
+    return { kicked: true };
+  });
+  // 库备份
+  handle('backup:create', ({ dir }) => services.createBackup(dir));
   // 设置页：配置读取（密钥只回 whether-set，不回明文）+ 应用信息 + 索引状态
   handle('config:get', () => {
     const c = services.config;
-    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey };
+    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey, uiTheme: c.uiTheme === 'night' ? 'night' : 'light' };
   });
   handle('app:info', () => {
     const { version } = require('../package.json');

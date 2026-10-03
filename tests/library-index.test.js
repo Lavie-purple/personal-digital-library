@@ -298,3 +298,40 @@ test('MetadataAiService：ISBN 校验位坏法拒收 / fill-empty-only / source=
     await ws.cleanup();
   }
 });
+
+test('MetadataAiService.completeBatch：串行逐本 / 单本失败不中断 / 进度回调', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const { MetadataAiService } = require('../src/core/services/metadata-ai.service');
+    const ids = [];
+    for (let i = 0; i < 3; i++) {
+      const entry = await makeEntry(ws.root, `批量书${i}.epub`, 'c');
+      ids.push(libraryIndex.createBookWithFile({ fields: { title: { value: `批量书${i}`, source: 'import' } }, entry, format: 'epub' }).bookId);
+    }
+    let calls = 0;
+    const svc = new MetadataAiService({
+      libraryIndex, db: ws.db,
+      getConfig: () => ({ aiApiKey: 'k', aiModel: 'm', aiApiBase: 'https://fake.local' }),
+      fetchImpl: async () => {
+        calls++;
+        if (calls === 2) return { ok: false, status: 500, text: async () => 'server boom' }; // 坏法：第 2 本失败
+        return { ok: true, json: async () => ({ choices: [{ message: { content: '{"description":"批量简介"}' } }] }) };
+      },
+    });
+    const progress = [];
+    const summary = await svc.completeBatch(20, (p) => progress.push(p));
+    assert.equal(summary.total, 3);
+    assert.equal(summary.ok, 2, '失败本不计成功');
+    assert.equal(summary.failed, 1, '单本失败必须被记录而非中断');
+    assert.ok(summary.errors[0].includes('server boom'), '失败原因必须带服务端原文');
+    assert.equal(progress.length, 3, '每本都必须有进度回调');
+    assert.deepEqual(progress.map((p) => p.done), [1, 2, 3]);
+    assert.equal(ws.db.prepare("SELECT COUNT(*) n FROM meta_field_source WHERE source = 'ai'").get().n, 2, '成功两本的简介必须入账');
+    // 无 key 必须整体拒绝
+    const svcNoKey = new MetadataAiService({ libraryIndex, db: ws.db, getConfig: () => ({ aiApiKey: '' }), fetchImpl: async () => { throw new Error('不应发请求'); } });
+    await assert.rejects(() => svcNoKey.completeBatch(5), /未配置 AI API Key/);
+  } finally {
+    await ws.cleanup();
+  }
+});

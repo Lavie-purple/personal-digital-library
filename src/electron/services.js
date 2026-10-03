@@ -298,6 +298,40 @@ class AppServices {
     failures.forEach((f) => console.warn('[fts] 失败:', f));
   }
 
+  /**
+   * 库备份（SPEC §安全边界：数据只存本机，备份 = 用户主动导出到自选目录）。
+   * 归档 = library.db（better-sqlite3 backup API 在线一致性快照）+ covers/ 全部封面。
+   * 恢复口径：关闭应用后用备份覆盖 userData 下的同名文件（写入设置页说明）。
+   */
+  async createBackup(dir) {
+    const fsp = require('node:fs/promises');
+    const fs = require('node:fs');
+    const path = require('node:path');
+    const { buildZip } = require('../core/util/zip');
+    if (!dir) throw new Error('备份目录为空');
+    await fsp.mkdir(dir, { recursive: true });
+    const tmpDb = path.join(this.userDataDir, `backup-tmp-${Date.now()}.db`);
+    await this.db.backup(tmpDb);
+    // 备份副本转 DELETE 日志模式：WAL 头的单文件在恢复时缺 -wal/-shm 会打不开（roundtrip 演练证伪过）
+    const Database = require('better-sqlite3');
+    const bk = new Database(tmpDb);
+    bk.pragma('journal_mode = DELETE');
+    bk.close();
+    try {
+      const entries = [{ name: 'library.db', data: await fsp.readFile(tmpDb) }];
+      const covers = await fsp.readdir(this.coversDir).catch(() => []);
+      for (const f of covers) {
+        entries.push({ name: `covers/${f}`, data: await fsp.readFile(path.join(this.coversDir, f)) });
+      }
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      const out = path.join(dir, `pdl-backup-${stamp}.zip`);
+      fs.writeFileSync(out, buildZip(entries));
+      return { file: out, entries: entries.length };
+    } finally {
+      await fsp.rm(tmpDb, { force: true });
+    }
+  }
+
   // ── 冒烟自检（PDL_SMOKE=1：不开窗口，验证原生模块与服务装配，打印后退出）──
 
   selfCheck() {

@@ -121,6 +121,34 @@ class MetadataAiService {
     }
     return result;
   }
+
+  /**
+   * 批量补全缺元数据的书（SPEC 口径：作者或出版社或简介为空即算缺失）。
+   * 串行执行（对接口友好）；单本失败记入 errors 不中断；onProgress({done,total,title})。
+   */
+  async completeBatch(limit = 20, onProgress = null) {
+    const cfg = this.getConfig();
+    if (!cfg.aiApiKey) throw new Error('未配置 AI API Key（config: aiApiKey）');
+    const rows = this.db
+      .prepare(`SELECT id, title FROM book
+                WHERE author IS NULL OR author = '' OR publisher IS NULL OR publisher = ''
+                   OR description IS NULL OR description = ''
+                ORDER BY id LIMIT ?`)
+      .all(Number(limit) || 20);
+    const summary = { total: rows.length, ok: 0, filled: 0, failed: 0, errors: [] };
+    for (let i = 0; i < rows.length; i++) {
+      try {
+        const r = await this.completeBook(rows[i].id);
+        summary.ok += 1;
+        summary.filled += r.updated.length;
+      } catch (err) {
+        summary.failed += 1;
+        summary.errors.push(`${String(rows[i].title).slice(0, 30)} → ${String(err.message || err).slice(0, 120)}`);
+      }
+      if (onProgress) onProgress({ done: i + 1, total: rows.length, title: String(rows[i].title).slice(0, 30) });
+    }
+    return summary;
+  }
 }
 
 module.exports = { MetadataAiService };

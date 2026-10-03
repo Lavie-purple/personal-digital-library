@@ -1010,15 +1010,21 @@ async function openSettingsModal() {
       <label class="set-row"><span>接口地址</span><input id="set-base" type="text" value="${escapeHtml(cfg.aiApiBase || '')}" /></label>
       <div class="set-note">Key 只存本机 config.json；补全时书名/作者会作为提示词发送到该接口（HTTPS）。</div>
       <div class="rv-acts"><button class="btn primary" id="btn-set-save">保存 AI 配置</button></div>
+      <div class="section-title">批量 AI 补全</div>
+      <div class="set-note">对缺元数据（作者/出版社/简介为空）的书逐本调用 AI 补全，串行执行、失败不中断。本数越多耗时越长（每本约 10–20 秒）。</div>
+      <div class="set-row"><span>本次本数</span><input id="set-batch-limit" type="number" value="20" min="1" max="500" /></div>
+      <div class="rv-acts"><button class="btn" id="btn-set-aibatch">开始批量补全</button><span class="set-note" id="ai-batch-progress"></span></div>
       <div class="section-title">全文索引</div>
       <div class="set-note">EPUB/TXT 已索引 <b>${fts.indexed}</b> / ${fts.total} 本；PDF 打开时自动回填。点击「立即回填」在后台补齐缺口。</div>
       <div class="rv-acts"><button class="btn" id="btn-set-reindex">立即回填</button></div>
-      <div class="section-title">库信息</div>
+      <div class="section-title">库信息与备份</div>
       <div class="set-note">
         版本 ${escapeHtml(info.version)}<br/>
         数据目录：${escapeHtml(info.userDataDir)}<br/>
         压测入口（项目目录运行）：<code>node scripts/stress-test.js 2000</code> / <code>20000</code>
       </div>
+      <div class="rv-acts"><button class="btn" id="btn-set-backup">备份到…</button></div>
+      <div class="set-note">备份 = 数据库一致性快照 + 全部封面，打包为 zip 存到自选目录。恢复：关闭应用后用备份内文件覆盖数据目录同名文件。</div>
       <div class="drawer-actions"><button class="btn" id="btn-set-close">关闭</button></div>
     </div>`;
   $('#drawer-mask').onclick = closeDrawer;
@@ -1041,9 +1047,61 @@ async function openSettingsModal() {
       alert('已开始后台回填，完成后可在本页刷新查看覆盖数。');
     } catch (err) { alert('触发失败：' + (err.message || err)); }
   };
+  // 批量 AI 补全：进度经主进程推送（防长任务无反馈）
+  const progEl = overlay.querySelector('#ai-batch-progress');
+  const batchBtn = overlay.querySelector('#btn-set-aibatch');
+  if (api.onAiBatchProgress) {
+    api.onAiBatchProgress((p) => {
+      if (!progEl || !progEl.isConnected) return;
+      if (p.type === 'progress') progEl.textContent = `进度 ${p.done}/${p.total}：${p.title}…`;
+      if (p.type === 'done') {
+        progEl.textContent = `完成：成功 ${p.summary.ok}/${p.summary.total}，新填字段 ${p.summary.filled} 项`;
+        if (p.summary.failed) progEl.textContent += `，失败 ${p.summary.failed}（详见主进程日志）`;
+        batchBtn.disabled = false;
+      }
+      if (p.type === 'error') { progEl.textContent = `失败：${p.message}`; batchBtn.disabled = false; }
+    });
+  }
+  batchBtn.onclick = async () => {
+    const limit = Math.max(1, Math.min(500, Number($('#set-batch-limit').value) || 20));
+    if (!cfg.hasApiKey) { alert('请先保存 AI API Key。'); return; }
+    batchBtn.disabled = true;
+    progEl.textContent = '启动中…';
+    try {
+      const r = await api.startAiBatch(limit);
+      if (!r.kicked) { progEl.textContent = `未启动：${r.reason}`; batchBtn.disabled = false; }
+    } catch (err) {
+      progEl.textContent = `失败：${err.message || err}`;
+      batchBtn.disabled = false;
+    }
+  };
+  // 库备份
+  $('#btn-set-backup').onclick = async () => {
+    try {
+      const dir = await api.pickFolder();
+      if (!dir) return;
+      const r = await api.createBackup(dir);
+      alert(`备份完成：\n${r.file}\n（共 ${r.entries} 个条目：数据库 + 封面）`);
+    } catch (err) { alert('备份失败：' + (err.message || err)); }
+  };
 }
 
 $('#btn-settings')?.addEventListener('click', () => openSettingsModal().catch((e) => alert('打开失败：' + (e.message || e))));
+
+// ── 夜间主题（管理视角叠加层，SPEC v1.4；持久化到本机 config）──
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme === 'night' ? 'night' : '';
+  const btn = $('#theme-toggle');
+  if (btn) btn.textContent = theme === 'night' ? '☀' : '☾';
+}
+
+api.getConfig().then((cfg) => applyTheme(cfg.uiTheme)).catch(() => {});
+$('#theme-toggle')?.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'night' ? 'light' : 'night';
+  applyTheme(next);
+  api.setConfig('uiTheme', next).catch(() => {});
+});
 
 async function doBatch(action) {
   const ids = [...state.selected];
