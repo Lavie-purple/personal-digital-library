@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N11 珍本手册 · 唯一亮色）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #efe8d8; color: #2b2620; font-family: Georgia, 'Times New Roman', 'SimSun', serif; min-height: 100vh; padding: 56px 8vw 80px; }
+  .sheet { max-width: 880px; margin: 0 auto; border: 1px solid #c9bda0; background: #f7f2e5; box-shadow: 0 24px 60px rgba(90,75,40,.25); padding: 54px 60px 60px; position: relative; }
+  .sheet::before { content: ''; position: absolute; inset: 12px; border: 1px solid #d9cdaf; pointer-events: none; }
+  .no { font-size: 11px; letter-spacing: 4px; color: #8c7a4e; text-align: center; }
+  .rule { display: flex; align-items: center; gap: 16px; margin: 18px 0 26px; }
+  .rule::before, .rule::after { content: ''; flex: 1; height: 1px; background: #c9bda0; }
+  .rule i { width: 5px; height: 5px; background: #8c7a4e; transform: rotate(45deg); }
+  .entry { display: grid; grid-template-columns: 150px 1fr; gap: 30px; padding: 30px 0; border-bottom: 1px dashed #d9cdaf; }
+  .entry:last-of-type { border-bottom: none; }
+  .book { width: 150px; height: 212px; border-radius: 2px 5px 5px 2px; box-shadow: 6px 8px 18px rgba(90,75,40,.35), inset -2px 0 0 rgba(0,0,0,.06); position: relative; }
+  .bk1 { background: linear-gradient(160deg, #35507a, #1d2c47); border-left: 5px solid #8c7a4e; }
+  .bk2 { background: linear-gradient(160deg, #6e3a4e, #3d1f2b); border-left: 5px solid #2b2620; }
+  .book .t { position: absolute; inset: 26px 16px; }
+  .book .t i { display: block; height: 9px; background: rgba(247,242,229,.85); margin-bottom: 7px; }
+  .book .t i + i { width: 62%; background: rgba(247,242,229,.4); }
+  .num { font-size: 44px; color: #d4c6a0; line-height: 1; font-style: italic; }
+  .ttl { font-size: 21px; margin: 10px 0 6px; }
+  .who { font-size: 12.5px; color: #7a6c45; letter-spacing: 1px; }
+  .quote { margin: 16px 0 0; font-size: 13.5px; line-height: 2; color: #4a4128; }
+  .quote::before { content: '「'; color: #8c7a4e; }
+  .quote::after { content: '」'; color: #8c7a4e; }
+  .from { font-size: 10.5px; color: #a08d5c; margin-top: 6px; text-align: right; }
+  .ribbon { position: absolute; top: 0; right: 34px; width: 8px; height: 64px; background: #a33c3c; }
+  .ribbon::after { content: ''; position: absolute; bottom: -10px; left: -5px; border: 9px solid transparent; border-top-color: #a33c3c; border-bottom: none; }
+  .foot { text-align: center; font-size: 10.5px; color: #8c7a4e; letter-spacing: 3px; margin-top: 40px; }
+  .desc { max-width: 640px; margin: 50px auto 0; font-size: 12.5px; line-height: 2; color: #7a7261; text-align: center; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+  .desc b { color: #4a4128; }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="ribbon"></div>
+    <div class="no">PERSONAL COLLECTION · CAT. NO. 074</div>
+    <div class="rule"><i></i></div>
+    <div class="entry">
+      <div class="book bk1"><div class="t"><i></i><i></i></div></div>
+      <div>
+        <div class="num">No.074</div>
+        <div class="ttl">乌瞰古文明：重游古埃及</div>
+        <div class="who">奥德·格罗斯·德贝勒 著 · 光明日报出版社 · 2023</div>
+        <div class="quote">尼罗河的定期泛滥塑造了两岸的秩序，也塑造了关于永恒的全部想象。</div>
+        <div class="from">—— 我的批注 · 2026-10-02</div>
+      </div>
+    </div>
+    <div class="entry">
+      <div class="book bk2"><div class="t"><i></i><i></i></div></div>
+      <div>
+        <div class="num">No.109</div>
+        <div class="ttl">表象与本质</div>
+        <div class="who">侯世达 著 · 2019</div>
+        <div class="quote">类比是认知的核心：我们借已知理解未知。</div>
+        <div class="from">—— 我的批注 · 2026-09-18</div>
+      </div>
+    </div>
+    <div class="foot">— 藏 品 目 录 · 摘 句 展 示 —</div>
+  </div>
+  <div class="desc">
+    <b>关键词：唯一亮色方向 · 藏品图录 · 摘句即展品。</b><br>
+    米色纸面 + 衬线排版 + 编号与丝带，每本「珍品」配一句我的批注/摘句。展示的重心从封面转移到
+    <b>你和书的关系</b>（标注、摘句、编号），最安静也最私人；依赖标注数据（正好标注系统已上线）。
+  </div>
+</body>
+</html>

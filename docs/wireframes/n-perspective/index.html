@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>展示视角 N · 方向选择（7 个方向稿）</title>
+<title>展示视角 N · 方向选择（9 个方向稿）</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #f8fafc; color: #0f172a; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; padding: 36px 24px 80px; }
@@ -80,12 +80,48 @@
   .n7-thumbs { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; background: #000; display: flex; align-items: center; gap: 4px; padding: 0 18px; }
   .n7-th { width: 30px; height: 44px; border-radius: 2px; opacity: .4; }
   .n7-th.on { opacity: 1; border-top: 2px solid #f59e0b; }
+
+  /* N8 翻阅台 */
+  .n8-desk { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); width: 320px; height: 170px; }
+  .n8-pg { float: left; width: 50%; height: 100%; background: linear-gradient(#f5efdd, #ece3cb); box-shadow: 0 10px 24px rgba(0,0,0,.55); }
+  .n8-pg.l { border-radius: 4px 0 0 4px; transform: perspective(700px) rotateY(5deg); transform-origin: right; }
+  .n8-pg.r { float: right; border-radius: 0 4px 4px 0; transform: perspective(700px) rotateY(-5deg); transform-origin: left; }
+  .n8-pg .ln { height: 5px; border-radius: 1.5px; background: rgba(59,52,35,.26); margin: 8px 14px 0; }
+  .n8-pg .q { margin: 12px 14px 0; font-size: 6.5px; color: #4a4128; line-height: 1.7; }
+  .n8-annot { position: absolute; right: 26px; top: 44px; width: 74px; background: #fbf6e4; border-left: 2px solid #b09a5f; padding: 5px 6px; font-size: 5px; color: #5c5136; line-height: 1.6; transform: rotate(1.2deg); box-shadow: 0 4px 10px rgba(0,0,0,.3); }
+  .n8-under { position: absolute; bottom: 14px; width: 100%; text-align: center; font-size: 7.5px; color: #8a7a52; }
+
+  /* N9 星图 */
+  .n9-star { position: absolute; border-radius: 50%; }
+  .n9-panel { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 118px; background: rgba(10,14,24,.9); border: 1px solid #1e293b; border-radius: 5px; padding: 8px 10px; }
+  .n9-panel b { font-size: 7.5px; color: #f1f5f9; display: block; margin: 3px 0 2px; }
+  .n9-panel span { font-size: 5.5px; color: #64748b; }
+  .n9-panel .ov { font-size: 5.5px; color: #94a3b8; line-height: 1.6; margin: 4px 0; }
+  .n9-go { font-size: 5.5px; padding: 2px 8px; border-radius: 6px; background: #f59e0b; color: #0b0d13; display: inline-block; }
+
+  /* N10 暗房 */
+  .n10-film { position: absolute; left: 16px; right: 16px; top: 46px; background: #131316; border-radius: 4px; padding: 8px 12px; }
+  .n10-frames { display: flex; gap: 7px; }
+  .n10-fr { flex: 1; }
+  .n10-shot { height: 58px; border-radius: 2px; }
+  .n10-holes { display: flex; justify-content: space-between; margin: 3px 2px; }
+  .n10-holes i { width: 5px; height: 3.5px; background: #060607; border-radius: 1px; }
+  .n10-cap { font-size: 5.5px; color: #52525b; text-align: center; margin-top: 3px; }
+
+  /* N11 珍本 */
+  .n11-sheet { position: absolute; inset: 20px 40px; background: #f7f2e5; border: 1px solid #c9bda0; box-shadow: 0 10px 30px rgba(90,75,40,.3); padding: 12px 18px; }
+  .n11-no { font-size: 5px; letter-spacing: 2px; color: #8c7a4e; text-align: center; }
+  .n11-entry { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #d9cdaf; }
+  .n11-book { flex: none; width: 40px; height: 56px; border-radius: 1px 3px 3px 1px; border-left: 2px solid #8c7a4e; }
+  .n11-num { font-size: 11px; color: #d4c6a0; font-style: italic; }
+  .n11-ttl { font-size: 8.5px; color: #2b2620; }
+  .n11-q { font-size: 6px; color: #4a4128; margin-top: 3px; line-height: 1.6; }
 </style>
 </head>
 <body>
   <div class="head">
-    <h1>展示视角 N · 方向选择（7 选 1）</h1>
-    <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。全部基于展示视角暗色基调（深海军金）。
+    <h1>展示视角 N · 方向选择（9 选 1）</h1>
+    <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。大部分基于展示视角暗色基调（深海军金），N11 珍本手册是唯一亮色方向。
     迷你样机按比例缩画，<b>完整大图点各卡片下方链接单独打开看</b>。选中后告诉我编号 + 想调整的点（如「选 N3，书脊廊放右侧」），我再进入实现。</p>
   </div>
   <div class="grid">
@@ -123,42 +159,8 @@
         <span class="pick">选 N2</span> · <a href="n2-coverwall.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    <div class="card wide">
-      <div class="mini" style="--m:#0b0d13; height:320px"><span class="mk-title" style="left:120px; width:auto; letter-spacing:3px">书 脊 剧 场</span>
-        <div class="n3-shelf">
-          <div class="n3-sp g1" style="background:#1e3a5f">乌瞰古文明</div>
-          <div class="n3-sp on" style="background:#4a2338">心理学掌控世界</div>
-          <div class="n3-sp" style="background:#1f4034">高敏感是种天赋</div>
-          <div class="n3-sp" style="background:#3a3a52">表象与本质</div>
-          <div class="n3-sp" style="background:#5f4a1e">预测之书</div>
-        </div>
-        <div class="n3-stage">
-          <div class="n3-glow"></div>
-          <div class="n3-cover"></div>
-          <div class="n3-t">心理学掌控世界</div>
-          <div class="n3-a">金圣荣 · 开始阅读 / 查看详情</div>
-        </div>
-      </div>
-      <div class="info"><h2>N3 · 书脊剧场<em>推荐 · 侧廊漫步 + 舞台聚焦</em></h2>
-        <p>左侧竖排书脊的「书架侧面」（真实书架隐喻，338 本一眼扫过），右侧聚光舞台只看一本：详情 + 开始阅读。隐喻与效率兼得，方向键在书脊廊中漫步、回车开读。</p>
-        <span class="pick">选 N3</span> · <a href="n3-theater.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
-    </div>
-
-    <div class="card">
-      <div class="mini" style="--m:#0c0e14"><span class="mk-title">时 光 长 卷</span>
-        <div class="n4-axis"></div>
-        <div class="n4-b" style="left:26px"><div class="n4-c" style="background:linear-gradient(150deg,#1e3a5f,#0c1830)"></div><div class="n4-stem"></div><div class="n4-yr">1996 苏菲的世界</div></div>
-        <div class="n4-b" style="left:130px"><div class="n4-c alt" style="background:linear-gradient(150deg,#4a2338,#20090f)"></div><div class="n4-stem"></div><div class="n4-yr">2005 下流社会</div></div>
-        <div class="n4-b" style="left:236px"><div class="n4-c" style="background:linear-gradient(150deg,#1f4034,#0a1c14)"></div><div class="n4-stem"></div><div class="n4-yr">2019 高敏感</div></div>
-        <div class="n4-b" style="left:342px"><div class="n4-c alt" style="background:linear-gradient(150deg,#5f4a1e,#2a2010)"></div><div class="n4-stem"></div><div class="n4-yr">2024 预测之书</div></div>
-        <div class="n4-era" style="left:60px">1990s</div><div class="n4-era" style="left:180px">2000s</div>
-        <div class="n4-era" style="left:300px">2010s</div><div class="n4-era" style="left:400px">2020s</div>
-      </div>
-      <div class="info"><h2>N4 · 时光长卷<em>年代轴</em></h2>
-        <p>书按出版年份立在时间轴上，横向漫游三十年。「我的 2023」一目了然，故事性强；依赖出版日期元数据，检索效率低，纯展示向。</p>
-        <span class="pick">选 N4</span> · <a href="n4-timeline.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
-    </div>
-
+    
+    
     <div class="card">
       <div class="mini" style="--m:#0d0b09"><span class="mk-title" style="color:#d4a04a">陈 列 柜</span>
         <div class="n5-case">
@@ -232,10 +234,82 @@
         <span class="pick">选 N7</span> · <a href="n7-hero.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
+    <div class="card">
+      <div class="mini" style="--m:#171310"><span class="mk-title" style="color:#8a7a52">翻 阅 台</span>
+        <div class="n8-desk">
+          <div class="n8-pg l"><div class="ln"></div><div class="ln" style="width:75%"></div><div class="ln"></div><div class="ln" style="width:60%"></div><div class="ln"></div></div>
+          <div class="n8-pg r"><div class="q">「尼罗河的定期泛滥塑造了两岸的秩序，也塑造了关于永恒的全部想象。」</div><div class="ln" style="margin-top:10px"></div><div class="ln" style="width:70%"></div></div>
+          <div class="n8-annot">我的批注：可并列《人类简史》河流文明章节</div>
+          <div style="clear:both"></div>
+        </div>
+        <div class="n8-under">← 翻页 · 摊开的两页就是展示主体 · 我的标注浮在页边</div>
+      </div>
+      <div class="info"><h2>N8 · 翻阅台<em>摊开的书</em></h2>
+        <p>展示「正在被阅读的书」：纸面双页摊开 + 我的批注浮在页边，方向键翻页。最安静亲密的方向，把「读」本身当成展品；单书视角，浏览全库靠翻页。</p>
+        <span class="pick">选 N8</span> · <a href="n8-desk.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card">
+      <div class="mini" style="--m:#04060d"><span class="mk-title" style="color:#3d475e">书 籍 星 图</span>
+        <div class="n9-star" style="left:34%; top:36%; width:14px; height:14px; background:#f59e0b"></div>
+        <div class="n9-star" style="left:44%; top:28%; width:8px; height:8px; background:#f59e0b"></div>
+        <div class="n9-star" style="left:26%; top:52%; width:10px; height:10px; background:#f59e0b"></div>
+        <div class="n9-star" style="left:58%; top:44%; width:12px; height:12px; background:#6aa5ff"></div>
+        <div class="n9-star" style="left:68%; top:30%; width:8px; height:8px; background:#6aa5ff"></div>
+        <div class="n9-star" style="left:20%; top:30%; width:7px; height:7px; background:#4ade80"></div>
+        <div class="n9-star" style="left:48%; top:58%; width:9px; height:9px; background:#f472b6"></div>
+        <div class="n9-panel"><span class="n9-go">心理学星域</span><b>乌瞰古文明</b><span>奥德·格罗斯·德贝勒 · 已读 45%</span>
+          <div class="ov">跟随 70 幅复原图漫游尼罗河沿岸……</div><span class="n9-go">飞往此书</span></div>
+      </div>
+      <div class="info"><h2>N9 · 书籍星图<em>抽象可视化</em></h2>
+        <p>每本书一颗星：颜色 = 分类、大小 = 厚度、亮度 = 阅读时长，星域即分类。最「数据美学」的方向；抽象程度也最高，适合当第二展示层而非唯一入口。</p>
+        <span class="pick">选 N9</span> · <a href="n9-starmap.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card wide">
+      <div class="mini" style="--m:#09090b; height:300px"><span class="mk-title" style="color:#a1a1aa; letter-spacing:3px">暗 房 灯 箱 · 悬停显影</span>
+        <div class="n10-film">
+          <div class="n10-frames">
+            <div class="n10-fr"><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="n10-shot" style="background:linear-gradient(150deg,#0c1830,#e0c26a)"></div><div class="n10-cap">鸢尾花书 · 31分</div><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="n10-fr"><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="n10-shot" style="background:linear-gradient(150deg,#20090f,#d98bab)"></div><div class="n10-cap">逃离心理学 · 24分</div><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="n10-fr"><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="n10-shot" style="background:linear-gradient(150deg,#0a1c14,#8fe3b1)"></div><div class="n10-cap">鸟瞰古文明 · 1分</div><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="n10-fr"><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="n10-shot" style="background:linear-gradient(150deg,#16162a,#c3c3f0)"></div><div class="n10-cap">下流社会 · AI已补</div><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="n10-fr"><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="n10-shot" style="background:linear-gradient(150deg,#2a2010,#e8d49a)"></div><div class="n10-cap">预测之书 · 未开始</div><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+            <div class="n10-fr"><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="n10-shot" style="background:linear-gradient(150deg,#1a0a0e,#a58fb8)"></div><div class="n10-cap">欲望的美學</div><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="info"><h2>N10 · 暗房灯箱<em>显影隐喻</em></h2>
+        <p>每次阅读是一段胶卷：封面以负片挂在片孔之间，悬停显影成正片，灯箱亮度随阅读时长渐亮。展示视角里最有叙事的一条——这卷胶片拍的是你的时间。</p>
+        <span class="pick">选 N10</span> · <a href="n10-darkroom.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card wide">
+      <div class="mini" style="--m:#efe8d8"><span class="mk-title" style="color:#8c7a4e">珍 本 手 册 · 唯一亮色</span>
+        <div class="n11-sheet">
+          <div class="n11-no">PERSONAL COLLECTION · CAT. NO. 074</div>
+          <div class="n11-entry">
+            <div class="n11-book" style="background:linear-gradient(160deg,#35507a,#1d2c47)"></div>
+            <div><div class="n11-num">No.074</div><div class="n11-ttl">乌瞰古文明：重游古埃及 · 奥德·格罗斯·德贝勒</div>
+            <div class="n11-q">「尼罗河的定期泛滥塑造了两岸的秩序，也塑造了关于永恒的全部想象。」—— 我的批注</div></div>
+          </div>
+          <div class="n11-entry" style="border-bottom:none">
+            <div class="n11-book" style="background:linear-gradient(160deg,#6e3a4e,#3d1f2b)"></div>
+            <div><div class="n11-num">No.109</div><div class="n11-ttl">表象与本质 · 侯世达</div>
+            <div class="n11-q">「类比是认知的核心：我们借已知理解未知。」—— 我的批注</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="info"><h2>N11 · 珍本手册<em>唯一亮色 · 藏品图录</em></h2>
+        <p>米色纸面 + 衬线排版 + 编号丝带，每本「珍品」配一句我的批注/摘句。展示重心从封面转移到<b>你和书的关系</b>，最安静也最私人；依赖标注数据（标注系统已上线）。</p>
+        <span class="pick">选 N11</span> · <a href="n11-catalog.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
   </div>
   <div class="links">
+
     单独打开大图：
-    <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a><a href="n3-theater.html" target="_blank">N3</a><a href="n4-timeline.html" target="_blank">N4</a><a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a><a href="n7-hero.html" target="_blank">N7</a>
+    <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a><a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a><a href="n7-hero.html" target="_blank">N7</a>
   </div>
 </body>
 </html>

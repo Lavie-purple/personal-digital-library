@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N10 暗房灯箱）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #09090b; color: #a1a1aa; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; padding: 34px 5vw 60px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 26px; }
+  .head b { font-size: 13px; letter-spacing: 5px; color: #d4d4d8; }
+  .head span { font-size: 11px; color: #52525b; }
+  .film { background: #131316; border-radius: 8px; padding: 18px 22px; margin-bottom: 26px; box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+  .film .strip-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .film .strip-head b { font-size: 12px; color: #e4e4e7; }
+  .film .strip-head span { font-size: 10.5px; color: #52525b; font-variant-numeric: tabular-nums; }
+  .frames { display: flex; gap: 14px; overflow-x: hidden; }
+  .frame { flex: none; width: 196px; }
+  .hole-row { display: flex; justify-content: space-between; margin: 0 4px 7px; }
+  .hole-row.b { margin: 7px 4px 0; }
+  .hole { width: 12px; height: 8px; border-radius: 1.5px; background: #060607; }
+  .shot { height: 128px; border-radius: 3px; position: relative; overflow: hidden; cursor: pointer; }
+  .shot .neg { position: absolute; inset: 0; transition: filter .18s, transform .18s; }
+  .frame:hover .shot { outline: 2px solid #fbbf24; outline-offset: 2px; }
+  .frame:hover .neg { filter: none; transform: scale(1.03); }
+  .neg.n1 { background: linear-gradient(150deg, #0c1830, #e0c26a); }
+  .neg.n2 { background: linear-gradient(150deg, #20090f, #d98bab); }
+  .neg.n3 { background: linear-gradient(150deg, #0a1c14, #8fe3b1); }
+  .neg.n4 { background: linear-gradient(150deg, #16162a, #c3c3f0); }
+  .neg.n5 { background: linear-gradient(150deg, #2a2010, #e8d49a); }
+  .caption { display: flex; justify-content: space-between; font-size: 10px; color: #52525b; margin-top: 7px; font-variant-numeric: tabular-nums; }
+  .caption b { color: #a1a1aa; font-weight: 500; }
+  .desc { max-width: 640px; margin: 40px auto 0; font-size: 12.5px; line-height: 2; color: #64748b; }
+  .desc b { color: #a1a1aa; }
+</style>
+</head>
+<body>
+  <div class="head"><b>暗 房 灯 箱</b><span>胶片 = 阅读会话 · 悬停负片显影为正片</span></div>
+  <div class="film">
+    <div class="strip-head"><b>本 周 胶 卷</b><span>2026-09-28 ~ 10-04 · 3 卷</span></div>
+    <div class="frames">
+      <div class="frame"><div class="hole-row"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div>
+        <div class="shot"><div class="neg n1"></div></div><div class="caption"><b>鸢尾花书第三册</b><span>31 分</span></div>
+        <div class="hole-row b"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div></div>
+      <div class="frame"><div class="hole-row"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div>
+        <div class="shot"><div class="neg n2"></div></div><div class="caption"><b>逃离心理学</b><span>24 分</span></div>
+        <div class="hole-row b"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div></div>
+      <div class="frame"><div class="hole-row"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div>
+        <div class="shot"><div class="neg n3"></div></div><div class="caption"><b>鸟瞰古文明</b><span>1 分</span></div>
+        <div class="hole-row b"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div></div>
+      <div class="frame"><div class="hole-row"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div>
+        <div class="shot"><div class="neg n4"></div></div><div class="caption"><b>下流社会</b><span>AI 简介已补</span></div>
+        <div class="hole-row b"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div></div>
+      <div class="frame"><div class="hole-row"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div>
+        <div class="shot"><div class="neg n5"></div></div><div class="caption"><b>预测之书</b><span>未开始</span></div>
+        <div class="hole-row b"><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i><i class="hole"></i></div></div>
+    </div>
+  </div>
+  <div class="desc">
+    <b>关键词：显影隐喻 · 阅读即曝光。</b><br>
+    每次阅读是一段胶卷，书封面以「负片」挂在片孔之间，悬停显影成正片；灯箱亮度随阅读时长渐亮（读过越多次越亮）。
+    展示视角里最有叙事的一条：这卷胶片拍的是你的时间。
+  </div>
+</body>
+</html>

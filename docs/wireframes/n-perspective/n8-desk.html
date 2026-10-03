@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N8 翻阅台）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: radial-gradient(1200px 700px at 50% 30%, #1a1712, #0c0a07 75%); color: #e2e8f0;
+         font-family: Georgia, 'Times New Roman', 'SimSun', serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  .desk { position: relative; width: 820px; max-width: 92vw; perspective: 1400px; }
+  .page { width: 50%; height: 470px; background: linear-gradient(#f5efdd, #ece3cb); position: relative;
+          box-shadow: 0 24px 60px rgba(0,0,0,.65); }
+  .page.l { float: left; border-radius: 6px 0 0 6px; transform: rotateY(6deg); transform-origin: right; }
+  .page.r { float: right; border-radius: 0 6px 6px 0; transform: rotateY(-6deg); transform-origin: left;
+            background: linear-gradient(230deg, #f5efdd, #e8dec2); }
+  .spine-shadow { position: absolute; left: 50%; top: 0; bottom: 0; width: 46px; transform: translateX(-50%); z-index: 2;
+                  background: linear-gradient(90deg, transparent, rgba(0,0,0,.28) 45%, rgba(0,0,0,.34) 52%, transparent); }
+  .page .pad { padding: 44px 36px; color: #3b3423; }
+  .page .h { font-size: 13px; letter-spacing: 4px; color: #8a7a52; margin-bottom: 16px; }
+  .page .ln { height: 10px; border-radius: 2px; background: rgba(59,52,35,.28); margin-bottom: 9px; }
+  .page .ln.w60 { width: 60%; } .page .ln.w80 { width: 80%; }
+  .page.r .quote { margin: 26px 0 0; font-size: 15px; line-height: 2; color: #4a4128; font-style: normal; }
+  .page.r .quote::before { content: '「'; color: #b09a5f; }
+  .page.r .quote::after { content: '」'; color: #b09a5f; }
+  .annot { position: absolute; right: 26px; top: 90px; width: 190px; background: #fbf6e4; border-left: 3px solid #b09a5f;
+           padding: 12px 14px; font-size: 11.5px; color: #5c5136; line-height: 1.8; box-shadow: 0 10px 26px rgba(0,0,0,.35); transform: rotate(1.2deg); }
+  .annot .who { font-size: 10px; color: #a08d5c; margin-top: 6px; }
+  .fold { clear: both; }
+  .under { margin-top: 34px; display: flex; gap: 26px; align-items: center; font-size: 12.5px; color: #8a7a52; }
+  .under span { padding: 8px 24px; border: 1px solid #5a4f35; border-radius: 20px; cursor: pointer; }
+  .under span.pri { background: #b09a5f; color: #17130b; border-color: #b09a5f; font-weight: 600; }
+  .hint { margin-top: 18px; font-size: 11px; color: #5a5340; }
+</style>
+</head>
+<body>
+  <div class="desk">
+    <div class="page l"><div class="pad"><div class="h">第 74 页 · 乌瞰古文明</div>
+      <div class="ln"></div><div class="ln w80"></div><div class="ln"></div><div class="ln w60"></div>
+      <div class="ln" style="margin-top:18px"></div><div class="ln w80"></div><div class="ln w60"></div>
+      <div class="ln" style="margin-top:18px"></div><div class="ln"></div><div class="ln w80"></div>
+    </div></div>
+    <div class="spine-shadow"></div>
+    <div class="page r"><div class="pad"><div class="h">第 75 页</div>
+      <div class="quote">尼罗河的定期泛滥塑造了两岸的秩序，也塑造了关于永恒的全部想象。</div>
+      <div class="ln" style="margin-top:22px"></div><div class="ln w80"></div><div class="ln w60"></div>
+    </div>
+    <div class="annot">看到这里想到《人类简史》的河流文明章节——可以并列阅读。<div class="who">我的笔记 · 10-02</div></div>
+    </div>
+    <div class="fold"></div>
+  </div>
+  <div class="under"><span class="pri">继续阅读</span><span>上一处标注</span><span>书架</span></div>
+  <div class="hint">方向键翻页 · 摊开的两页就是展示主体 · 我的标注浮在页边</div>
+</body>
+</html>

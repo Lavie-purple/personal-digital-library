@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N9 书籍星图）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: radial-gradient(900px 500px at 30% 20%, #101628, #04060d 70%); color: #cbd5e1;
+         font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; overflow: hidden; position: relative; }
+  .star { position: absolute; border-radius: 50%; cursor: pointer; transition: box-shadow .2s, transform .2s; }
+  .star:hover, .star.on { transform: scale(1.35); }
+  .g-psy { background: #f59e0b; } .g-his { background: #6aa5ff; } .g-sci { background: #4ade80; }
+  .g-soc { background: #f472b6; } .g-art { background: #a78bfa; }
+  .star.on, .star:hover { box-shadow: 0 0 0 6px rgba(245,158,11,.12), 0 0 18px rgba(245,158,11,.8); }
+  .field { position: absolute; font-size: 10px; letter-spacing: 3px; color: #3d475e; }
+  .line { position: absolute; height: 1px; background: linear-gradient(90deg, rgba(245,158,11,.5), transparent); transform-origin: 0 50%; }
+  .panel { position: absolute; right: 34px; top: 50%; transform: translateY(-50%); width: 300px; background: rgba(10,14,24,.88);
+           border: 1px solid #1e293b; border-radius: 10px; padding: 22px 24px; backdrop-filter: blur(6px); }
+  .panel .cat { font-size: 10px; letter-spacing: 3px; color: #f59e0b; }
+  .panel h2 { font-size: 17px; margin: 8px 0 6px; color: #f1f5f9; }
+  .panel .meta { font-size: 11px; color: #64748b; }
+  .panel .ov { font-size: 11.5px; line-height: 1.9; color: #94a3b8; margin: 14px 0; }
+  .panel .go { font-size: 12px; padding: 8px 22px; border-radius: 18px; background: #f59e0b; color: #0b0d13; font-weight: 600; display: inline-block; }
+  .legend { position: absolute; left: 34px; bottom: 26px; display: flex; gap: 18px; font-size: 10.5px; color: #64748b; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .hint { position: absolute; left: 34px; top: 26px; font-size: 11px; color: #3d475e; }
+</style>
+</head>
+<body>
+  <div class="hint">星图 · 每颗星 = 一本书 · 颜色 = 分类 · 大小 = 厚度 · 滚轮缩放星域</div>
+  <span class="field" style="left:14%; top:22%">心理学</span>
+  <span class="field" style="left:52%; top:14%">文明与历史</span>
+  <span class="field" style="left:70%; top:62%">认知科学</span>
+  <span class="field" style="left:24%; top:66%">社会观察</span>
+  <div class="star g-psy on" style="left:30%; top:34%; width:18px; height:18px"></div>
+  <div class="star g-psy" style="left:38%; top:44%; width:10px; height:10px"></div>
+  <div class="star g-psy" style="left:24%; top:52%; width:13px; height:13px"></div>
+  <div class="star g-psy" style="left:44%; top:28%; width:9px; height:9px"></div>
+  <div class="line" style="left:30.8%; top:35.5%; width:140px"></div>
+  <div class="star g-his" style="left:56%; top:36%; width:15px; height:15px"></div>
+  <div class="star g-his" style="left:63%; top:26%; width:10px; height:10px"></div>
+  <div class="star g-sci" style="left:74%; top:50%; width:12px; height:12px"></div>
+  <div class="star g-soc" style="left:30%; top:64%; width:11px; height:11px"></div>
+  <div class="star g-art" style="left:48%; top:58%; width:9px; height:9px"></div>
+  <div class="panel">
+    <div class="cat">心理学 · 124 本星域</div>
+    <h2>乌瞰古文明</h2>
+    <div class="meta">奥德·格罗斯·德贝勒 · 2023 · 已读 45%</div>
+    <div class="ov">跟随 70 幅复原图漫游尼罗河沿岸，将考古成果与艺术相结合，全景式呈现鲜活的古埃及文明……</div>
+    <span class="go">飞往此书</span>
+  </div>
+  <div class="legend">
+    <span><i class="g-psy"></i>心理学</span><span><i class="g-his"></i>文明与历史</span>
+    <span><i class="g-sci"></i>认知科学</span><span><i class="g-soc"></i>社会观察</span><span><i class="g-art"></i>艺术</span>
+  </div>
+</body>
+</html>
