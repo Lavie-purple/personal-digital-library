@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N22 群岛地图）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #d4c49a; color: #3b2f1a; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; overflow: hidden; position: relative; }
+  .map { position: absolute; inset: 0; }
+  svg { width: 100%; height: 100%; display: block; }
+  .compass { position: absolute; right: 40px; top: 36px; text-align: center; color: #7a5c2e; font-size: 11px; letter-spacing: 2px; }
+  .compass .n { font-size: 20px; }
+  .legend { position: absolute; left: 40px; bottom: 30px; background: rgba(247,242,229,.75); border: 1px solid #b09a5f; border-radius: 4px; padding: 12px 18px; font-size: 11px; line-height: 2; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .title { position: absolute; left: 40px; top: 28px; font-size: 22px; letter-spacing: 6px; color: #5c4322; font-weight: 700; }
+  .title small { display: block; font-size: 10.5px; letter-spacing: 3px; color: #8c6f3e; margin-top: 4px; }
+  .pop { position: absolute; left: 44%; top: 30%; width: 260px; background: rgba(247,242,229,.94); border: 1px solid #b09a5f; border-radius: 5px; padding: 16px 18px; box-shadow: 0 16px 40px rgba(60,45,20,.35); }
+  .pop .cat { font-size: 10px; letter-spacing: 3px; color: #8c6f3e; }
+  .pop h3 { font-size: 15px; margin: 6px 0 4px; }
+  .pop .who { font-size: 11px; color: #7a5c2e; }
+  .pop .ov { font-size: 11px; line-height: 1.8; color: #5c4a28; margin: 10px 0; }
+  .pop .go { font-size: 11px; background: #8c6f3e; color: #f7f2e5; padding: 5px 16px; border-radius: 12px; display: inline-block; }
+  .hint { position: absolute; right: 40px; bottom: 30px; font-size: 10.5px; color: #8c6f3e; }
+</style>
+</head>
+<body>
+  <div class="map">
+    <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice">
+      <rect width="1440" height="800" fill="#e8d9b0"/>
+      <!-- 海浪纹理 -->
+      <g stroke="#c9b586" stroke-width="1" opacity=".5" fill="none">
+        <path d="M60,120 q20,-8 40,0 q20,8 40,0"/><path d="M1200,620 q20,-8 40,0 q20,8 40,0"/>
+        <path d="M200,700 q20,-8 40,0 q20,8 40,0"/><path d="M980,140 q20,-8 40,0 q20,8 40,0"/>
+        <path d="M700,720 q20,-8 40,0 q20,8 40,0"/>
+      </g>
+      <!-- 心理学岛 -->
+      <path d="M280,420 Q360,300 520,330 Q650,355 620,480 Q580,590 420,570 Q290,550 280,420 Z" fill="#d9c48f" stroke="#8c6f3e" stroke-width="2"/>
+      <text x="450" y="380" font-size="20" fill="#7a5c2e" text-anchor="middle" font-weight="bold">心理学岛 · 124</text>
+      <circle cx="400" cy="460" r="6" fill="#a33c3c"/><circle cx="490" cy="470" r="5" fill="#a33c3c"/><circle cx="545" cy="440" r="5" fill="#d4a04a"/><circle cx="350" cy="500" r="5" fill="#d4a04a"/>
+      <!-- 文明与历史岛 -->
+      <path d="M900,200 Q1030,150 1160,210 Q1260,260 1200,340 Q1120,410 980,370 Q880,330 900,200 Z" fill="#d9c48f" stroke="#8c6f3e" stroke-width="2"/>
+      <text x="1060" y="260" font-size="20" fill="#2c4a8a" text-anchor="middle" font-weight="bold">文明与历史 · 31</text>
+      <circle cx="990" cy="310" r="6" fill="#1d4ed8"/><circle cx="1080" cy="320" r="5" fill="#1d4ed8"/><circle cx="1140" cy="290" r="5" fill="#d4a04a"/>
+      <!-- 认知科学岛 -->
+      <path d="M1150,540 Q1250,510 1330,560 Q1390,600 1330,650 Q1240,700 1140,660 Q1090,610 1150,540 Z" fill="#d9c48f" stroke="#8c6f3e" stroke-width="2"/>
+      <text x="1245" y="595" font-size="16" fill="#2e6b46" text-anchor="middle" font-weight="bold">认知科学 · 18</text>
+      <circle cx="1200" cy="600" r="5" fill="#15803d"/><circle cx="1280" cy="620" r="5" fill="#d4a04a"/>
+      <!-- 未分类荒原 -->
+      <path d="M420,660 Q580,630 700,680 Q760,710 660,750 Q500,780 430,730 Q400,695 420,660 Z" fill="#cbb987" stroke="#8c6f3e" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="570" y="715" font-size="15" fill="#8c6f3e" text-anchor="middle" font-weight="bold">未分类荒原 · 338 ⚠</text>
+      <!-- 航线 -->
+      <path d="M560,430 Q730,360 1010,300" stroke="#a33c3c" stroke-width="1.5" stroke-dasharray="8 6" fill="none"/>
+    </svg>
+  </div>
+  <div class="title">我的藏书疆域<small>ARCHIPELAGO OF BOOKS · 手绘测绘 · 比例尺 1 : 338</small></div>
+  <div class="compass"><div class="n">N ↑</div>北 · 未读之海</div>
+  <div class="pop">
+    <div class="cat">心理学岛 · 灯塔点</div>
+    <h3>乌瞰古文明：重游古埃及</h3>
+    <div class="who">奥德·格罗斯·德贝勒 · 已读 45%</div>
+    <div class="ov">跟随 70 幅复原图漫游尼罗河沿岸，全景式呈现鲜活的古埃及文明……</div>
+    <span class="go">登岛开读</span>
+  </div>
+  <div class="legend">
+    <i style="background:#a33c3c"></i>正在读 <i style="background:#d4a04a"></i>已读 <i style="background:#8c6f3e"></i>虚线岛 = 未分类
+  </div>
+  <div class="hint">滚轮缩放海图 · 点岛进分类 · 点宝藏点开书</div>
+</body>
+</html>

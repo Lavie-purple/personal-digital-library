@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N23 霓虹夜市）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #050507; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; padding: 46px 5vw 70px; overflow-x: hidden; }
+  .head { text-align: center; margin-bottom: 60px; }
+  .head b { font-size: 26px; letter-spacing: 10px; color: #ff2d95; text-shadow: 0 0 18px rgba(255,45,149,.8), 0 0 46px rgba(255,45,149,.4); }
+  .head p { font-size: 11px; color: #4a4a58; margin-top: 12px; letter-spacing: 3px; }
+  .street { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 22px; max-width: 1100px; margin: 0 auto; }
+  .sign { width: 150px; height: 200px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+          cursor: pointer; position: relative; background: #08080c; }
+  .sign .t { font-size: 13.5px; line-height: 1.8; text-align: center; padding: 0 10px; }
+  .sign .s { font-size: 9px; opacity: .55; }
+  .g1 { border: 2px solid #ff2d95; color: #ff2d95; box-shadow: 0 0 16px rgba(255,45,149,.55), inset 0 0 18px rgba(255,45,149,.18); }
+  .g1 .t { text-shadow: 0 0 10px rgba(255,45,149,.9); }
+  .g2 { border: 2px solid #22d3ee; color: #22d3ee; box-shadow: 0 0 16px rgba(34,211,238,.5), inset 0 0 18px rgba(34,211,238,.16); }
+  .g2 .t { text-shadow: 0 0 10px rgba(34,211,238,.9); }
+  .g3 { border: 2px solid #fbbf24; color: #fbbf24; box-shadow: 0 0 16px rgba(251,191,36,.5), inset 0 0 18px rgba(251,191,36,.15); }
+  .g3 .t { text-shadow: 0 0 10px rgba(251,191,36,.9); }
+  .g4 { border: 2px solid #a3e635; color: #a3e635; box-shadow: 0 0 16px rgba(163,230,53,.5), inset 0 0 18px rgba(163,230,53,.15); }
+  .g4 .t { text-shadow: 0 0 10px rgba(163,230,53,.9); }
+  .sign.big { transform: scale(1.16); z-index: 2; }
+  .sign.big .s::after { content: ' ★ 正在读'; color: inherit; }
+  .pole { position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%); width: 3px; height: 30px; background: #26262f; }
+  .desc { max-width: 640px; margin: 70px auto 0; font-size: 12.5px; line-height: 2; color: #52525e; text-align: center; }
+  .desc b { color: #a1a1aa; }
+</style>
+</head>
+<body>
+  <div class="head"><b>霓 虹 书 街</b><p>NEON BOOK STREET · 阅读时长 = 亮度 · 正在读 = 最大灯牌</p></div>
+  <div class="street">
+    <div class="sign g1"><span class="t">表象与<br>本质</span><span class="s">侯世达</span><span class="pole"></span></div>
+    <div class="sign g2"><span class="t">乌瞰<br>古文明</span><span class="s">德贝勒</span><span class="pole"></span></div>
+    <div class="sign g3 big"><span class="t">心理学<br>掌控世界</span><span class="s">金圣荣</span><span class="pole"></span></div>
+    <div class="sign g4"><span class="t">预测<br>之书</span><span class="s">罗振宇 编著</span><span class="pole"></span></div>
+    <div class="sign g1"><span class="t">酒的<br>科學</span><span class="s">亞當·羅傑斯</span><span class="pole"></span></div>
+    <div class="sign g2"><span class="t">犯罪<br>侧写师</span><span class="s">王寞</span><span class="pole"></span></div>
+    <div class="sign g4"><span class="t">认知<br>红利</span><span class="s">谢春霖</span><span class="pole"></span></div>
+    <div class="sign g3"><span class="t">苏菲的<br>世界</span><span class="s">Gaarder</span><span class="pole"></span></div>
+    <div class="sign g1"><span class="t">逃离<br>心理学</span><span class="s">融情于罪</span><span class="pole"></span></div>
+    <div class="sign g2"><span class="t">下流<br>社会</span><span class="s">三浦展</span><span class="pole"></span></div>
+  </div>
+  <div class="desc">
+    <b>关键词：赛博灯牌街 · 全霓虹配色。</b><br>
+    每本书一块霓虹灯牌：阅读时长 = 亮度，正在读 = 最大最亮还带 ★。整个产品里唯一的全霓虹方向，
+    个性最张扬、夜景氛围拉满；文字灯牌 vs 封面图像——这条街卖的是「气氛」本身。
+  </div>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N21 双书擂台）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a10; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .head { text-align: center; margin-bottom: 40px; }
+  .head b { font-size: 15px; letter-spacing: 6px; }
+  .head p { font-size: 11px; color: #52525e; margin-top: 8px; }
+  .arena { display: flex; gap: 0; align-items: stretch; }
+  .side { width: 300px; background: #12121a; border: 1px solid #23232e; border-radius: 10px; padding: 30px 24px; text-align: center; cursor: pointer; transition: transform .18s, border-color .18s; }
+  .side:hover { transform: translateY(-6px); }
+  .side.hot { border-color: #f59e0b; box-shadow: 0 0 44px rgba(245,158,11,.14); }
+  .bk { width: 150px; height: 212px; margin: 0 auto 20px; border-radius: 3px 8px 8px 3px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .b1 { background: linear-gradient(160deg, #1e3a5f, #0c1830); border-top: 5px solid #f59e0b; }
+  .b2 { background: linear-gradient(160deg, #4a2338, #20090f); border-top: 5px solid #6aa5ff; }
+  .side h3 { font-size: 15.5px; }
+  .side .who { font-size: 11px; color: #64748b; margin: 6px 0 16px; }
+  .tagline { font-size: 12px; line-height: 1.9; color: #94a3b8; background: #0c0c12; border-radius: 6px; padding: 12px 14px; min-height: 74px; }
+  .pickit { margin-top: 18px; font-size: 12.5px; padding: 9px 0; border-radius: 18px; border: 1px solid #3d3d4a; color: #a1a1aa; }
+  .side.hot .pickit { background: #f59e0b; border-color: #f59e0b; color: #17101f; font-weight: 700; }
+  .vs { align-self: center; padding: 0 30px; font-size: 34px; font-weight: 800; color: #2c2c38; font-style: italic; }
+  .why { margin-top: 30px; font-size: 11px; color: #52525e; }
+  .desc { max-width: 640px; margin-top: 60px; font-size: 12.5px; line-height: 2; color: #64748b; text-align: center; }
+  .desc b { color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="head"><b>今 晚 读 哪 本</b><p>同主题对垒 · 选定即开读 · 左右键换一组</p></div>
+  <div class="arena">
+    <div class="side hot">
+      <div class="bk b1"></div>
+      <h3>乌瞰古文明</h3>
+      <div class="who">奥德·格罗斯·德贝勒 · 已读 45%</div>
+      <div class="tagline">上次读到第 3 页，凭记忆续上只要 2 分钟——半途的书比新书更容易开始。</div>
+      <div class="pickit">读这本</div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="side">
+      <div class="bk b2"></div>
+      <h3>心理学掌控世界</h3>
+      <div class="who">金圣荣 · 未开始</div>
+      <div class="tagline">同在「心理」架子上吃灰 24 天了。新书的第一个 10 分钟往往比想象中容易。</div>
+      <div class="pickit">读这本</div>
+    </div>
+  </div>
+  <div class="why">对垒逻辑：同分类 / 一本半途一本全新 / 参考最近阅读时长——按下选择即开始会话</div>
+  <div class="desc">
+    <b>关键词：抉择即展示 · 对比式推荐。</b><br>
+    别的方向展示「藏书」，这里展示「抉择」：同主题两本对垒，理由写在台面上（半途 vs 全新、
+    空闲时长、最近偏好），选定即开读。功能创新向——治选择困难的第二剂药（第一剂是盲盒，已删），
+    但盲盒靠随机、擂台靠讲道理。
+  </div>
+</body>
+</html>

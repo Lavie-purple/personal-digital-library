@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N20 装订解剖台）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: radial-gradient(800px 500px at 40% 25%, #1c1810, #0e0c08 70%); color: #e2e8f0;
+         font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .desk { width: 860px; max-width: 94vw; background: #14110c; border: 1px solid #3a2f1e; border-radius: 8px; padding: 40px 44px;
+          display: grid; grid-template-columns: 280px 1fr; gap: 50px; box-shadow: 0 30px 70px rgba(0,0,0,.55); }
+  .book { width: 280px; height: 396px; background: linear-gradient(160deg, #1e3a5f, #0c1830); border-radius: 3px 9px 9px 3px;
+          border-left: 9px solid #f59e0b; position: relative; box-shadow: -16px 20px 44px rgba(0,0,0,.55); }
+  .cut { position: absolute; right: -16px; top: 14px; bottom: 14px; width: 3px;
+         background: repeating-linear-gradient(#f59e0b 0 10px, transparent 10px 20px); }
+  .cut-label { position: absolute; right: -150px; top: 45%; font-size: 11px; color: #8a7a52; transform: rotate(90deg); transform-origin: right; white-space: nowrap; }
+  .title { position: absolute; left: 26px; top: 30px; }
+  .title i { display: block; height: 15px; background: rgba(255,255,255,.82); border-radius: 2px; margin-bottom: 11px; }
+  .title i + i { width: 62%; background: rgba(245,158,11,.75); }
+  .title i + i + i { width: 40%; background: rgba(255,255,255,.4); }
+  .callouts { display: flex; flex-direction: column; gap: 26px; }
+  .co { display: grid; grid-template-columns: 22px 1fr; gap: 14px; align-items: start; }
+  .co i { width: 22px; height: 2px; margin-top: 10px; background: repeating-linear-gradient(90deg, #f59e0b 0 5px, transparent 5px 10px); }
+  .co b { font-size: 13px; color: #f59e0b; display: block; margin-bottom: 3px; letter-spacing: 2px; }
+  .co span { font-size: 12.5px; color: #c7cdd8; line-height: 1.8; }
+  .co span small { color: #64748b; }
+  .desc { max-width: 640px; margin: 50px 0 0 280px; padding-top: 26px; border-top: 1px solid #3a2f1e; font-size: 12.5px; line-height: 2; color: #8a7a5c; }
+  .desc b { color: #c9b98f; }
+  @media (max-width: 900px) { .desk { grid-template-columns: 1fr; gap: 30px; } .desc { margin-left: 0; } }
+</style>
+</head>
+<body>
+  <div>
+    <div class="desk">
+      <div class="book">
+        <div class="title"><i></i><i></i><i></i></div>
+        <div class="cut"><span class="cut-label">剖 面 · SECTION VIEW</span></div>
+      </div>
+      <div class="callouts">
+        <div class="co"><i></i><div><b>载 体</b><span>PDF 32.4MB + EPUB 1.1MB <small>· 双格式挂载</small></span></div></div>
+        <div class="co"><i></i><div><b>骨 骼</b><span>24 章 · 575 页 · 约 8.7 万字提取 <small>· 全文已索引</small></span></div></div>
+        <div class="co"><i></i><div><b>神 经</b><span>3 处高亮 · 1 条笔记 <small>· 最新批注：10-02</small></span></div></div>
+        <div class="co"><i></i><div><b>呼 吸</b><span>已读 45% · 累计 31 分钟 · 上次打开今天</span></div></div>
+        <div class="co"><i></i><div><b>面 孔</b><span>封面：Open Library 抓取 <small>· 256px 缩略缓存</small></span></div></div>
+      </div>
+    </div>
+    <div class="desc">
+      <b>关键词：书的剖面 · 内部构造即展品。</b><br>
+      别的方向展示「书的外观与氛围」，这里展示「这本书的内部构造」：载体、骨骼（章节/字数/索引）、
+      神经（标注）、呼吸（进度/时长）、面孔（封面来源）——五条标注线引向剖开的封面。
+      展示视角与文件/数据视角的混血，工程感最强。
+    </div>
+  </div>
+</body>
+</html>

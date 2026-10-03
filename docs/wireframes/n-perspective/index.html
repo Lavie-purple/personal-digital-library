@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>展示视角 N · 方向选择（13 个方向稿）</title>
+<title>展示视角 N · 方向选择（14 个方向稿）</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #f8fafc; color: #0f172a; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; padding: 36px 24px 80px; }
@@ -122,14 +122,6 @@
   .n14-cut b { font-size: 9px; line-height: 1.4; display: block; }
   .n14-cut span { font-size: 5.5px; color: #8a8272; }
 
-  /* N15 等距 */
-  .n15-room { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%) rotateX(52deg) rotateZ(-38deg); width: 260px; height: 170px; transform-style: preserve-3d; }
-  .n15-floor { position: absolute; inset: 0; background: linear-gradient(135deg, #1c2130, #10131c); border: 1px solid #262d40; }
-  .n15-case { position: absolute; left: 36px; top: 26px; width: 110px; height: 46px; background: #2a2216; box-shadow: -6px 6px 0 #3a2f1e, -10px 12px 0 rgba(0,0,0,.4); }
-  .n15-books { position: absolute; left: 5px; top: -8px; display: flex; gap: 1.5px; }
-  .n15-books i { display: block; width: 5px; height: 12px; border-radius: .5px; }
-  .n15-rug { position: absolute; left: 70px; top: 88px; width: 90px; height: 50px; background: linear-gradient(135deg, #2b2338, #191423); border-radius: 2px; }
-  .n15-glow { position: absolute; left: 150px; top: 20px; width: 60px; height: 60px; background: radial-gradient(circle, rgba(245,158,11,.2), transparent 60%); border-radius: 50%; }
 
   /* N16 书塔 */
   .n16-sky { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; align-items: flex-end; justify-content: center; gap: 18px; }
@@ -155,13 +147,42 @@
   .n19-plq .no { font-size: 5px; letter-spacing: 1.5px; color: #a3a09a; }
   .n19-plq b { font-size: 9px; display: block; margin: 3px 0; }
   .n19-plq span { font-size: 5.5px; color: #6b6a66; }
-  .n19-plq .ov { font-size: 5.5px; color: #43423e; line-height: 1.7; margin-top: 4px; }</style>
+  .n19-plq .ov { font-size: 5.5px; color: #43423e; line-height: 1.7; margin-top: 4px; }
+  /* N20 装订解剖台 */
+  .n20-desk { position: absolute; inset: 22px 26px 16px; background: #14110c; border: 1px solid #3a2f1e; border-radius: 5px; display: flex; gap: 14px; padding: 14px; }
+  .n20-book { flex: none; width: 74px; height: 104px; background: linear-gradient(160deg,#1e3a5f,#0c1830); border-radius: 2px 5px 5px 2px; border-left: 4px solid #f59e0b; position: relative; }
+  .n20-cut { position: absolute; right: -12px; top: 10px; bottom: 10px; width: 2px; background: repeating-linear-gradient(#f59e0b 0 6px, transparent 6px 12px); }
+  .n20-callouts { flex: 1; display: flex; flex-direction: column; gap: 7px; justify-content: center; }
+  .n20-co { display: flex; align-items: center; gap: 8px; font-size: 7px; color: #94a3b8; }
+  .n20-co i { flex: none; width: 16px; height: 2px; background: repeating-linear-gradient(90deg, #f59e0b 0 4px, transparent 4px 8px); }
+  .n20-co b { color: #e2e8f0; font-size: 8px; margin-right: 4px; }
+
+  /* N21 双书擂台 */
+  .n21-vs { position: absolute; inset: 22px 20px 16px; display: flex; gap: 10px; align-items: center; justify-content: center; }
+  .n21-side { width: 34%; background: #14141c; border: 1px solid #26262f; border-radius: 6px; padding: 10px 8px; text-align: center; }
+  .n21-side.hot { border-color: #f59e0b; }
+  .n21-bk { width: 52px; height: 74px; margin: 0 auto 6px; border-radius: 2px 4px 4px 2px; }
+  .n21-side b { font-size: 7px; display: block; color: #e2e8f0; }
+  .n21-side span { font-size: 5.5px; color: #64748b; }
+  .n21-mid { font-size: 12px; color: #f59e0b; font-weight: 800; }
+
+  /* N22 群岛地图 */
+  .n22-map { position: absolute; inset: 20px 24px 16px; background: #e8d9b0; border-radius: 4px; overflow: hidden; }
+  .n22-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* N23 霓虹夜市 */
+  .n23-street { position: absolute; inset: 20px 18px 16px; background: #060608; border-radius: 4px; display: flex; gap: 9px; align-items: center; justify-content: center; padding: 0 10px; }
+  .n23-sign { width: 52px; height: 72px; border-radius: 4px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 6px; line-height: 1.7; padding: 4px; }
+  .n23-g1 { border: 1.5px solid #ff2d95; color: #ff2d95; box-shadow: 0 0 10px rgba(255,45,149,.55), inset 0 0 8px rgba(255,45,149,.25); }
+  .n23-g2 { border: 1.5px solid #22d3ee; color: #22d3ee; box-shadow: 0 0 10px rgba(34,211,238,.55), inset 0 0 8px rgba(34,211,238,.25); }
+  .n23-g3 { border: 1.5px solid #fbbf24; color: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.5), inset 0 0 8px rgba(251,191,36,.25); }
+  .n23-g4 { border: 1.5px solid #a3e635; color: #a3e635; box-shadow: 0 0 10px rgba(163,230,53,.5), inset 0 0 8px rgba(163,230,53,.25); }</style>
 </head>
 <body>
   <div class="head">
-    <h1>展示视角 N · 方向选择（13 选 1）</h1>
-    <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。大部分基于展示视角暗色基调（深海军金），N14 拼贴画报/N15 等距书房偏亮暖色。
-    迷你样机按比例缩画，<b>完整大图点各卡片下方链接单独打开看</b>。选中后告诉我编号 + 想调整的点（如「选 N3，书脊廊放右侧」），我再进入实现。</p>
+    <h1>展示视角 N · 方向选择（14 选 1）</h1>
+    <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。大部分基于展示视角暗色基调（深海军金），N14 拼贴画报偏亮暖色。
+    迷你样机按比例缩画，<b>完整大图点各卡片下方链接单独打开看</b>。选中后告诉我编号 + 想调整的点（如「选 N15，家具换成台灯书堆」），我再进入实现。</p>
   </div>
   <div class="grid">
 
@@ -348,41 +369,7 @@
     
     
     <div class="card wide">
-      <div class="mini" style="--m:#0a0b10; height:300px"><span class="mk-title">我 的 书 房 · 等距房间</span>
-        <div class="n15-room">
-          <div class="n15-floor"></div>
-          <div class="n15-glow"></div>
-          <div class="n15-case">
-            <div class="n15-books">
-              <i style="background:#1e3a5f"></i><i style="background:#4a2338"></i><i style="background:#1f4034"></i>
-              <i style="background:#3a3a52"></i><i style="background:#5f4a1e"></i><i style="background:#26314a"></i>
-              <i style="background:#45222c"></i><i style="background:#14343d"></i><i style="background:#1e3a5f"></i>
-              <i style="background:#4a2338"></i><i style="background:#1f4034"></i><i style="background:#3a3a52"></i>
-            </div>
-          </div>
-          <div class="n15-rug"></div>
-        </div>
-        <div style="position:absolute; left:50%; bottom:24px; transform:translateX(-50%); display:flex; gap:8px;">
-          <span style="font-size:8px; padding:3px 12px; border-radius:10px; background:#f59e0b; color:#0b0d13; font-weight:600;">走进「心理学」书柜</span>
-          <span style="font-size:8px; padding:3px 12px; border-radius:10px; background:rgba(16,19,28,.85); border:1px solid #262d40; color:#94a3b8;">切换房间</span>
-          <span style="font-size:8px; padding:3px 12px; border-radius:10px; background:rgba(16,19,28,.85); border:1px solid #262d40; color:#94a3b8;">统计</span>
-        </div>
-      </div>
-      <div class="info"><h2>N15 · 等距书房<em>游戏化房间</em></h2>
-        <p>等距 3D 小房间：书柜/阅读椅/台灯每件家具对应一个书区，点击家具走进去看书。个性与探索感最强；信息密度最低，适合当「入口仪式」而非日常视图。</p>
-        <span class="pick">选 N15</span> · <a href="n15-isometric.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
-    </div>
-
-  </div>
-    <div class="card">
-      <div class="mini" style="--m:#0c0d12"><span class="mk-title">书 塔 天 际 线</span>
-        <div class="n16-sky">
-          <div><div class="n16-t">
-            <div class="n16-f" style="background:#b45309"></div><div class="n16-f" style="background:#d97706"></div>
-            <div class="n16-f" style="background:#b45309"></div><div class="n16-f" style="background:#d97706"></div>
-            <div class="n16-f" style="background:#b45309"></div><div class="n16-f" style="background:#d97706"></div>
-            <div class="n16-f" style="background:#b45309"></div><div class="n16-f" style="background:#d97706"></div>
-          </div><div class="n16-cap">心理学 · 124</div></div>
+      <div class="mini" style="--m:#0a0b10"><svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid meet" style="position:absolute; inset:0; width:100%; height:100%;"><polygon points="150,38 272,102 150,166 28,102" fill="#161a26" stroke="#262d40"/><polygon points="62,88 128,121 128,140 62,107" fill="#241d12"/><polygon points="128,121 160,105 160,124 128,140" fill="#3a2f1e"/><polygon points="62,88 94,72 160,105 128,121" fill="#4a3b26"/><g transform="translate(70,90) skewY(27) scale(1,.92)"><rect x="0" y="0" width="7" height="16" fill="#1e3a5f"/><rect x="9" y="1" width="6" height="15" fill="#4a2338"/><rect x="17" y="0" width="7" height="16" fill="#1f4034"/><rect x="26" y="1" width="6" height="15" fill="#3a3a52"/><rect x="34" y="0" width="7" height="16" fill="#5f4a1e"/><rect x="43" y="1" width="6" height="15" fill="#26314a"/><rect x="51" y="0" width="7" height="16" fill="#45222c"/><rect x="60" y="1" width="6" height="15" fill="#14343d"/></g><polygon points="196,132 232,150 232,166 196,148" fill="#1a2436"/><polygon points="232,150 248,142 248,158 232,166" fill="#233043"/><circle cx="238" cy="86" r="7" fill="#f59e0b"/><circle cx="238" cy="86" r="18" fill="rgba(245,158,11,.15)"/></svg>      </div><div class="n16-cap">心理学 · 124</div></div>
           <div><div class="n16-t">
             <div class="n16-f" style="background:#1d4ed8"></div><div class="n16-f" style="background:#3b82f6"></div>
             <div class="n16-f" style="background:#1d4ed8"></div><div class="n16-f" style="background:#3b82f6"></div>
@@ -399,54 +386,90 @@
       </div>
       <div class="info"><h2>N16 · 书塔天际线<em>数据雕塑</em></h2>
         <p>每读完一本，分类塔长高一层（一层砖 = 一本书，悬停显书名）。与数据视角（Q）的混血，天际线随时间生长、最有「积累感」；是荣誉墙不是浏览工具。</p>
-        <span class="pick">选 N16</span> · <a href="n16-skyline.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+        <span class="pick">选 N16</span> · <a href="n16-skyline.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a>
+      <div class="info"><h2>N15 · 等距书房<em>游戏化房间</em></h2>
+        <p>等距小房间改为 SVG 绘制：书柜/阅读椅/台灯每件家具对应一个书区，点击家具走进去看书。个性与探索感最强；信息密度最低，适合当「入口仪式」而非日常视图。</p>
+        <span class="pick">选 N15</span> · <a href="n15-isometric.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div></div>
     </div>
 
-    <div class="card">
-      <div class="mini" style="--m:#101014"><span class="mk-title" style="color:#2c3550; font-size:26px">“</span>
-        <div class="n17-q">
-          <p>类比是认知的核心：我们借<em>已知</em>理解未知。</p>
-          <div class="n17-src">表象与本质 · 我的批注</div>
-        </div>
-      </div>
-      <div class="info"><h2>N17 · 金句长河<em>文字即主角</em></h2>
-        <p>标注与摘录以大字滚动呈现，封面退为出处小字。最安静、最「重读」——展示的不是书而是你从书里带走的话；依赖标注数据，无标注的藏书不出现。</p>
-        <span class="pick">选 N17</span> · <a href="n17-quotes.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
-    </div>
-
-    <div class="card">
-      <div class="mini" style="--m:#0a0810"><span class="mk-title" style="color:#c4b5fd">盲 盒 抽 书</span>
-        <div class="n18-m"></div>
-        <div class="n18-bk"></div>
-        <span class="n18-btn">再抽一本</span>
-        <div class="n18-st">池子：未开始 333 本 · 抽中可换</div>
-      </div>
-      <div class="info"><h2>N18 · 盲盒抽书<em>仪式功能页</em></h2>
-        <p>「今晚读什么交给命运」：抽屉滑出、书弹出、可换可收下。功能向的小仪式——治「书太多不知道读哪本」；不是全库视图，是入口彩蛋。</p>
-        <span class="pick">选 N18</span> · <a href="n18-blindbox.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
-    </div>
-
-    <div class="card wide">
-      <div class="mini" style="--m:#f7f7f5"><span class="mk-title" style="color:#c9c7c0">白 盒 美 术 馆 · 一屏一展品</span>
-        <div class="n19-hall">
-          <div class="n19-art"></div>
-          <div class="n19-plq">
-            <div class="no">展品 074 / 338</div>
-            <b>乌瞰古文明：重游古埃及</b>
-            <span>奥德·格罗斯·德贝勒 · 2023 · 已读 45%</span>
-            <div class="ov">跟随 70 幅复原图漫游尼罗河沿岸，全景式呈现鲜活的古埃及文明。<span style="border-bottom:1px solid #1a1a18; color:#1a1a18;">打开这本书 →</span></div>
+    
+    
+        <div class="card">
+      <div class="mini" style="--m:#14110c"><span class="mk-title" style="color:#8a7a52">装 订 解 剖 台</span>
+        <div class="n20-desk">
+          <div class="n20-book"><div class="n20-cut"></div></div>
+          <div class="n20-callouts">
+            <div class="n20-co"><b>格式</b><i></i>PDF · EPUB 双格式</div>
+            <div class="n20-co"><b>章节</b><i></i>24 章 · 8.7 万字</div>
+            <div class="n20-co"><b>标注</b><i></i>3 处高亮 · 1 条笔记</div>
+            <div class="n20-co"><b>进度</b><i></i>已读 45% · 累计 31 分钟</div>
           </div>
         </div>
       </div>
-      <div class="info"><h2>N19 · 白盒美术馆<em>极简亮色 · 大留白</em></h2>
-        <p>纯白墙 + 大幅封面 + 馆签说明牌，一屏只讲一本书，纵向长廊滚动。安静、克制、最不喧哗；与 N1 同属单本聚焦，但把「仪式」换成了「留白」。</p>
-        <span class="pick">选 N19</span> · <a href="n19-whitebox.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+      <div class="info"><h2>N20 · 装订解剖台<em>书的剖面</em></h2>
+        <p>选中一本书像翻开它的解剖图：格式、章节、标注密度、阅读进度全部标注在「剖面」上。展示视角与文件视角的混血——别的方向展示「书有什么」，这个展示「这本书的内部构造」。</p>
+        <span class="pick">选 N20</span> · <a href="n20-binding.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
+
+    <div class="card">
+      <div class="mini" style="--m:#0a0a10"><span class="mk-title" style="color:#64748b">今 晚 读 哪 本</span>
+        <div class="n21-vs">
+          <div class="n21-side hot"><div class="n21-bk" style="background:linear-gradient(150deg,#1e3a5f,#0c1830)"></div><b>乌瞰古文明</b><span>历史 · 未读完</span></div>
+          <div class="n21-mid">VS</div>
+          <div class="n21-side"><div class="n21-bk" style="background:linear-gradient(150deg,#4a2338,#20090f)"></div><b>心理学掌控世界</b><span>心理 · 已读完</span></div>
+        </div>
+      </div>
+      <div class="info"><h2>N21 · 双书擂台<em>对比阅读推荐</em></h2>
+        <p>每次两本书对放（同主题/同作者/一读一未读），你选一本今晚读——选择困难症的对比式解法。功能创新：别的方向展示「藏书」，这个展示「抉择」。</p>
+        <span class="pick">选 N21</span> · <a href="n21-versus.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card wide">
+      <div class="mini" style="--m:#e8d9b0; height:300px"><span class="mk-title" style="color:#7a5c2e">群 岛 地 图</span>
+        <div class="n22-map">
+          <svg viewBox="0 0 360 260">
+            <rect width="360" height="260" fill="#e8d9b0"/>
+            <path d="M30,180 Q60,120 130,140 Q190,155 175,205 Q150,245 90,235 Q35,225 30,180 Z" fill="#d9c48f" stroke="#8c6f3e"/>
+            <path d="M215,60 Q275,45 315,85 Q345,120 300,150 Q240,170 210,130 Q190,90 215,60 Z" fill="#d9c48f" stroke="#8c6f3e"/>
+            <path d="M250,190 Q290,180 310,205 Q325,228 285,238 Q245,244 240,215 Q238,198 250,190 Z" fill="#d9c48f" stroke="#8c6f3e"/>
+            <circle cx="100" cy="170" r="4" fill="#a33c3c"/><circle cx="150" cy="185" r="3" fill="#a33c3c"/><circle cx="80" cy="200" r="3" fill="#a33c3c"/>
+            <circle cx="260" cy="95" r="4" fill="#1d4ed8"/><circle cx="295" cy="115" r="3" fill="#1d4ed8"/><circle cx="240" cy="120" r="3" fill="#1d4ed8"/>
+            <circle cx="280" cy="212" r="4" fill="#15803d"/><circle cx="255" cy="222" r="3" fill="#15803d"/>
+            <text x="100" y="155" font-size="9" fill="#7a5c2e" text-anchor="middle" font-weight="bold">心理学岛 · 124</text>
+            <text x="262" y="78" font-size="9" fill="#2c4a8a" text-anchor="middle" font-weight="bold">文明与历史 · 31</text>
+            <text x="276" y="255" font-size="8" fill="#2e6b46" text-anchor="middle">认知科学 · 18</text>
+          </svg>
+        </div>
+      </div>
+      <div class="info"><h2>N22 · 群岛地图<em>羊皮纸藏宝图</em></h2>
+        <p>每个分类是一座岛，书是岛上的宝藏点（红点 = 在读，金点 = 已读）。手绘羊皮纸质感 + 空间叙事——「我的藏书疆域」；与 N9 星图同属空间抽象，但地图有场景故事感，星图是纯数据。</p>
+        <span class="pick">选 N22</span> · <a href="n22-archipelago.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card wide">
+      <div class="mini" style="--m:#060608; height:300px"><span class="mk-title" style="color:#ff2d95; letter-spacing:4px">霓 虹 夜 市 · 每本书一块灯牌</span>
+        <div class="n23-street">
+          <div class="n23-sign n23-g1">表象与<br>本质</div>
+          <div class="n23-sign n23-g2">乌瞰<br>古文明</div>
+          <div class="n23-sign n23-g3" style="transform:scale(1.18)">心理学<br>掌控世界</div>
+          <div class="n23-sign n23-g4">预测<br>之书</div>
+          <div class="n23-sign n23-g1">酒的<br>科學</div>
+          <div class="n23-sign n23-g2">犯罪<br>侧写师</div>
+          <div class="n23-sign n23-g4">认知<br>红利</div>
+        </div>
+      </div>
+      <div class="info"><h2>N23 · 霓虹夜市<em>赛博灯牌街</em></h2>
+        <p>每本书一块霓虹灯牌，阅读时长 = 亮度，正在读的那块最大最亮。整个产品里唯一的全霓虹配色，视觉冲击最强、个性最张扬；灯牌文字 vs 封面图像——这条街卖的是「气氛」。</p>
+        <span class="pick">选 N23</span> · <a href="n23-neon.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+  </div>
+  <div class="links">
   <div class="links">
 
 
     单独打开大图：
-    <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a><a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a><a href="n7-hero.html" target="_blank">N7</a><a href="n9-starmap.html" target="_blank">N9</a><a href="n10-darkroom.html" target="_blank">N10</a><a href="n12-bookwall.html" target="_blank">N12</a><a href="n15-isometric.html" target="_blank">N15</a><a href="n16-skyline.html" target="_blank">N16</a><a href="n17-quotes.html" target="_blank">N17</a><a href="n18-blindbox.html" target="_blank">N18</a><a href="n19-whitebox.html" target="_blank">N19</a>
+    <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a><a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a><a href="n7-hero.html" target="_blank">N7</a><a href="n9-starmap.html" target="_blank">N9</a><a href="n10-darkroom.html" target="_blank">N10</a><a href="n12-bookwall.html" target="_blank">N12</a><a href="n15-isometric.html" target="_blank">N15</a><a href="n16-skyline.html" target="_blank">N16</a>
   </div>
 </body>
 </html>
