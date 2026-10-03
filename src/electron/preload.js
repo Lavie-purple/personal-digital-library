@@ -72,6 +72,10 @@ contextBridge.exposeInMainWorld('pdl', {
   // ai metadata
   setConfig: (key, value) => invoke('config:set', { key, value }),
   aiCompleteMetadata: (bookId) => invoke('metadata:aiComplete', { bookId }),
+  getConfig: () => invoke('config:get'),
+  getAppInfo: () => invoke('app:info'),
+  getBackfillStatus: () => invoke('search:backfillStatus'),
+  reindexFullText: () => invoke('search:reindex'),
   // cover
   saveCover: (bookId, base64) => invoke('cover:save', { bookId, base64 }),
   // annotations

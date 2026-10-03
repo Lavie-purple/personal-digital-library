@@ -84,4 +84,8 @@ export default {
   libraryStats: async () => ({ todayMs: 0, weekMs: 0, totalMs: 0, sessionCount: 0, streakDays: 0, topBooks: [] }),
   setConfig: async () => ({}),
   aiCompleteMetadata: async () => { throw new Error('AI 补全在 Electron 内运行（mock 无网络）'); },
+  getConfig: async () => ({ aiApiBase: '', aiModel: '', hasApiKey: false }),
+  getAppInfo: async () => ({ version: 'mock', userDataDir: '', dbPath: '' }),
+  getBackfillStatus: async () => ({ total: 0, indexed: 0 }),
+  reindexFullText: async () => ({}),
 };

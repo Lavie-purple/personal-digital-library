@@ -93,7 +93,11 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return decodeTextBuffer(buf).text;
   });
 
-  handle('search:query', async ({ query, limit }) => { await services.backfillFullText(); return services.search.search(query, { limit }); });
+  // 全文回填改为后台执行（P-41：不阻塞搜索首响）；已在跑则幂等
+  handle('search:query', async ({ query, limit }) => {
+    if (!services._ftsBackfilled) services.backfillFullText().catch(() => {});
+    return services.search.search(query, { limit });
+  });
 
   handle('search:query_legacy', ({ query, limit }) => services.search.search(query, { limit }));
 
@@ -111,6 +115,23 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return { ok: true };
   });
   handle('metadata:aiComplete', ({ bookId }) => services.metadataAi.completeBook(Number(bookId)));
+  // 设置页：配置读取（密钥只回 whether-set，不回明文）+ 应用信息 + 索引状态
+  handle('config:get', () => {
+    const c = services.config;
+    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey };
+  });
+  handle('app:info', () => {
+    const { version } = require('../package.json');
+    return { version, userDataDir: services.userDataDir, dbPath: services.dbPath };
+  });
+  handle('search:backfillStatus', () => {
+    const row = services.db.prepare(`
+      SELECT (SELECT COUNT(*) FROM book_file WHERE status = 'AVAILABLE' AND format IN ('epub','txt')) AS total,
+             (SELECT COUNT(DISTINCT file_id) FROM fts_fulltext) AS indexed
+    `).get();
+    return row;
+  });
+  handle('search:reindex', () => { services._ftsBackfilled = false; services.backfillFullText(); return { kicked: true }; });
 
   handle('library:batchStatus', ({ bookIds, status }) => {
     const run = services.db.transaction(() => {

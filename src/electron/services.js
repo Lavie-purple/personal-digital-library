@@ -253,27 +253,49 @@ class AppServices {
     return { ok: true };
   }
 
-  async backfillFullText() {
-    if (this._ftsBackfilled) return;
-    this._ftsBackfilled = true;
-    const missing = this.search.backfillFullText();
+  /**
+   * EPUB/TXT 全文索引回填（SPEC：搜索 P95 预建索引）。
+   * 口径：可恢复（查缺补漏，不重排已索引）；同一进程只跑一次；后台执行不阻塞搜索首响（P-41）；
+   * 单本失败仅告警不中断，结束时打印剩余数（错误可见，防止再出现"停在 1/51 的静默半成品"）。
+   */
+  backfillFullText() {
+    if (this._ftsBackfillPromise) return this._ftsBackfillPromise;
+    this._ftsBackfillPromise = this.#doBackfill()
+      .catch((err) => console.error('[fts] 回填异常:', err.message))
+      .finally(() => { this._ftsBackfillPromise = null; this._ftsBackfilled = true; });
+    return this._ftsBackfillPromise;
+  }
+
+  async #doBackfill() {
     const fsp = require('node:fs/promises');
     const { decodeTextBuffer } = require('../core/util/text-decode');
     const { EpubReader } = require('../core/reader');
-    for (const item of missing) {
-      try {
-        if (item.format === 'txt') {
-          const buf = await fsp.readFile(item.path);
-          this.search.indexFile(item.book_id, item.file_id, decodeTextBuffer(buf).text);
-        } else if (item.format === 'epub') {
-          const reader = new EpubReader();
-          await reader.open(item.path);
-          const text = reader.sections.map(s => s.text).join(' ');
-          this.search.indexFile(item.book_id, item.file_id, text);
-          await reader.close();
+    let ok = 0;
+    const failures = [];
+    for (let round = 0; round < 3; round++) { // 最多 3 轮：本轮失败的下一轮不再重复卡死
+      const missing = this.search.backfillFullText();
+      if (!missing.length) break;
+      for (const item of missing) {
+        try {
+          if (item.format === 'txt') {
+            const buf = await fsp.readFile(item.path);
+            this.search.indexFile(item.book_id, item.file_id, decodeTextBuffer(buf).text);
+          } else if (item.format === 'epub') {
+            const reader = new EpubReader();
+            await reader.open(item.path);
+            const text = reader.sections.map((s) => s.text).join(' ');
+            this.search.indexFile(item.book_id, item.file_id, text);
+            await reader.close();
+          }
+          ok++;
+        } catch (err) {
+          failures.push(`${item.path} → ${err.message}`);
         }
-      } catch { /* 单文件失败不阻断 */ }
+      }
     }
+    const remaining = this.search.backfillFullText().length;
+    console.log(`[fts] 全文回填完成：本轮成功 ${ok}，剩余未索引 ${remaining}${failures.length ? `，失败 ${failures.length} 条：` : ''}`);
+    failures.forEach((f) => console.warn('[fts] 失败:', f));
   }
 
   // ── 冒烟自检（PDL_SMOKE=1：不开窗口，验证原生模块与服务装配，打印后退出）──

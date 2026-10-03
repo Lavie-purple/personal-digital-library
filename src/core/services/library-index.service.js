@@ -156,12 +156,16 @@ class LibraryIndexService {
     return this.db
       .prepare(
         `SELECT rq.id, rq.match_type, rq.score,
-                eb.title AS existing_title, ib.title AS incoming_title, ib.author AS incoming_author
+                rq.existing_book_id, rq.incoming_book_id,
+                eb.title AS existing_title, eb.author AS existing_author, eb.cover_path AS existing_cover,
+                ib.title AS incoming_title, ib.author AS incoming_author, ib.cover_path AS incoming_cover,
+                bf.path AS incoming_path, bf.format AS incoming_format
          FROM review_queue rq
          JOIN book eb ON eb.id = rq.existing_book_id
          JOIN book ib ON ib.id = rq.incoming_book_id
+         LEFT JOIN book_file bf ON bf.id = rq.incoming_file_id
          WHERE rq.resolved_at IS NULL
-         ORDER BY rq.id`
+         ORDER BY rq.score DESC, rq.id`
       )
       .all();
   }
@@ -208,6 +212,8 @@ class LibraryIndexService {
         .run(mergeBookId, keepBookId);
       this.db.prepare('DELETE FROM reading_progress WHERE book_id = ?').run(mergeBookId);
       this.db.prepare('DELETE FROM book WHERE id = ?').run(mergeBookId);
+      // fts_fulltext 是虚拟表无外键：清掉被并书的全文行（其文件已并入保留书，回填会以新 book_id 重建）
+      this.db.prepare('DELETE FROM fts_fulltext WHERE book_id = ?').run(mergeBookId);
     });
     run();
   }

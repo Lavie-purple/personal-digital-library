@@ -145,6 +145,9 @@ app.whenReady().then(async () => {
   setupChineseMenu();
   createWindow();
 
+  // 启动后 3s 后台回填全文索引（P-41：不抢首屏资源；可恢复、错误可见）
+  setTimeout(() => services.backfillFullText().catch(() => {}), 3000);
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

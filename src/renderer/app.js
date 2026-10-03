@@ -252,7 +252,9 @@ function renderShell() {
   const grid = document.createElement('div');
   grid.className = `grid ${state.mode === 'list' ? 'list-view' : ''}`;
   grid.id = 'grid';
-  grid.innerHTML = state.books.map(cardHtml).join('');
+  // 滑窗虚拟化（SPEC §7 红线：禁止全量渲染）：DOM 只保留 5 个分页块，双向哨兵增删
+  state.firstChunkPage = 0;
+  grid.innerHTML = '<div class="grid-sentinel" id="grid-top-sentinel"></div><div class="grid-sentinel" id="sentinel"></div>';
   content.appendChild(grid);
   if (state.selected.size > 0) {
     const bar = document.createElement('div');
@@ -269,12 +271,8 @@ function renderShell() {
     bar.querySelectorAll('[data-batch]').forEach(btn => btn.onclick = () => doBatch(btn.dataset.batch));
     bar.querySelector('.bb-cancel').onclick = () => { state.selected.clear(); renderShell(); };
   }
-  const sentinel = document.createElement('div');
-  sentinel.className = 'sentinel';
-  sentinel.id = 'sentinel';
-  content.appendChild(sentinel);
   bindCardEvents();
-  bindSentinel();
+  bindGridWindow();
 }
 
 /** 全量重绘（数据同时重置）；mode/query 切换走这里。 */
@@ -285,32 +283,79 @@ function renderGrid() {
   renderShell();
 }
 
+// ── 书架滑窗虚拟化：DOM 常驻 ≤5 块（300 卡），上下哨兵按需增删，滚动位置补偿 ──
+
+const GRID_MAX_CHUNKS = 5;
+
+function makeChunk(pageIndex, page) {
+  const div = document.createElement('div');
+  div.className = 'grid-page' + (state.mode === 'list' ? ' list-view' : '');
+  div.dataset.page = String(pageIndex);
+  div.innerHTML = page.map(cardHtml).join('');
+  return div;
+}
+
+function chunkCount() {
+  return $('#grid').querySelectorAll('.grid-page').length;
+}
+
+function trimChunks(fromHead) {
+  const grid = $('#grid');
+  while (chunkCount() > GRID_MAX_CHUNKS) {
+    const chunks = grid.querySelectorAll('.grid-page');
+    if (fromHead) {
+      const first = chunks[0];
+      const h = first.offsetHeight;
+      state.firstChunkPage = Number(first.dataset.page) + 1;
+      first.remove();
+      content.scrollTop = Math.max(0, content.scrollTop - h); // 顶部删块后补偿，视口不跳
+    } else {
+      chunks[chunks.length - 1].remove();
+    }
+  }
+}
+
 async function loadMore() {
   if (state.loading || state.books.length >= state.total) return;
   state.loading = true;
+  const pageIndex = Math.floor(state.offset / state.limit);
   const page = await api.listBooks({ view: state.view, query: state.query, sort: state.sort, format: state.format, categoryId: state.categoryId, offset: state.offset, limit: state.limit });
   state.books.push(...page);
   state.offset += page.length;
   const grid = $('#grid');
   if (!grid) {
     renderShell();
-  } else {
-    const fragment = document.createElement('div');
-    fragment.innerHTML = page.map(cardHtml).join('');
-    while (fragment.firstChild) grid.appendChild(fragment.firstChild);
+  }
+  const target = $('#grid');
+  if (target) {
+    const bottom = target.querySelector('#sentinel');
+    const div = makeChunk(pageIndex, page);
+    target.insertBefore(div, bottom);
+    trimChunks(true);
   }
   $('#stat-books').textContent = `藏书 ${state.books.length} / ${state.total}（口径：Book 数，不含重复文件）`;
   state.loading = false;
 }
 
-function bindSentinel() {
-  const old = $('#sentinel');
-  if (!old || old.dataset.bound) return;
-  old.dataset.bound = '1';
-  const io = new IntersectionObserver((entries) => {
+function bindGridWindow() {
+  const top = $('#grid-top-sentinel');
+  const bottom = $('#sentinel');
+  const ioBottom = new IntersectionObserver((entries) => {
     if (entries.some((e) => e.isIntersecting)) loadMore();
-  });
-  io.observe(old);
+  }, { root: content, rootMargin: '400px 0px' });
+  if (bottom) ioBottom.observe(bottom);
+  const ioTop = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    if (state.loading || !(state.firstChunkPage > 0)) return;
+    const div = makeChunk(state.firstChunkPage - 1, state.books.slice((state.firstChunkPage - 1) * state.limit, state.firstChunkPage * state.limit));
+    const grid = $('#grid');
+    const topSentinel = grid.querySelector('#grid-top-sentinel');
+    grid.insertBefore(div, topSentinel ? topSentinel.nextSibling : grid.firstChild);
+    state.firstChunkPage -= 1;
+    content.scrollTop += div.offsetHeight; // 顶部插块后补偿，视口不跳
+    trimChunks(false);
+  }, { root: content, rootMargin: '200px 0px 0px 0px' });
+  if (top) ioTop.observe(top);
 }
 
 function bindCardEvents() {
@@ -892,6 +937,114 @@ $('#cat-add')?.addEventListener('click', async () => {
   renderCategories();
 });
 
+// ── 待人工确认（Review 队列：去重疑似项的合并/拒绝闭环）──
+
+const MATCH_ZH = { likely_same_book: '高度疑似同一本', possible_same_book: '疑似同一本' };
+
+async function openReviewModal() {
+  const overlay = $('#overlay-root');
+  const items = await api.listReviews();
+  overlay.innerHTML = `
+    <div class="drawer-mask" id="drawer-mask"></div>
+    <div class="drawer review-drawer">
+      <h3>待人工确认（${items.length}）</h3>
+      <div class="sub">导入时发现疑似重复。合并 = 文件与标注并入已有书目；拒绝 = 两本各自独立保留。</div>
+      <div class="review-list" id="review-list">
+        ${items.length ? items.map((it) => `
+          <div class="review-card" data-id="${it.id}">
+            <div class="rv-pair">
+              <div class="rv-book">
+                <div class="rv-cover">${it.existing_cover ? `<img src="${coverSrc({ cover_path: it.existing_cover })}" alt=""/>` : '<div class="cover-fallback">已有</div>'}</div>
+                <div class="rv-info"><b>${escapeHtml(it.existing_title)}</b><span>${escapeHtml(it.existing_author || '佚名')}</span><span class="rv-tag">已有书目</span></div>
+              </div>
+              <div class="rv-vs">↓</div>
+              <div class="rv-book">
+                <div class="rv-cover">${it.incoming_cover ? `<img src="${coverSrc({ cover_path: it.incoming_cover })}" alt=""/>` : '<div class="cover-fallback">新到</div>'}</div>
+                <div class="rv-info"><b>${escapeHtml(it.incoming_title)}</b><span>${escapeHtml(it.incoming_author || '佚名')}</span><span class="rv-tag">新导入</span></div>
+              </div>
+            </div>
+            <div class="rv-meta">${MATCH_ZH[it.match_type] || it.match_type}${it.score != null ? ' · ' + it.score + ' 分' : ''}${it.incoming_path ? ' · ' + escapeHtml(it.incoming_path) : ''}</div>
+            <div class="rv-acts">
+              <button class="btn primary" data-res="merged">合并为一本</button>
+              <button class="btn" data-res="rejected">不是同一本</button>
+            </div>
+          </div>`).join('') : '<div class="sub">待处理确认已清空。</div>'}
+      </div>
+      <div class="drawer-actions"><button class="btn" id="btn-review-close">关闭</button></div>
+    </div>`;
+  $('#drawer-mask').onclick = closeDrawer;
+  $('#btn-review-close').onclick = closeDrawer;
+  overlay.querySelectorAll('[data-res]').forEach((btn) => btn.addEventListener('click', async () => {
+    const card = btn.closest('.review-card');
+    const id = Number(card.dataset.id);
+    const merged = btn.dataset.res === 'merged';
+    if (merged && !confirm('合并后新书的文件与标注并入已有书目，新书条目删除（文件不动）。确认？')) return;
+    try {
+      await api.resolveReview(id, btn.dataset.res);
+      card.remove();
+      const remaining = overlay.querySelectorAll('.review-card').length;
+      const h3 = overlay.querySelector('h3');
+      if (h3) h3.textContent = `待人工确认（${remaining}）`;
+      if (!remaining) overlay.querySelector('#review-list').innerHTML = '<div class="sub">待处理确认已清空。</div>';
+      renderCounts();
+      renderHealth();
+      if (merged) refreshAll(); // 合并影响了书目列表
+    } catch (err) { alert('处置失败：' + (err.message || err)); }
+  }));
+}
+
+$('#review-entry')?.addEventListener('click', () => openReviewModal().catch((e) => alert('打开失败：' + (e.message || e))));
+
+// ── 设置页（AI 配置 / 全文索引 / 库信息）──
+
+async function openSettingsModal() {
+  const overlay = $('#overlay-root');
+  const [cfg, info, fts] = await Promise.all([api.getConfig(), api.getAppInfo(), api.getBackfillStatus()]);
+  overlay.innerHTML = `
+    <div class="drawer-mask" id="drawer-mask"></div>
+    <div class="drawer settings-drawer">
+      <h3>设置</h3>
+      <div class="section-title">AI 元数据补全</div>
+      <label class="set-row"><span>API Key</span><input id="set-key" type="password" placeholder="${cfg.hasApiKey ? '已设置（输入新值可更换）' : '未设置，粘贴 OpenRouter Key'}" /></label>
+      <label class="set-row"><span>模型</span><input id="set-model" type="text" value="${escapeHtml(cfg.aiModel || '')}" /></label>
+      <label class="set-row"><span>接口地址</span><input id="set-base" type="text" value="${escapeHtml(cfg.aiApiBase || '')}" /></label>
+      <div class="set-note">Key 只存本机 config.json；补全时书名/作者会作为提示词发送到该接口（HTTPS）。</div>
+      <div class="rv-acts"><button class="btn primary" id="btn-set-save">保存 AI 配置</button></div>
+      <div class="section-title">全文索引</div>
+      <div class="set-note">EPUB/TXT 已索引 <b>${fts.indexed}</b> / ${fts.total} 本；PDF 打开时自动回填。点击「立即回填」在后台补齐缺口。</div>
+      <div class="rv-acts"><button class="btn" id="btn-set-reindex">立即回填</button></div>
+      <div class="section-title">库信息</div>
+      <div class="set-note">
+        版本 ${escapeHtml(info.version)}<br/>
+        数据目录：${escapeHtml(info.userDataDir)}<br/>
+        压测入口（项目目录运行）：<code>node scripts/stress-test.js 2000</code> / <code>20000</code>
+      </div>
+      <div class="drawer-actions"><button class="btn" id="btn-set-close">关闭</button></div>
+    </div>`;
+  $('#drawer-mask').onclick = closeDrawer;
+  $('#btn-set-close').onclick = closeDrawer;
+  $('#btn-set-save').onclick = async () => {
+    const key = $('#set-key').value.trim();
+    const model = $('#set-model').value.trim();
+    const base = $('#set-base').value.trim();
+    try {
+      if (key) await api.setConfig('aiApiKey', key);
+      if (model && model !== cfg.aiModel) await api.setConfig('aiModel', model);
+      if (base && base !== cfg.aiApiBase) await api.setConfig('aiApiBase', base);
+      alert('AI 配置已保存（只存本机）。');
+      closeDrawer();
+    } catch (err) { alert('保存失败：' + (err.message || err)); }
+  };
+  $('#btn-set-reindex').onclick = async () => {
+    try {
+      await api.reindexFullText();
+      alert('已开始后台回填，完成后可在本页刷新查看覆盖数。');
+    } catch (err) { alert('触发失败：' + (err.message || err)); }
+  };
+}
+
+$('#btn-settings')?.addEventListener('click', () => openSettingsModal().catch((e) => alert('打开失败：' + (e.message || e))));
+
 async function doBatch(action) {
   const ids = [...state.selected];
   if (!ids.length) return;
@@ -1075,6 +1228,8 @@ async function renderHealth() {
     <div class="h-row"><span>未分类</span><span>${h.uncategorized}</span></div>
     <div class="h-row"><span>元数据缺失</span><span>${h.metadataMissing}</span></div>`;
   $('#count-uncategorized').textContent = h.uncategorized;
+  const reviewCount = $('#count-review');
+  if (reviewCount) reviewCount.textContent = h.reviewPending || '';
 }
 
 // ── 扫描弹层 ──

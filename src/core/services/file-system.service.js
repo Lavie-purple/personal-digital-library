@@ -141,6 +141,7 @@ class FileSystemService {
 
       const run = this.db.transaction(() => {
         this.db.prepare('DELETE FROM book_file WHERE id = ?').run(fileId);
+        this.db.prepare('DELETE FROM fts_fulltext WHERE file_id = ?').run(fileId); // 虚拟表无外键，手动清
         this.#journal(action, source, source, null, 'OK', null);
       });
       run();
