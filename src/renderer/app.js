@@ -53,35 +53,83 @@ function renderViewNav() {
 
 // ── 标注系统（EPUB 选中文本 → 浮出菜单 → 保存 → 高亮渲染）──
 
-/** 把已保存的高亮/笔记标注渲染到正文：文本节点查找 + <mark> 包裹。跨元素选区跳过（MVP 口径）。 */
-async function applyAnnotationHighlights(content, bookId) {
-  let annotations;
-  try { annotations = (await api.listAnnotations(bookId)) || []; } catch { return; }
-  const marks = annotations.filter((a) => (a.type === 'highlight' || a.type === 'note') && a.selected_text);
-  if (!marks.length) return;
-  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement && n.parentElement.closest('.pdl-hl')
+/** 收集根内可见文本节点（已在 mark 内的跳过，防止重复包裹）。 */
+function collectTextNodes(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest('mark')
       ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
   });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const ann of marks) {
-    const needle = ann.selected_text;
-    for (const node of nodes) {
-      if (!node.isConnected) continue; // 可能已被前一次包裹拆分
-      const idx = node.textContent.indexOf(needle);
-      if (idx < 0) continue;
+  return nodes;
+}
+
+/**
+ * 跨节点文本匹配包裹：把 needle 在 root 文本流中的每处命中（可跨元素边界）包上 <mark>。
+ * 流程：拼流定位 → 映射回节点区间 → 同节点区间按起点倒序包裹（拆分不影响更早偏移）。
+ * 跨元素命中的后续段带 data-hid 同组标记；返回每处命中的首个 mark（锚点，DOM 顺序）。
+ */
+function wrapTextMatches(root, needle, { className = 'pdl-hit', caseInsensitive = false, maxHits = 500 } = {}) {
+  if (!needle) return [];
+  const nodes = collectTextNodes(root);
+  const spans = [];
+  let stream = '';
+  for (const n of nodes) {
+    spans.push({ node: n, start: stream.length });
+    stream += n.nodeValue;
+  }
+  const hay = caseInsensitive ? stream.toLowerCase() : stream;
+  const ned = caseInsensitive ? needle.toLowerCase() : needle;
+  const ranges = [];
+  let from = 0;
+  while (ranges.length < maxHits) {
+    const idx = hay.indexOf(ned, from);
+    if (idx < 0) break;
+    ranges.push([idx, idx + ned.length]);
+    from = idx + ned.length;
+  }
+  // 每个节点的包裹任务
+  const jobs = new Map(); // node → [{s, e, hid}]
+  ranges.forEach(([rs, re], hid) => {
+    for (const span of spans) {
+      const s = Math.max(rs, span.start);
+      const e = Math.min(re, span.start + span.node.nodeValue.length);
+      if (s >= e) continue;
+      if (!jobs.has(span.node)) jobs.set(span.node, []);
+      jobs.get(span.node).push({ s: s - span.start, e: e - span.start, hid });
+    }
+  });
+  for (const [node, segs] of jobs) {
+    segs.sort((a, b) => b.s - a.s); // 倒序包裹：同一节点先包后面的，前面偏移不失效
+    for (const seg of segs) {
       try {
-        const range = document.createRange();
-        range.setStart(node, idx);
-        range.setEnd(node, idx + needle.length);
-        const mark = document.createElement('mark');
-        mark.className = ann.type === 'note' ? 'pdl-hl pdl-hl-note' : 'pdl-hl';
-        mark.dataset.annId = ann.id;
-        if (ann.content) mark.title = `笔记：${ann.content}`;
-        range.surroundContents(mark);
-      } catch { /* 跨元素边界等无法包裹的情况跳过 */ }
-      break;
+        const r = document.createRange();
+        r.setStart(node, seg.s);
+        r.setEnd(node, seg.e);
+        const m = document.createElement('mark');
+        m.className = className;
+        m.dataset.hid = seg.hid;
+        r.surroundContents(m);
+      } catch { /* 包裹失败的段跳过 */ }
+    }
+  }
+  const firstClass = className.split(' ')[0];
+  return ranges.map((_, hid) => root.querySelector(`mark.${firstClass}[data-hid="${hid}"]`)).filter(Boolean);
+}
+
+/** 把已保存的高亮/笔记标注渲染到正文（支持跨元素选区）；同一文本多处出现时取首处。 */
+async function applyAnnotationHighlights(content, bookId) {
+  let annotations;
+  try { annotations = (await api.listAnnotations(bookId)) || []; } catch { return; }
+  const marks = annotations.filter((a) => (a.type === 'highlight' || a.type === 'note') && a.selected_text);
+  for (const ann of marks) {
+    const anchor = wrapTextMatches(content, ann.selected_text, {
+      className: ann.type === 'note' ? 'pdl-hl pdl-hl-note' : 'pdl-hl',
+      maxHits: 1,
+    })[0];
+    if (anchor) {
+      anchor.dataset.annId = ann.id;
+      if (ann.content) anchor.title = `笔记：${ann.content}`;
     }
   }
 }
@@ -371,14 +419,15 @@ function renderReaderOverlay(data) {
       let currentPage = data.resume && data.position ? Math.max(1, Math.min(totalPages, data.position.page || 1)) : 1;
       console.log('[PDF restore] resume:', data.resume, '| position:', JSON.stringify(data.position), '| → page', currentPage, '/', totalPages);
 
-      // SPEC §17：视口 ≥1440px 自动双页；单双页在打开时判定
+      // SPEC §17：视口 ≥1440px 自动双页；单双页在打开时判定。
+      // 双页口径 = 印刷拼版：第 1 页独占右位（封面页），此后 (2,3)(4,5)… 左右成对。
       const dual = window.innerWidth >= 1440;
       const canvasShadow = 'box-shadow:0 2px 12px rgba(0,0,0,.3);border-radius:4px;';
       content.innerHTML = `
         <div style="display:flex;flex-direction:column;align-items:center;padding:10px 20px 70px;">
           <div style="display:flex;gap:16px;align-items:flex-start;justify-content:center;">
-            <canvas id="pdf-canvas" style="max-width:100%;${canvasShadow}"></canvas>
             ${dual ? `<canvas id="pdf-canvas2" style="max-width:100%;${canvasShadow}"></canvas>` : ''}
+            <canvas id="pdf-canvas" style="max-width:100%;${canvasShadow}"></canvas>
           </div>
         </div>
         <div style="position:fixed;bottom:48px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:20px;z-index:5;padding:6px 0;">
@@ -390,37 +439,26 @@ function renderReaderOverlay(data) {
       const canvas = content.querySelector('#pdf-canvas');
       const canvas2 = content.querySelector('#pdf-canvas2');
       const pageEl = content.querySelector('#pdf-page');
-      const step = dual ? 2 : 1;
+
+      async function renderTo(cv, pageNum) {
+        const page = await pdfDoc.getPage(pageNum);
+        const vp = page.getViewport({ scale: 1.5 });
+        cv.width = vp.width;
+        cv.height = vp.height;
+        cv.style.width = Math.min(vp.width, dual ? (content.clientWidth - 90) / 2 : content.clientWidth - 60) + 'px';
+        cv.style.height = 'auto';
+        cv.style.display = '';
+        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+        return vp;
+      }
 
       async function showPage(num) {
         if (num < 1 || num > totalPages) return;
         currentPage = num;
-        const avail = dual ? (content.clientWidth - 90) / 2 : content.clientWidth - 60;
-        const page = await pdfDoc.getPage(num);
-        const vp = page.getViewport({ scale: 1.5 });
-        canvas.width = vp.width;
-        canvas.height = vp.height;
-        canvas.style.width = Math.min(vp.width, avail) + 'px';
-        canvas.style.height = 'auto';
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-        // 双页：右画布渲染 num+1，末页无右页时隐藏
-        if (dual) {
-          if (num + 1 <= totalPages) {
-            const p2 = await pdfDoc.getPage(num + 1);
-            const vp2 = p2.getViewport({ scale: 1.5 });
-            canvas2.style.display = '';
-            canvas2.width = vp2.width;
-            canvas2.height = vp2.height;
-            canvas2.style.width = Math.min(vp2.width, avail) + 'px';
-            canvas2.style.height = 'auto';
-            await p2.render({ canvasContext: canvas2.getContext('2d'), viewport: vp2 }).promise;
-          } else {
-            canvas2.style.display = 'none';
-          }
-        }
-        pageEl.textContent = dual ? `${num}–${Math.min(num + 1, totalPages)} / ${totalPages}` : `${num} / ${totalPages}`;
-        barEl.style.width = ((currentPage / totalPages) * 100) + '%';
-        pctEl.textContent = Math.round((currentPage / totalPages) * 100) + '%';
+        const vp = await renderTo(canvas, num);
+        pageEl.textContent = `${num} / ${totalPages}`;
+        barEl.style.width = ((num / totalPages) * 100) + '%';
+        pctEl.textContent = Math.round((num / totalPages) * 100) + '%';
         // 首页封面截取：PDF 首次打开时自动生成真实封面替换占位图
         if (num === 1 && data.bookId) {
           try {
@@ -432,19 +470,75 @@ function renderReaderOverlay(data) {
             window.pdl.saveCover(data.bookId, b64).catch(() => {});
           } catch { /* 封面截取失败不阻断阅读 */ }
         }
+        api.saveReaderProgress(data.handle, { page: num }).catch(() => {});
+      }
+
+      // 双页：spread 0 = 第 1 页独占右位；spread i≥1 = 左 2i / 右 2i+1
+      const spreadCount = 1 + Math.ceil((totalPages - 1) / 2);
+      const spreadIndexFor = (p) => (p <= 1 ? 0 : Math.floor(p / 2));
+      let curSpread = 0;
+      if (data.resume && data.position && data.position.page) {
+        curSpread = spreadIndexFor(Math.max(1, Math.min(totalPages, data.position.page)));
+      }
+
+      async function showSpread(i) {
+        i = Math.max(0, Math.min(spreadCount - 1, i));
+        curSpread = i;
+        const left = i === 0 ? null : 2 * i;
+        const right = i === 0 ? 1 : (2 * i + 1 <= totalPages ? 2 * i + 1 : null);
+        if (right) {
+          await renderTo(canvas, right);
+        } else {
+          canvas.style.display = 'none';
+        }
+        if (left) {
+          await renderTo(canvas2, left);
+        } else if (canvas2) {
+          // 封面独占右位：左位补一页空白天板（与右页同宽，纸面色）
+          canvas2.width = canvas.width;
+          canvas2.height = canvas.height;
+          canvas2.style.width = canvas.style.width;
+          canvas2.style.height = 'auto';
+          canvas2.style.display = '';
+          canvas2.style.background = '#ffffff';
+          canvas2.getContext('2d').clearRect(0, 0, canvas2.width, canvas2.height);
+        }
+        currentPage = left ?? right;
+        pageEl.textContent = left ? `${left}–${right ?? left} / ${totalPages}` : `${right} / ${totalPages}`;
+        const progressPage = right ?? left;
+        barEl.style.width = ((progressPage / totalPages) * 100) + '%';
+        pctEl.textContent = Math.round((progressPage / totalPages) * 100) + '%';
+        if (i === 0 && data.bookId) {
+          try {
+            const tc = document.createElement('canvas');
+            const w = canvas.width, h = canvas.height;
+            tc.width = 256;
+            tc.height = Math.round(256 * h / w);
+            tc.getContext('2d').drawImage(canvas, 0, 0, tc.width, tc.height);
+            const b64 = tc.toDataURL('image/jpeg', 0.75);
+            window.pdl.saveCover(data.bookId, b64).catch(() => {});
+          } catch { /* 封面截取失败不阻断阅读 */ }
+        }
         api.saveReaderProgress(data.handle, { page: currentPage }).catch(() => {});
       }
 
-      content.querySelector('#pdf-prev').onclick = () => showPage(currentPage - step);
-      content.querySelector('#pdf-next').onclick = () => showPage(currentPage + step);
-      overlay._pdfShowPage = (n) => showPage(n);
+      const navPrev = () => (dual ? showSpread(curSpread - 1) : showPage(currentPage - 1));
+      const navNext = () => (dual ? showSpread(curSpread + 1) : showPage(currentPage + 1));
+      content.querySelector('#pdf-prev').onclick = navPrev;
+      content.querySelector('#pdf-next').onclick = navNext;
+      overlay._pdfShowPage = (n) => (dual ? showSpread(spreadIndexFor(n)) : showPage(n));
       overlay._pdfKey = (e) => {
-        if (e.key === 'ArrowLeft') showPage(currentPage - step);
-        if (e.key === 'ArrowRight') showPage(currentPage + step);
+        if (e.key === 'ArrowLeft') navPrev();
+        if (e.key === 'ArrowRight') navNext();
       };
       document.addEventListener('keydown', overlay._pdfKey);
 
-      await showPage(currentPage);
+      // 打开：双页走拼版入口（恢复页 → 所在 spread），单页走原路径
+      if (dual) {
+        await showSpread(curSpread);
+      } else {
+        await showPage(currentPage);
+      }
 
       // 全文索引回填：正文首屏之后后台逐页提取（P-41 不阻塞阅读），上限 200 万字符
       indexPdfFullText(data, pdfDoc);
@@ -582,8 +676,10 @@ function setupReaderSearch(overlay, content, data) {
   function focusHit(i) {
     if (!state2.hits.length) return;
     state2.idx = (i + state2.hits.length) % state2.hits.length;
-    state2.hits.forEach((m, j) => m.classList.toggle('on', j === state2.idx));
-    state2.hits[state2.idx].scrollIntoView({ block: 'center' });
+    content.querySelectorAll('mark.pdl-hit.on').forEach((m) => m.classList.remove('on'));
+    content.querySelectorAll(`mark.pdl-hit[data-hid="${state2.idx}"]`).forEach((m) => m.classList.add('on'));
+    const anchor = state2.hits[state2.idx];
+    if (anchor) anchor.scrollIntoView({ block: 'center' });
     countEl.textContent = `${state2.idx + 1} / ${state2.hits.length}`;
   }
 
@@ -607,30 +703,7 @@ function setupReaderSearch(overlay, content, data) {
         };
       });
     } else {
-      const needle = q.toLowerCase();
-      const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
-        acceptNode: (n) => (n.parentElement && n.parentElement.closest('mark'))
-          ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
-      });
-      const queue = [];
-      while (walker.nextNode()) queue.push(walker.currentNode);
-      while (queue.length && state2.hits.length < 500) {
-        const node = queue.shift();
-        if (!node.isConnected || node.nodeType !== 3) continue;
-        const idx = node.textContent.toLowerCase().indexOf(needle);
-        if (idx < 0) continue;
-        try {
-          const range = document.createRange();
-          range.setStart(node, idx);
-          range.setEnd(node, idx + q.length);
-          const mark = document.createElement('mark');
-          mark.className = 'pdl-hit';
-          range.surroundContents(mark);
-          state2.hits.push(mark);
-          // 命中拆出的后段文本节点继续搜（同一节点多处命中）
-          if (mark.nextSibling && mark.nextSibling.nodeType === 3) queue.push(mark.nextSibling);
-        } catch { /* 跨元素边界等无法包裹的情况跳过 */ }
-      }
+      state2.hits = wrapTextMatches(content, q, { className: 'pdl-hit', caseInsensitive: true, maxHits: 500 });
       countEl.textContent = state2.hits.length ? `${state2.hits.length} 处` : '无命中';
       if (state2.hits.length) focusHit(0);
     }

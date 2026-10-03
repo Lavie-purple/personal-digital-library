@@ -215,3 +215,35 @@ test('标签：批量挂载幂等 / detach / 计数', async () => {
     await ws.cleanup();
   }
 });
+
+test('fts_books 触发器同步（迁移 v4）：新导入可搜 / 改名可搜 / 删除即清', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const SearchService = require('../src/core/services/search.service');
+    const search = new SearchService({ db: ws.db });
+
+    // 坏法注入：v3 时代新导入的书不进 fts_books —— 触发器修好后必须可搜
+    const entry = await makeEntry(ws.root, '压测新书 - 张三.epub', 'content');
+    const { bookId } = libraryIndex.createBookWithFile({
+      fields: { title: { value: '压测新书', source: 'import' }, author: { value: '张三', source: 'import' } },
+      entry, format: 'epub',
+    });
+    const hit1 = search.searchBooks('压测新书');
+    assert.equal(hit1.length, 1, '新导入的书必须即时进元数据索引');
+
+    libraryIndex.setField('book', bookId, 'title', '改名后的书', 'user');
+    const hit2 = search.searchBooks('改名后的书');
+    assert.equal(hit2.length, 1, '改名后必须同步索引（旧标题不再命中）');
+    assert.equal(search.searchBooks('压测新书').length, 0);
+
+    ws.db.prepare('DELETE FROM book WHERE id = ?').run(bookId);
+    assert.equal(search.searchBooks('改名后的书').length, 0, '删除后索引必须清理');
+
+    // 已有库（含 338 本的存量）补 v4 后不得重复：行数守恒
+    assert.equal(ws.db.prepare('SELECT COUNT(*) n FROM fts_books').get().n,
+      ws.db.prepare('SELECT COUNT(*) n FROM book').get().n, 'fts_books 行数必须等于 book 行数');
+  } finally {
+    await ws.cleanup();
+  }
+});

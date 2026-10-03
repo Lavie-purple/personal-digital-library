@@ -9,7 +9,7 @@
  *  - 时间戳口径：全库统一 UTC ISO-8601（strftime '%Y-%m-%dT%H:%M:%SZ'）
  */
 
-const CURRENT_SCHEMA_VERSION = 3;
+const CURRENT_SCHEMA_VERSION = 4;
 
 const MIGRATIONS = [
   {
@@ -232,6 +232,28 @@ const MIGRATIONS = [
 
         INSERT INTO fts_books (book_id, title, author, description)
           SELECT id, title, COALESCE(author,''), COALESCE(description,'') FROM book;
+      `);
+    },
+  },
+
+  {
+    version: 4,
+    name: 'fts-books-sync-triggers',
+    description: 'fts_books 同步触发器：v3 只在迁移时快照一次书目，此后新导入/改名/删除都不进元数据索引（真机潜在缺陷）',
+    up: (db) => {
+      db.exec(`
+        CREATE TRIGGER trg_book_fts_insert AFTER INSERT ON book BEGIN
+          INSERT INTO fts_books (book_id, title, author, description)
+          VALUES (new.id, new.title, COALESCE(new.author,''), COALESCE(new.description,''));
+        END;
+        CREATE TRIGGER trg_book_fts_update AFTER UPDATE OF title, author, description ON book BEGIN
+          DELETE FROM fts_books WHERE book_id = new.id;
+          INSERT INTO fts_books (book_id, title, author, description)
+          VALUES (new.id, new.title, COALESCE(new.author,''), COALESCE(new.description,''));
+        END;
+        CREATE TRIGGER trg_book_fts_delete AFTER DELETE ON book BEGIN
+          DELETE FROM fts_books WHERE book_id = old.id;
+        END;
       `);
     },
   },
