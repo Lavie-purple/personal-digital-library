@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N7 巨幕海报）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #000; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .hero { position: relative; height: 76vh; display: flex; align-items: flex-end; overflow: hidden; }
+  .bg { position: absolute; inset: 0; background:
+        radial-gradient(1000px 500px at 75% 30%, rgba(245,158,11,.14), transparent 60%),
+        linear-gradient(150deg, #1e3a5f 0%, #0c1830 70%, #05070d 100%); }
+  .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 40%, rgba(0,0,0,.9)); }
+  .info { position: relative; z-index: 2; padding: 0 6vw 44px; max-width: 640px; }
+  .kicker { font-size: 11px; letter-spacing: 4px; color: #f59e0b; margin-bottom: 12px; }
+  .info h1 { font-size: 30px; font-weight: 600; }
+  .meta { display: flex; gap: 14px; font-size: 12px; color: #94a3b8; margin: 12px 0 14px; }
+  .meta .score { color: #f59e0b; font-weight: 600; }
+  .overview { font-size: 12.5px; line-height: 1.9; color: #cbd5e1; }
+  .actions { display: flex; gap: 12px; margin-top: 22px; }
+  .actions span { font-size: 13px; padding: 10px 30px; border-radius: 22px; cursor: pointer; }
+  .actions .pri { background: #f59e0b; color: #0b0d13; font-weight: 600; }
+  .actions .sec { border: 1px solid #3d475e; color: #cbd5e1; }
+  .thumbs { position: relative; z-index: 2; height: 20vh; display: flex; align-items: center; gap: 10px; padding: 0 6vw; background: #000; }
+  .th { flex: none; width: 86px; height: 122px; border-radius: 4px; opacity: .45; cursor: pointer; border-top: 3px solid transparent; }
+  .th.on { opacity: 1; border-top-color: #f59e0b; }
+  .t1 { background: linear-gradient(150deg, #1e3a5f, #0c1830); }
+  .t2 { background: linear-gradient(150deg, #4a2338, #20090f); }
+  .t3 { background: linear-gradient(150deg, #1f4034, #0a1c14); }
+  .t4 { background: linear-gradient(150deg, #3a3a52, #16162a); }
+  .t5 { background: linear-gradient(150deg, #5f4a1e, #2a2010); }
+  .t6 { background: linear-gradient(150deg, #26314a, #0d1120); }
+  .t7 { background: linear-gradient(150deg, #45222c, #1a0a0e); }
+  .t8 { background: linear-gradient(150deg, #14343d, #081418); }
+  .desc { position: absolute; right: 24px; bottom: 16px; font-size: 11px; color: #3d475e; }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div class="bg"></div>
+    <div class="info">
+      <div class="kicker">展 示 · 01 / 338</div>
+      <h1>乌瞰古文明：重游古埃及</h1>
+      <div class="meta"><span class="score">★ 9.2</span><span>奥德·格罗斯·德贝勒</span><span>2023 · 光明日报出版社</span><span>已读 45%</span></div>
+      <div class="overview">跟随 70 幅复原图漫游尼罗河沿岸，体验文明古国昔日的辉煌景象。埃及考古学家奥德·格罗斯·德贝勒联合城市复原图巨擘让-克劳德·戈尔万，将考古成果与艺术相结合，全景式硬核生动、鲜活的古埃及文明。</div>
+      <div class="actions"><span class="pri">继续阅读</span><span class="sec">加入展示位</span></div>
+    </div>
+  </div>
+  <div class="thumbs">
+    <div class="th t1 on"></div><div class="th t2"></div><div class="th t3"></div><div class="th t4"></div>
+    <div class="th t5"></div><div class="th t6"></div><div class="th t7"></div><div class="th t8"></div>
+    <span class="desc">滚轮/方向键切换 · 底部缩略条快跳 · 空格开读</span>
+  </div>
+</body>
+</html>

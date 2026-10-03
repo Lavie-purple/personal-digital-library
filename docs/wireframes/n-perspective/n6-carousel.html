@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N6 走马灯）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a10; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; padding: 40px 0 70px; }
+  .row-head { display: flex; align-items: baseline; gap: 12px; padding: 26px 4vw 12px; }
+  .row-head b { font-size: 14.5px; color: #e2e8f0; }
+  .row-head span { font-size: 11px; color: #52525e; }
+  .strip { display: flex; gap: 10px; padding: 0 4vw; overflow: hidden; }
+  .poster { flex: none; width: 168px; height: 240px; border-radius: 6px; position: relative; cursor: pointer;
+            transition: transform .18s cubic-bezier(.23,1,.32,1); box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+  .poster:hover { transform: translateY(-8px) scale(1.05); outline: 2px solid #f59e0b; outline-offset: -2px; z-index: 2; }
+  .p1 { background: linear-gradient(150deg, #1e3a5f, #0c1830); }
+  .p2 { background: linear-gradient(150deg, #4a2338, #20090f); }
+  .p3 { background: linear-gradient(150deg, #1f4034, #0a1c14); }
+  .p4 { background: linear-gradient(150deg, #3a3a52, #16162a); }
+  .p5 { background: linear-gradient(150deg, #5f4a1e, #2a2010); }
+  .p6 { background: linear-gradient(150deg, #26314a, #0d1120); }
+  .p7 { background: linear-gradient(150deg, #45222c, #1a0a0e); }
+  .p8 { background: linear-gradient(150deg, #14343d, #081418); }
+  .poster .t { position: absolute; left: 12px; bottom: 10px; right: 12px; font-size: 11px; color: rgba(255,255,255,.85);
+               overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fade { position: sticky; top: 0; height: 0; }
+  .desc { max-width: 640px; margin: 50px auto 0; font-size: 12.5px; line-height: 2; color: #64748b; padding: 0 20px; }
+  .desc b { color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="row-head"><b>正在阅读</b><span>4 本</span></div>
+  <div class="strip">
+    <div class="poster p1"><span class="t">鸢尾花书第三册</span></div>
+    <div class="poster p2"><span class="t">鸟瞰古文明</span></div>
+    <div class="poster p3"><span class="t">下流社会</span></div>
+    <div class="poster p4"><span class="t">表象与本质</span></div>
+  </div>
+  <div class="row-head"><b>最近加入</b><span>338 本</span></div>
+  <div class="strip">
+    <div class="poster p5"><span class="t">预测之书</span></div>
+    <div class="poster p6"><span class="t">高敏感是种天赋</span></div>
+    <div class="poster p7"><span class="t">顾客情绪心理学</span></div>
+    <div class="poster p8"><span class="t">社交恐惧心理学</span></div>
+    <div class="poster p1"><span class="t">逃离心理学</span></div>
+    <div class="poster p3"><span class="t">犯罪侧写师</span></div>
+    <div class="poster p4"><span class="t">认知红利</span></div>
+    <div class="poster p2"><span class="t">酒的科學</span></div>
+  </div>
+  <div class="row-head"><b>未开始</b><span>333 本</span></div>
+  <div class="strip">
+    <div class="poster p6"><span class="t">苏菲的世界</span></div>
+    <div class="poster p1"><span class="t">知识管理</span></div>
+    <div class="poster p5"><span class="t">超精明的消费心理学</span></div>
+    <div class="poster p7"><span class="t">欲望的美學</span></div>
+    <div class="poster p8"><span class="t">迷男方法</span></div>
+    <div class="poster p2"><span class="t">虛弱史</span></div>
+    <div class="poster p3"><span class="t">焦虑心理学</span></div>
+    <div class="poster p4"><span class="t">认知操纵</span></div>
+  </div>
+  <div class="desc">
+    <b>关键词：Netflix 式横滚 · 阅读状态即片单 · 熟悉的流媒体心智。</b><br>
+    按阅读状态/分类分行，每行横向滚动（滚轮或左右键），封面悬停放大。
+    上手零学习成本；缺点是模式感强、不太「图书馆」，更像流媒体。
+  </div>
+</body>
+</html>
