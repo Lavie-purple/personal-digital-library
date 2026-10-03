@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N19 白盒美术馆）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #f7f7f5; color: #1a1a18; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; }
+  .hall { max-width: 1080px; margin: 0 auto; padding: 90px 6vw 70px; }
+  .exhibit { display: grid; grid-template-columns: 300px 1fr; gap: 7vw; align-items: center; margin-bottom: 130px; }
+  .exhibit:nth-child(even) { grid-template-columns: 1fr 300px; }
+  .exhibit:nth-child(even) .art { order: 2; }
+  .art { width: 300px; height: 420px; box-shadow: 0 30px 60px rgba(0,0,0,.14); position: relative; }
+  .a1 { background: linear-gradient(160deg, #1e3a5f, #0c1830); }
+  .a2 { background: linear-gradient(160deg, #4a2338, #20090f); }
+  .a3 { background: linear-gradient(160deg, #1f4034, #0a1c14); }
+  .art::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgba(0,0,0,.05); }
+  .plaque { border-left: 2px solid #d8d6cf; padding-left: 26px; }
+  .plaque .no { font-size: 11px; letter-spacing: 3px; color: #a3a09a; margin-bottom: 14px; }
+  .plaque h2 { font-size: 24px; font-weight: 600; letter-spacing: 1px; }
+  .plaque .who { font-size: 13px; color: #6b6a66; margin: 10px 0 22px; }
+  .plaque .ov { font-size: 13px; line-height: 2.1; color: #43423e; max-width: 460px; }
+  .plaque .read { display: inline-block; margin-top: 24px; font-size: 12px; color: #1a1a18; border-bottom: 1px solid #1a1a18; padding-bottom: 3px; cursor: pointer; }
+  .plaque .read:hover { color: #8a6d1f; border-color: #8a6d1f; }
+  .divider { text-align: center; color: #c9c7c0; font-size: 18px; letter-spacing: 20px; margin: 0 0 130px; }
+  .desc { max-width: 640px; margin: 0 auto; font-size: 12.5px; line-height: 2; color: #8a8984; text-align: center;
+          font-family: Georgia, serif; }
+  .desc b { color: #43423e; }
+</style>
+</head>
+<body>
+  <div class="hall">
+    <div class="exhibit">
+      <div class="art a1"></div>
+      <div class="plaque">
+        <div class="no">展品 074 / 338</div>
+        <h2>乌瞰古文明：重游古埃及</h2>
+        <div class="who">奥德·格罗斯·德贝勒 · 光明日报出版社 · 2023 · 已读 45%</div>
+        <div class="ov">跟随 70 幅复原图漫游尼罗河沿岸，将考古成果与艺术相结合，全景式呈现鲜活的古埃及文明。</div>
+        <span class="read">打开这本书 →</span>
+      </div>
+    </div>
+    <div class="divider">· · ·</div>
+    <div class="exhibit">
+      <div class="art a2"></div>
+      <div class="plaque">
+        <div class="no">展品 109 / 338</div>
+        <h2>表象与本质</h2>
+        <div class="who">侯世达 · 2019 · 未开始</div>
+        <div class="ov">类比是认知的核心。我们将借已知理解未知——这个念头贯穿了侯世达三十年的写作。</div>
+        <span class="read">打开这本书 →</span>
+      </div>
+    </div>
+    <div class="divider">· · ·</div>
+    <div class="exhibit">
+      <div class="art a3"></div>
+      <div class="plaque">
+        <div class="no">展品 221 / 338</div>
+        <h2>高敏感是种天赋</h2>
+        <div class="who">伊尔斯·桑德 · 未开始</div>
+        <div class="ov">敏感不是缺陷，而是一种未被翻译的高分辨率感知力。</div>
+        <span class="read">打开这本书 →</span>
+      </div>
+    </div>
+  </div>
+  <div class="desc">
+    <b>关键词：白盒美术馆 · 大留白 · 一屏一展品。</b><br>
+    唯一的极简亮色：纯白墙 + 大幅封面 + 馆签式说明牌，一屏只讲一本书。安静、克制、最不喧哗；
+    与 N1 陈列馆同属单本聚焦，但把「仪式」换成了「留白」。浏览全库靠纵向长廊滚动。
+  </div>
+</body>
+</html>

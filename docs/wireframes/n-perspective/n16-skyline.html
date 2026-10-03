@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N16 书塔雕塑）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0c0d12; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; padding: 50px 5vw 70px; }
+  .head { text-align: center; margin-bottom: 70px; }
+  .head b { font-size: 15px; letter-spacing: 8px; }
+  .head p { font-size: 11px; color: #565f73; margin-top: 8px; }
+  .skyline { display: flex; align-items: flex-end; justify-content: center; gap: 44px; padding-bottom: 0; }
+  .tower { display: flex; flex-direction: column-reverse; gap: 3px; width: 120px; }
+  .floor { height: 26px; border-radius: 2px; position: relative; overflow: hidden; }
+  .floor::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 10px; background: rgba(0,0,0,.3); }
+  .f-psy { background: #b45309; } .f-psy:nth-child(even) { background: #d97706; }
+  .f-his { background: #1d4ed8; } .f-his:nth-child(even) { background: #3b82f6; }
+  .f-sci { background: #15803d; } .f-sci:nth-child(even) { background: #22c55e; }
+  .f-soc { background: #be185d; } .f-soc:nth-child(even) { background: #ec4899; }
+  .cap { text-align: center; margin-top: 12px; }
+  .cap b { font-size: 13px; display: block; }
+  .cap span { font-size: 10.5px; color: #565f73; font-variant-numeric: tabular-nums; }
+  .baseline { height: 3px; background: linear-gradient(90deg, transparent, #2c3550 10%, #2c3550 90%, transparent); margin-top: 0; }
+  .desc { max-width: 640px; margin: 60px auto 0; font-size: 12.5px; line-height: 2; color: #64748b; text-align: center; }
+  .desc b { color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="head"><b>书 塔 天 际 线</b><p>每本读过的书 = 塔上的一层砖 · 塔高 = 你的阅读积累</p></div>
+  <div class="skyline">
+    <div class="tower">
+      <div class="floor f-psy"></div><div class="floor f-psy"></div><div class="floor f-psy"></div><div class="floor f-psy"></div>
+      <div class="floor f-psy"></div><div class="floor f-psy"></div><div class="floor f-psy"></div><div class="floor f-psy"></div>
+      <div class="floor f-psy"></div><div class="floor f-psy"></div><div class="floor f-psy"></div><div class="floor f-psy"></div>
+      <div class="cap"><b>心理学</b><span>124 本</span></div>
+    </div>
+    <div class="tower">
+      <div class="floor f-his"></div><div class="floor f-his"></div><div class="floor f-his"></div><div class="floor f-his"></div>
+      <div class="floor f-his"></div><div class="floor f-his"></div><div class="floor f-his"></div>
+      <div class="cap"><b>文明与历史</b><span>31 本</span></div>
+    </div>
+    <div class="tower">
+      <div class="floor f-sci"></div><div class="floor f-sci"></div><div class="floor f-sci"></div><div class="floor f-sci"></div>
+      <div class="floor f-sci"></div>
+      <div class="cap"><b>认知科学</b><span>18 本</span></div>
+    </div>
+    <div class="tower">
+      <div class="floor f-soc"></div><div class="floor f-soc"></div><div class="floor f-soc"></div><div class="floor f-soc"></div>
+      <div class="floor f-soc"></div><div class="floor f-soc"></div><div class="floor f-soc"></div><div class="floor f-soc"></div>
+      <div class="floor f-soc"></div>
+      <div class="cap"><b>社会观察</b><span>40 本</span></div>
+    </div>
+  </div>
+  <div class="baseline"></div>
+  <div class="desc">
+    <b>关键词：数据雕塑 · 阅读积累看得见。</b><br>
+    每读完一本书，对应分类的塔就长高一层（一层砖 = 一本书，悬停显书名）。展示视角与数据视角（Q）的混血：
+    天际线会随时间生长，最有「积累感」；不适合快速翻书，是荣誉墙不是浏览工具。
+  </div>
+</body>
+</html>

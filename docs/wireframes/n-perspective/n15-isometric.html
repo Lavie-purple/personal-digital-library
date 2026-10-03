@@ -2,62 +2,67 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>展示视角 N · 方向稿（N15 等距书房）</title>
+<title>展示视角 N · 方向稿（N15 等距书房 · SVG 版）</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: linear-gradient(#12141d, #0a0b10); color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
-         min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
-  .room { position: relative; width: 720px; height: 460px; transform: rotateX(52deg) rotateZ(-38deg); transform-style: preserve-3d; margin-top: 60px; }
-  .floor { position: absolute; inset: 0; background: linear-gradient(135deg, #1c2130, #10131c); border: 1px solid #262d40; }
-  .block { position: absolute; transform-style: preserve-3d; }
-  .face { position: absolute; }
-  .case { left: 120px; top: 90px; width: 300px; height: 120px; }
-  .case .top { inset: 0; background: #2a2216; transform: translateZ(54px); }
-  .case .front { left: 0; top: -54px; width: 300px; height: 54px; background: #3a2f1e; transform-origin: top; transform: rotateX(-90deg); }
-  .case .side { right: 0; top: -54px; width: 54px; height: 54px; background: #241d12; transform-origin: left; transform: rotateY(90deg); }
-  .books { position: absolute; left: 12px; top: -34px; display: flex; gap: 2px; transform: translateZ(54px); }
-  .books i { display: block; width: 13px; height: 30px; border-radius: 1px; }
-  .rug { left: 190px; top: 250px; width: 250px; height: 140px; background: linear-gradient(135deg, #2b2338, #191423); border-radius: 4px; opacity: .9; }
-  .chair { left: 430px; top: 240px; width: 90px; height: 90px; }
-  .chair .top { inset: 0; background: #233043; border-radius: 6px; transform: translateZ(26px); }
-  .chair .front { left: 0; top: -26px; width: 90px; height: 26px; background: #1a2436; transform-origin: top; transform: rotateX(-90deg); }
-  .lamp-b { left: 520px; top: 100px; width: 30px; height: 30px; }
-  .lamp-b .top { inset: 0; background: #b0802a; border-radius: 50%; transform: translateZ(90px); box-shadow: 0 0 90px 50px rgba(245,158,11,.18); }
-  .title { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); text-align: center; }
-  .title b { font-size: 15px; letter-spacing: 8px; color: #e2e8f0; }
+         min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .title { text-align: center; margin-bottom: 10px; }
+  .title b { font-size: 15px; letter-spacing: 8px; }
   .title p { font-size: 11px; color: #565f73; margin-top: 6px; }
-  .hud { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 5; }
-  .hud span { font-size: 11px; padding: 7px 18px; background: rgba(16,19,28,.85); border: 1px solid #262d40; border-radius: 16px; color: #94a3b8; cursor: pointer; }
+  svg { width: min(760px, 92vw); height: auto; }
+  .clickable { cursor: pointer; }
+  .clickable:hover rect, .clickable:hover polygon { stroke: #f59e0b; stroke-width: 2; }
+  .hud { display: flex; gap: 12px; margin-top: 18px; }
+  .hud span { font-size: 11px; padding: 7px 18px; background: rgba(16,19,28,.85); border: 1px solid #262d40; border-radius: 16px; color: #94a3b8; }
   .hud span.pri { background: #f59e0b; color: #0b0d13; border-color: #f59e0b; font-weight: 600; }
-  .hint { position: absolute; bottom: 2.5%; font-size: 10.5px; color: #3d475e; }
-  .desc { position: absolute; bottom: -120px; width: 660px; font-size: 12.5px; line-height: 2; color: #64748b; text-align: center; }
+  .hint { margin-top: 12px; font-size: 10.5px; color: #3d475e; }
+  .desc { max-width: 640px; margin-top: 30px; font-size: 12.5px; line-height: 2; color: #64748b; text-align: center; padding: 0 20px; }
   .desc b { color: #94a3b8; }
 </style>
 </head>
 <body>
   <div class="title"><b>我 的 书 房</b><p>等距视角 · 每件家具是一个书区 · 点击走进去</p></div>
-  <div class="room">
-    <div class="floor"></div>
-    <div class="block case">
-      <div class="face top">
-        <div class="books">
-          <i style="background:#1e3a5f"></i><i style="background:#4a2338"></i><i style="background:#1f4034"></i>
-          <i style="background:#3a3a52"></i><i style="background:#5f4a1e"></i><i style="background:#26314a"></i>
-          <i style="background:#45222c"></i><i style="background:#14343d"></i><i style="background:#1e3a5f"></i>
-          <i style="background:#4a2338"></i><i style="background:#1f4034"></i><i style="background:#3a3a52"></i>
-        </div>
-      </div>
-      <div class="face front"></div><div class="face side"></div>
-    </div>
-    <div class="block rug"></div>
-    <div class="block chair"><div class="face top"></div><div class="face front"></div></div>
-    <div class="block lamp-b"><div class="face top"></div></div>
-  </div>
+  <svg viewBox="0 0 720 470" xmlns="http://www.w3.org/2000/svg">
+    <!-- 地板（等距菱形） -->
+    <polygon points="360,120 690,290 360,455 30,290" fill="#161a26" stroke="#262d40"/>
+    <!-- 书柜：侧面 + 正面 + 顶面 + 书排 -->
+    <g class="clickable">
+      <polygon points="150,235 320,325 320,395 150,305" fill="#241d12"/>
+      <polygon points="320,325 410,278 410,348 320,395" fill="#3a2f1e"/>
+      <polygon points="150,235 240,188 410,278 320,325" fill="#4a3b26"/>
+      <!-- 书排（顶面上的小书） -->
+      <g transform="translate(168,238) skewY(27) scale(1,.92)">
+        <rect x="0" y="0" width="13" height="34" fill="#1e3a5f"/><rect x="15" y="2" width="12" height="32" fill="#4a2338"/>
+        <rect x="29" y="0" width="13" height="34" fill="#1f4034"/><rect x="44" y="3" width="12" height="31" fill="#3a3a52"/>
+        <rect x="58" y="1" width="13" height="33" fill="#5f4a1e"/><rect x="73" y="2" width="12" height="32" fill="#26314a"/>
+        <rect x="87" y="0" width="13" height="34" fill="#45222c"/><rect x="102" y="2" width="12" height="32" fill="#14343d"/>
+        <rect x="116" y="0" width="13" height="34" fill="#1e3a5f"/><rect x="131" y="3" width="12" height="31" fill="#4a2338"/>
+      </g>
+      <text x="286" y="360" font-size="11" fill="#94a3b8" text-anchor="middle">心理学 · 124</text>
+    </g>
+    <!-- 阅读椅 -->
+    <g class="clickable">
+      <polygon points="430,300 520,347 520,392 430,345" fill="#1a2436"/>
+      <polygon points="520,347 565,324 565,369 520,392" fill="#233043"/>
+      <polygon points="430,300 475,277 565,324 520,347" fill="#2c3d58"/>
+      <text x="497" y="392" font-size="11" fill="#94a3b8" text-anchor="middle">正在读 · 4</text>
+    </g>
+    <!-- 台灯（发光） -->
+    <g class="clickable">
+      <circle cx="560" cy="205" r="14" fill="#f59e0b"/>
+      <circle cx="560" cy="205" r="34" fill="rgba(245,158,11,.16)"/>
+      <circle cx="560" cy="205" r="70" fill="rgba(245,158,11,.07)"/>
+      <text x="560" y="248" font-size="11" fill="#94a3b8" text-anchor="middle">收藏 · 0</text>
+    </g>
+    <!-- 地毯 -->
+    <polygon points="300,330 430,395 330,445 200,380" fill="#2b2338" opacity=".85"/>
+  </svg>
   <div class="hud"><span class="pri">走进「心理学」书柜</span><span>切换房间</span><span>统计</span></div>
   <div class="hint">方向键平移视角 · 点击家具 = 进入对应书区</div>
   <div class="desc">
     <b>关键词：游戏化 · 一间「看得见的书房」。</b><br>
-    等距 3D 小房间：书柜/阅读椅/台灯每件家具对应一个书区（分类、正在读、收藏），
+    等距小房间改为 SVG 绘制（不再用 CSS 3D，任何浏览器都不会失效）：书柜/阅读椅/台灯每件家具对应一个书区，
     点击家具走进去看书。个性与探索感最强；信息密度最低，适合当「入口仪式」而非日常视图。
   </div>
 </body>
