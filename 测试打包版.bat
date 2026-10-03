@@ -1,9 +1,8 @@
 @echo off
-chcp 65001 >nul
-title Personal Digital Library - æ‰“åŒ…ç‰ˆï¼ˆå…å®‰è£…æµ‹è¯•ï¼‰
-REM ç›´æ¥è¿è¡Œ electron-builder äº§ç‰©ï¼Œæ— éœ€å®‰è£…ï¼›æ¯æ¬¡ npm run dist åè‡ªåŠ¨æ›´æ–°
+title Personal Digital Library - ´ò°ü°æ£¨Ãâ°²×°²âÊÔ£©
+REM Ö±½ÓÔËĞĞ electron-builder ²úÎï£¬ÎŞĞè°²×°£»Ã¿´Î npm run dist ºó×Ô¶¯¸üĞÂ
 if not exist "%~dp0release\win-unpacked\Personal Digital Library.exe" (
-  echo å°šæœªæ„å»ºï¼šè¯·å…ˆåœ¨é¡¹ç›®æ ¹ç›®å½•è¿è¡Œ npm run dist
+  echo ÉĞÎ´¹¹½¨£ºÇëÏÈÔÚÏîÄ¿¸ùÄ¿Â¼ÔËĞĞ npm run dist
   pause
   exit /b 1
 )
