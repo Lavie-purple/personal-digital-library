@@ -9,10 +9,11 @@
  * 隐私边界：书名/作者/文件名作为提示词内容出网（HTTPS），仅本机密钥参与鉴权。
  */
 class MetadataAiService {
-  constructor({ libraryIndex, db, getConfig, fetchImpl = null }) {
+  constructor({ libraryIndex, db, getConfig, fetchImpl = null, coversDir = null }) {
     this.libraryIndex = libraryIndex;
     this.db = db;
     this.getConfig = getConfig;
+    this.coversDir = coversDir;
     this.fetchImpl = fetchImpl || globalThis.fetch.bind(globalThis);
   }
 
@@ -146,6 +147,54 @@ class MetadataAiService {
         summary.errors.push(`${String(rows[i].title).slice(0, 30)} → ${String(err.message || err).slice(0, 120)}`);
       }
       if (onProgress) onProgress({ done: i + 1, total: rows.length, title: String(rows[i].title).slice(0, 30) });
+    }
+    return summary;
+  }
+
+  /**
+   * Open Library 封面补全（免密钥通道，SPEC v1.5）。
+   * 范围：ISBN 有效的书且封面缺失/仍为占位图；逐本请求 covers.openlibrary.org（礼貌间隔 300ms）。
+   * 判定：HTTP 200 且响应体 > 1000 字节（OL 对无封面返回 404 或极小占位图，均视为未命中）。
+   * 返回命中文件路径列表；失败逐条记录不中断。
+   */
+  async fetchOpenLibraryCovers(limit = 50, onProgress = null) {
+    const fsp = require('node:fs/promises');
+    const path = require('node:path');
+    const rows = this.db
+      .prepare(`SELECT b.id, b.title, b.isbn, b.cover_path FROM book b
+                JOIN book_file bf ON bf.book_id = b.id AND bf.status = 'AVAILABLE'
+                WHERE b.isbn IS NOT NULL AND b.isbn != ''
+                  AND (b.cover_path IS NULL OR b.cover_path LIKE '%placeholder%')
+                GROUP BY b.id ORDER BY b.id LIMIT ?`)
+      .all(Number(limit) || 50);
+    const coversDir = this.coversDir;
+    const summary = { total: rows.length, hit: 0, miss: 0, failed: 0, errors: [], hits: [] };
+    await fsp.mkdir(coversDir, { recursive: true });
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const isbn = String(row.isbn).replace(/[-\s]/g, '');
+      try {
+        const res = await this.fetchImpl(`https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-L.jpg?default=false`, { signal: AbortSignal.timeout(20000) });
+        if (!res.ok) {
+          summary.miss++;
+        } else {
+          const buf = Buffer.from(await res.arrayBuffer());
+          if (buf.length > 1000) {
+            const out = path.join(coversDir, `ol_${row.id}.jpg`);
+            await fsp.writeFile(out, buf);
+            this.db.prepare('UPDATE book SET cover_path = ? WHERE id = ?').run(out, row.id);
+            summary.hit++;
+            summary.hits.push(row.title);
+          } else {
+            summary.miss++;
+          }
+        }
+      } catch (err) {
+        summary.failed++;
+        summary.errors.push(`${String(row.title).slice(0, 30)} → ${String(err.message || err).slice(0, 100)}`);
+      }
+      if (onProgress) onProgress({ done: i + 1, total: rows.length, title: String(row.title).slice(0, 30) });
+      if (i < rows.length - 1) await new Promise((r) => setTimeout(r, 300)); // 礼貌限速
     }
     return summary;
   }

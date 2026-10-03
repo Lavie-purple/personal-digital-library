@@ -78,6 +78,41 @@ class FileSystemService {
     }
   }
 
+  /** 移动 + 重命名一步到位（整理引擎用）：同一五步契约（校验→执行→校验→落账→journal）。 */
+  async moveTo(fileId, targetDir, newFilename) {
+    const row = this.#getBookFile(fileId);
+    const source = row.path;
+    const target = path.join(targetDir, newFilename);
+    try {
+      this.#validateFilename(newFilename);
+      await this.#validateSourceExists(source);
+      await this.#validateTargetDir(targetDir);
+      if (path.resolve(target).toLowerCase() === path.resolve(source).toLowerCase()) {
+        return { from: source, to: target, unchanged: true };
+      }
+      if (await this.#exists(target)) {
+        throw new FileOpError('NAME_CONFLICT', `目标已存在同名文件：${target}`);
+      }
+      await this.#performMove(source, target, row.size);
+      const stat = await fsp.stat(target).catch(() => null);
+      if (!stat || (row.size != null && stat.size !== row.size)) {
+        throw new FileOpError('VERIFY_FAILED', `移动后校验失败：目标 ${stat ? stat.size + 'B' : '不存在'} ≠ 记录 ${row.size}B`);
+      }
+      const run = this.db.transaction(() => {
+        this.db
+          .prepare('UPDATE book_file SET path = ?, filename = ?, file_modified_at = ?, status = ? WHERE id = ?')
+          .run(target, newFilename, stat.mtime.toISOString(), 'AVAILABLE', fileId);
+        this.#journal('move', target, source, target, 'OK', null);
+      });
+      run();
+      return { from: source, to: target };
+    } catch (err) {
+      await this.#bestEffortMoveBack(target, source);
+      this.#journal('move', target, source, target, 'ERROR', { error: toErrText(err) });
+      throw err;
+    }
+  }
+
   /** 重命名 book_file 指向的真实文件。 */
   async rename(fileId, newFilename) {
     const row = this.#getBookFile(fileId);

@@ -1017,6 +1017,19 @@ async function openSettingsModal() {
       <div class="section-title">全文索引</div>
       <div class="set-note">EPUB/TXT 已索引 <b>${fts.indexed}</b> / ${fts.total} 本；PDF 打开时自动回填。点击「立即回填」在后台补齐缺口。</div>
       <div class="rv-acts"><button class="btn" id="btn-set-reindex">立即回填</button></div>
+      <div class="section-title">分类整理引擎（会移动真实文件）</div>
+      <label class="set-row"><span>目标库根</span><input id="set-org-root" type="text" placeholder="粘贴目标根目录，如 F:\\转pdf7" /></label>
+      <label class="set-row"><span>目录模板</span><select id="set-org-template">
+        <option value="{CategoryPath}/{Author}/{Title}">{CategoryPath}/{Author}/{Title}</option>
+        <option value="{Author}/{Title}">{Author}/{Title}</option>
+        <option value="{Title}">{Title}</option>
+      </select></label>
+      <div class="set-note">目标文件名固定为 {Title}.{ext}；{CategoryPath} 按分类层级，无分类归入「未分类」；{Series} 暂用副标题。只读预览不会动任何文件，执行前会再次核对书库是否变化。</div>
+      <div class="rv-acts"><button class="btn" id="btn-org-preview">生成预览</button></div>
+      <div id="org-preview-box"></div>
+      <div class="section-title">Open Library 封面补全</div>
+      <div class="set-note">对 ISBN 有效且封面缺失/仍为占位图的书，从 covers.openlibrary.org（免密钥）拉取封面。中文书命中率有限，未命中自动跳过。</div>
+      <div class="rv-acts"><button class="btn" id="btn-ol-covers">开始补全（≤50 本）</button><span class="set-note" id="ol-progress"></span></div>
       <div class="section-title">库信息与备份</div>
       <div class="set-note">
         版本 ${escapeHtml(info.version)}<br/>
@@ -1083,6 +1096,54 @@ async function openSettingsModal() {
       const r = await api.createBackup(dir);
       alert(`备份完成：\n${r.file}\n（共 ${r.entries} 个条目：数据库 + 封面）`);
     } catch (err) { alert('备份失败：' + (err.message || err)); }
+  };
+  // 分类整理引擎：预览 → 确认执行（preview-first 硬门禁）
+  const orgBox = overlay.querySelector('#org-preview-box');
+  let currentPlan = null;
+  overlay.querySelector('#btn-org-preview').onclick = async () => {
+    const rootDir = overlay.querySelector('#set-org-root').value.trim();
+    const template = overlay.querySelector('#set-org-template').value;
+    if (!rootDir) { alert('请先填写目标库根目录。'); return; }
+    try {
+      currentPlan = await api.organizerPlan(rootDir, template);
+      const c = currentPlan.counts;
+      orgBox.innerHTML = `
+        <div class="set-note">预览（只读，未动文件）：共 <b>${c.total}</b> 个文件 → 移动 <b>${c.moves}</b>、已就位 ${c.unchanged}、冲突跳过 ${c.conflicts}。指纹 ${currentPlan.planId}</div>
+        <div class="org-list">${currentPlan.items.filter((it) => it.status === 'move').slice(0, 12).map((it) =>
+          `<div class="org-row">${escapeHtml(it.title)}<br/><span>${escapeHtml(it.from)}</span><br/>→ ${escapeHtml(it.to)}</div>`).join('') || '<div class="set-note">没有需要移动的文件。</div>'}</div>
+        ${currentPlan.items.filter((it) => it.status === 'move').length > 12 ? `<div class="set-note">…仅显示前 12 条，共 ${c.moves} 条移动。</div>` : ''}
+        <div class="rv-acts"><button class="btn" id="btn-org-more">显示全部</button><button class="btn primary" id="btn-org-apply">确认执行移动（${c.moves} 项）</button></div>`;
+      orgBox.querySelector('#btn-org-more').onclick = () => {
+        orgBox.querySelector('.org-list').innerHTML = currentPlan.items.filter((it) => it.status === 'move').map((it) =>
+          `<div class="org-row">${escapeHtml(it.title)}<br/><span>${escapeHtml(it.from)}</span><br/>→ ${escapeHtml(it.to)}</div>`).join('');
+      };
+      orgBox.querySelector('#btn-org-apply').onclick = async () => {
+        if (!confirm(`即将真实移动 ${currentPlan.counts.moves} 个文件（五步契约逐项校验+日志）。\n执行前请确认预览清单无误。继续？`)) return;
+        const btn = orgBox.querySelector('#btn-org-apply');
+        btn.disabled = true;
+        btn.textContent = '执行中…';
+        try {
+          const r = await api.organizerApply(currentPlan);
+          alert(`整理完成：移动 ${r.moved}，未动 ${r.unchanged}，失败 ${r.failed}${r.errors.length ? '\n' + r.errors.slice(0, 5).join('\n') : ''}`);
+          orgBox.querySelector('#btn-org-preview').click(); // 重新预览（书库已变化）
+          refreshAll();
+        } catch (err) { alert('执行失败：' + (err.message || err)); btn.disabled = false; btn.textContent = '确认执行移动'; }
+      };
+    } catch (err) { alert('预览失败：' + (err.message || err)); }
+  };
+  // Open Library 封面补全
+  const olBtn = overlay.querySelector('#btn-ol-covers');
+  const olProg = overlay.querySelector('#ol-progress');
+  if (api.onAiBatchProgress) api.onAiBatchProgress(() => {}); // 占位：批量进度与 OL 互不影响
+  olBtn.onclick = async () => {
+    olBtn.disabled = true;
+    olProg.textContent = '请求中…';
+    try {
+      const r = await api.fetchOpenLibraryCovers(50);
+      olProg.textContent = `命中 ${r.hit} / 未命中 ${r.miss} / 失败 ${r.failed}`;
+      refreshAll();
+    } catch (err) { olProg.textContent = `失败：${err.message || err}`; }
+    olBtn.disabled = false;
   };
 }
 

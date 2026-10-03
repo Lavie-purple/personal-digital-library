@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向选择（3 个方向稿）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #f8fafc; color: #0f172a; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; padding: 40px 24px 80px; }
+  .head { max-width: 960px; margin: 0 auto 8px; }
+  .head h1 { font-size: 20px; }
+  .head p { font-size: 12.5px; color: #64748b; margin-top: 8px; line-height: 1.8; }
+  .grid { max-width: 960px; margin: 28px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .card.wide { grid-column: 1 / -1; flex-direction: row; }
+  .card.wide .shot { flex: 1; }
+  .shot { height: 300px; overflow: hidden; position: relative; }
+  .card.wide .shot { height: 340px; }
+  iframe { width: 200%; height: 200%; transform: scale(.5); transform-origin: 0 0; border: 0; pointer-events: none; }
+  .info { padding: 16px 18px 18px; }
+  .info h2 { font-size: 15px; }
+  .info p { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.8; }
+  .pick { margin-top: 12px; display: inline-block; font-size: 12.5px; padding: 8px 22px; border-radius: 20px; border: 1px solid #cbd5e1; color: #334155; }
+  .full { max-width: 960px; margin: 8px auto 0; font-size: 12px; }
+  .full a { color: #3b82f6; margin-right: 18px; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>展示视角 N · 方向选择</h1>
+    <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。三个方向都基于展示视角的暗色基调（深海军金），
+    差异在「书的呈现方式与浏览动线」。看大图可点下方链接单独打开。<b>选中后告诉我编号（如「选 N2」）+ 想调整的点，我再进入实现。</b></p>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <div class="shot"><iframe src="n1-gallery.html" scrolling="no"></iframe></div>
+      <div class="info">
+        <h2>N1 · 陈列馆（聚光展台）</h2>
+        <p>书是展品：聚光灯 + 基座 + 3D 书体，一次看三本，方向键漫游。仪式感最强、最「展示品味」，浏览效率最低。</p>
+        <span class="pick">选 N1</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="shot"><iframe src="n2-coverwall.html" scrolling="no"></iframe></div>
+      <div class="info">
+        <h2>N2 · 封面巨墙（影院海报流）</h2>
+        <p>纯封面瀑布墙，零文字干扰，信息悬停浮现。浏览效率最高、最「视觉密度」；前提是真实封面到位（占位封面期会单调）。</p>
+        <span class="pick">选 N2</span>
+      </div>
+    </div>
+    <div class="card wide">
+      <div class="shot"><iframe src="n3-theater.html" scrolling="no"></iframe></div>
+      <div class="info">
+        <h2>N3 · 书脊剧场（侧廊漫步 + 舞台聚焦）</h2>
+        <p>左侧是竖排书脊的「书架侧面」（像真实书架从侧面看），右侧舞台聚焦当前书：聚光 + 详情 + 开始阅读。
+        兼顾书架隐喻与浏览效率——书脊廊扫一眼 338 本，舞台只看一本。推荐。</p>
+        <span class="pick">选 N3</span>
+      </div>
+    </div>
+  </div>
+  <div class="full">
+    单独打开大图：
+    <a href="n1-gallery.html" target="_blank">N1 陈列馆</a>
+    <a href="n2-coverwall.html" target="_blank">N2 封面巨墙</a>
+    <a href="n3-theater.html" target="_blank">N3 书脊剧场</a>
+  </div>
+</body>
+</html>

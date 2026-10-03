@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N2 封面巨墙）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #08080c; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; }
+  .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 14px 28px;
+         background: rgba(8,8,12,.82); backdrop-filter: blur(8px); border-bottom: 1px solid #1a1a22; }
+  .logo { font-size: 13px; letter-spacing: 6px; color: #f59e0b; }
+  .search { flex: 1; max-width: 420px; margin: 0 auto; background: #14141c; border: 1px solid #26262f; border-radius: 20px; padding: 7px 16px; font-size: 12px; color: #52525e; }
+  .count { font-size: 11px; color: #52525e; font-variant-numeric: tabular-nums; }
+  .wall { columns: 5; column-gap: 10px; padding: 14px 20px 60px; max-width: 1500px; margin: 0 auto; }
+  .cell { break-inside: avoid; margin-bottom: 10px; border-radius: 6px; overflow: hidden; position: relative; cursor: pointer; }
+  .cell:hover { outline: 2px solid #f59e0b; outline-offset: -2px; }
+  .c { width: 100%; display: block; position: relative; }
+  .c::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.06), transparent 40%); }
+  .h1 { height: 260px; background: linear-gradient(150deg, #1e3a5f, #0c1830); }
+  .h2 { height: 320px; background: linear-gradient(150deg, #4a2338, #20090f); }
+  .h3 { height: 210px; background: linear-gradient(150deg, #1f4034, #0a1c14); }
+  .h4 { height: 380px; background: linear-gradient(150deg, #3a3a52, #16162a); }
+  .h5 { height: 240px; background: linear-gradient(150deg, #5f4a1e, #2a2010); }
+  .h6 { height: 300px; background: linear-gradient(150deg, #26314a, #0d1120); }
+  .h7 { height: 220px; background: linear-gradient(150deg, #45222c, #1a0a0e); }
+  .meta { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 10px 8px; font-size: 11px;
+          background: linear-gradient(transparent, rgba(0,0,0,.85)); opacity: 0; transition: opacity .2s; }
+  .cell:hover .meta { opacity: 1; }
+  .meta b { display: block; font-size: 12px; color: #fff; }
+  .meta span { color: #94a3b8; }
+  .desc { max-width: 640px; margin: 0 auto 70px; font-size: 12.5px; line-height: 2; color: #64748b; padding: 0 20px; }
+  .desc b { color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span class="logo">藏书墙</span>
+    <span class="search">搜索 / 筛选…</span>
+    <span class="count">338 本 · 纯封面无文字，信息悬停浮出</span>
+  </div>
+  <div class="wall">
+    <div class="cell"><div class="c h1"></div><div class="meta"><b>乌瞰古文明</b><span>奥德·格罗斯·德贝勒</span></div></div>
+    <div class="cell"><div class="c h2"></div><div class="meta"><b>心理学掌控世界</b><span>金圣荣</span></div></div>
+    <div class="cell"><div class="c h3"></div><div class="meta"><b>高敏感是种天赋</b><span>伊尔斯·桑德</span></div></div>
+    <div class="cell"><div class="c h4"></div><div class="meta"><b>表象与本质</b><span>侯世达</span></div></div>
+    <div class="cell"><div class="c h5"></div><div class="meta"><b>顾客情绪心理学</b><span>偏好销售</span></div></div>
+    <div class="cell"><div class="c h6"></div><div class="meta"><b>鸟瞰古文明重游古埃及</b><span>奥德·格罗斯·德贝勒</span></div></div>
+    <div class="cell"><div class="c h7"></div><div class="meta"><b>预测之书</b><span>罗振宇（编著）</span></div></div>
+    <div class="cell"><div class="c h3"></div><div class="meta"><b>酒的科學</b><span>亞當·羅傑斯</span></div></div>
+    <div class="cell"><div class="c h1"></div><div class="meta"><b>社交恐惧心理学</b><span>黎瑞芳</span></div></div>
+    <div class="cell"><div class="c h2"></div><div class="meta"><b>逃离心理学</b><span>融亲情友情爱情于一体</span></div></div>
+    <div class="cell"><div class="c h4"></div><div class="meta"><b>下流社会</b><span>三浦展</span></div></div>
+    <div class="cell"><div class="c h5"></div><div class="meta"><b>认知红利</b><span>谢春霖</span></div></div>
+    <div class="cell"><div class="c h6"></div><div class="meta"><b>苏菲的世界</b><span>Jostein Gaarder</span></div></div>
+    <div class="cell"><div class="c h7"></div><div class="meta"><b>犯罪侧写师</b><span>王寞</span></div></div>
+    <div class="cell"><div class="c h1"></div><div class="meta"><b>知识管理</b><span>尼克·米尔顿</span></div></div>
+  </div>
+  <div class="desc">
+    <b>关键词：视觉密度 · 纯封面 · 影院海报墙。</b><br>
+    封面即一切：瀑布流 5 列大图，零文字干扰，信息悬停浮现。浏览效率最高，一眼扫过全库；
+    代价是占位封面（几何色块）的藏书会显得单调——等你换了真实封面，这个方向才会真正好看。
+  </div>
+</body>
+</html>

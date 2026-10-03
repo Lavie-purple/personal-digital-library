@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N3 书脊剧场）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0b0d13; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; display: flex; overflow: hidden; }
+  .shelf { width: 200px; flex: none; background: #10131c; border-right: 1px solid #1c2130; display: flex; flex-direction: column; align-items: center; padding: 30px 0; gap: 4px; overflow-y: auto; }
+  .spine { writing-mode: vertical-rl; padding: 16px 0; width: 34px; border-radius: 2px 2px 0 0; font-size: 11px; letter-spacing: 2px;
+           color: rgba(255,255,255,.82); cursor: pointer; white-space: nowrap; max-height: 220px; overflow: hidden;
+           box-shadow: inset -1px 0 0 rgba(0,0,0,.4); transition: transform .15s, outline .15s; }
+  .spine:hover { transform: translateY(-3px); }
+  .spine.on { outline: 2px solid #f59e0b; outline-offset: -2px; color: #fff; }
+  .s1 { background: #1e3a5f; } .s2 { background: #4a2338; } .s3 { background: #1f4034; }
+  .s4 { background: #3a3a52; } .s5 { background: #5f4a1e; } .s6 { background: #26314a; }
+  .s7 { background: #45222c; } .s8 { background: #14343d; } .s9 { background: #2d2d1e; }
+  .main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+  .glow { position: absolute; width: 640px; height: 640px; border-radius: 50%; pointer-events: none;
+          background: radial-gradient(circle, rgba(245,158,11,.10), transparent 60%); }
+  .cover { width: 340px; height: 480px; border-radius: 6px 12px 12px 6px; position: relative; z-index: 1;
+           background: linear-gradient(150deg, #1e3a5f, #0c1830); border-left: 10px solid #f59e0b;
+           box-shadow: -22px 26px 60px rgba(0,0,0,.7), inset -3px 0 0 rgba(255,255,255,.06);
+           transform: perspective(900px) rotateY(-8deg); }
+  .cover .in { position: absolute; inset: 40px 30px; }
+  .cover .in i { display: block; height: 13px; border-radius: 2px; background: rgba(255,255,255,.8); margin-bottom: 10px; }
+  .cover .in i:nth-child(2) { width: 65%; background: rgba(255,255,255,.35); }
+  .cover .in i:nth-child(3) { width: 45%; background: rgba(245,158,11,.85); }
+  .cover .in i:nth-child(5), .cover .in i:nth-child(6), .cover .in i:nth-child(7) { height: 5px; width: 88%; background: rgba(255,255,255,.16); }
+  .info { margin-top: 34px; text-align: center; z-index: 1; }
+  .info h2 { font-size: 19px; font-weight: 600; }
+  .info p { font-size: 12px; color: #64748b; margin-top: 6px; }
+  .info .line { width: 60px; height: 2px; background: #f59e0b; margin: 16px auto; }
+  .actions { display: flex; gap: 14px; justify-content: center; margin-top: 6px; z-index: 1; }
+  .actions span { font-size: 12px; padding: 8px 22px; border: 1px solid #2c3550; border-radius: 20px; color: #94a3b8; cursor: pointer; }
+  .actions span.pri { background: #f59e0b; border-color: #f59e0b; color: #0b0d13; font-weight: 600; }
+  .hint { position: absolute; bottom: 22px; font-size: 11px; color: #3d475e; z-index: 1; }
+</style>
+</head>
+<body>
+  <div class="shelf">
+    <div class="spine s1">乌瞰古文明</div>
+    <div class="spine s2 on">心理学掌控世界</div>
+    <div class="spine s3">高敏感是种天赋</div>
+    <div class="spine s4">表象与本质</div>
+    <div class="spine s5">预测之书</div>
+    <div class="spine s6">苏菲的世界</div>
+    <div class="spine s7">犯罪侧写师</div>
+    <div class="spine s8">酒的科學</div>
+    <div class="spine s9">认知红利</div>
+  </div>
+  <div class="main">
+    <div class="glow"></div>
+    <div class="cover"><div class="in"><i></i><i></i><i></i><i style="height:0"></i><i></i><i></i><i></i></div></div>
+    <div class="info">
+      <h2>心理学掌控世界</h2>
+      <p>金圣荣 · 全球十大心理制胜法则 · 2024 读毕</p>
+      <div class="line"></div>
+    </div>
+    <div class="actions"><span class="pri">开始阅读</span><span>查看详情</span><span>加入展示位</span></div>
+    <div class="hint">← 方向键 / 滚轮在书脊廊中漫步 · 回车开读</div>
+  </div>
+</body>
+</html>

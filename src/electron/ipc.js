@@ -128,6 +128,11 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   });
   // 库备份
   handle('backup:create', ({ dir }) => services.createBackup(dir));
+  // 分类整理引擎（preview-first：plan 只读；apply 必须带 planId，指纹不符拒绝）
+  handle('organizer:plan', ({ rootDir, template }) => services.organizer.plan(rootDir, template));
+  handle('organizer:apply', (planResult) => services.organizer.apply(planResult));
+  // Open Library 封面补全（免密钥）
+  handle('covers:openlibrary', ({ limit }) => services.metadataAi.fetchOpenLibraryCovers(Number(limit) || 50));
   // 设置页：配置读取（密钥只回 whether-set，不回明文）+ 应用信息 + 索引状态
   handle('config:get', () => {
     const c = services.config;

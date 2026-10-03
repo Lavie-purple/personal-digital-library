@@ -129,6 +129,16 @@ class EpubReader extends ReaderAdapter {
     return this.sections[sectionIndex]?.html ?? null;
   }
 
+  /**
+   * spine 级标准 CFI（SPEC v1.5）：epubcfi(/6/{spine 步进}!)，spine 步进 = (sectionIndex+1)*2。
+   * 口径：段间定位标准化（可被其他阅读器解析）；段内定位仍由 v1 文本锚点承担
+   * （标准段内 CFI 需要 DOM 元素路径，随渲染层重构接入）。
+   */
+  cfiFor(sectionIndex) {
+    const idx = Math.max(0, Math.min(this.sections.length - 1, Number(sectionIndex) || 0));
+    return `epubcfi(/6/${(idx + 1) * 2}!)`;
+  }
+
   getToc() {
     return this.toc;
   }

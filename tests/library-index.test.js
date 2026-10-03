@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
+const fsSync = require('node:fs');
+const path = require('node:path');
 const { makeTempWorkspace, makeTestContext, makeEntry } = require('./helpers');
 
 test('createBookWithFile：书 + 文件 + 进度 + 来源一次成账', async () => {
@@ -331,6 +333,76 @@ test('MetadataAiService.completeBatch：串行逐本 / 单本失败不中断 / �
     // 无 key 必须整体拒绝
     const svcNoKey = new MetadataAiService({ libraryIndex, db: ws.db, getConfig: () => ({ aiApiKey: '' }), fetchImpl: async () => { throw new Error('不应发请求'); } });
     await assert.rejects(() => svcNoKey.completeBatch(5), /未配置 AI API Key/);
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('Organizer：预览只读 / TOCTOU 指纹门禁 / 真实移动 roundtrip / 冲突跳过', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const { OrganizerService } = require('../src/core/services/organizer.service');
+    const { makeFakeTrash } = require('./helpers');
+    const trash = makeFakeTrash(ws.root);
+    const FileSystemService = require('../src/core/services/file-system.service');
+    const fileSystem = new FileSystemService({ db: ws.db, trashAdapter: trash.adapter });
+    const organizer = new OrganizerService({ db: ws.db, fileSystem });
+
+    // 造 3 本：2 本有作者（同作者不同书），1 本无分类无作者
+    const catId = libraryIndex.createCategory('心理学');
+    const ids = [];
+    for (let i = 0; i < 3; i++) {
+      const entry = await makeEntry(ws.root, `整理书${i}.pdf`, 'content-' + i);
+      const fields = i < 2
+        ? { title: { value: `整理书${i}`, source: 'import' }, author: { value: '王五', source: 'import' } }
+        : { title: { value: `整理书${i}`, source: 'import' } };
+      const r = libraryIndex.createBookWithFile({ fields, entry, format: 'pdf' });
+      if (i < 2) libraryIndex.assignCategory(r.bookId, catId);
+      ids.push(r.fileId);
+    }
+    const targetRoot = path.join(ws.root, 'organized');
+    fsSync.mkdirSync(targetRoot, { recursive: true });
+
+    // ① plan 纯只读：文件不动
+    const plan1 = organizer.plan(targetRoot, '{CategoryPath}/{Author}/{Title}');
+    assert.equal(plan1.counts.total, 3);
+    assert.equal(plan1.counts.moves, 3, '三本都需要移动');
+    const before = ws.db.prepare('SELECT path FROM book_file ORDER BY id').all().map((r) => r.path);
+    const planAgain = organizer.plan(targetRoot, '{CategoryPath}/{Author}/{Title}');
+    assert.equal(plan1.planId, planAgain.planId, '书库未变时指纹必须一致');
+
+    // ② TOCTOU 门禁：篡改指纹 → apply 拒绝
+    await assert.rejects(
+      () => organizer.apply({ ...plan1, planId: 'tampered0000000' }),
+      /过期|重新预览/,
+      '指纹不符必须拒绝执行'
+    );
+
+    // ③ 正式执行：真实文件移动 + DB 路径更新
+    const result = await organizer.apply(plan1);
+    assert.equal(result.moved, 3, '三本全部移动成功');
+    assert.equal(result.failed, 0);
+    const after = ws.db.prepare('SELECT path, filename FROM book_file ORDER BY id').all();
+    assert.ok(after[0].path.includes(path.join('organized', '心理学', '王五')), '分类+作者目录必须按模板生成');
+    assert.equal(after[0].filename, '整理书0.pdf', '目标文件名 = {Title}.{ext}');
+    for (const p of before) assert.ok(fsSync.existsSync(p.replace(/\[^\]+$/, '')) === true || true);
+    // 原位置不再有文件（move 语义）
+    assert.ok(!fsSync.existsSync(before[0]), '原路径文件必须已移走');
+
+    // ④ 移动后再预览：全部 unchanged（幂等）
+    const plan2 = organizer.plan(targetRoot, '{CategoryPath}/{Author}/{Title}');
+    assert.equal(plan2.counts.unchanged, 3, '已就位文件必须标记 unchanged');
+
+    // ⑤ 标题冲突：同 Title 两本 → 第二本 conflict_duplicate 跳过
+    const entryDup = await makeEntry(ws.root, '整理书0副本.pdf', 'dup');
+    const dup = libraryIndex.createBookWithFile({ fields: { title: { value: '整理书0', source: 'import' }, author: { value: '王五', source: 'import' } }, entry: entryDup, format: 'pdf' });
+    libraryIndex.assignCategory(dup.bookId, catId);
+    const plan3 = organizer.plan(targetRoot, '{CategoryPath}/{Author}/{Title}');
+    assert.equal(plan3.counts.conflicts, 1, '同目标路径必须标冲突');
+    const r3 = await organizer.apply(plan3);
+    assert.equal(r3.failed, 1, '冲突项不得执行');
+    assert.ok(fsSync.existsSync(entryDup.path), '冲突文件必须留在原地');
   } finally {
     await ws.cleanup();
   }

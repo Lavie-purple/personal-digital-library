@@ -82,6 +82,10 @@ contextBridge.exposeInMainWorld('pdl', {
     return () => ipcRenderer.removeListener('ai-batch-progress', listener);
   },
   createBackup: (dir) => invoke('backup:create', { dir }),
+  // organizer + open library covers
+  organizerPlan: (rootDir, template) => invoke('organizer:plan', { rootDir, template }),
+  organizerApply: (planResult) => invoke('organizer:apply', planResult),
+  fetchOpenLibraryCovers: (limit) => invoke('covers:openlibrary', { limit }),
   // cover
   saveCover: (bookId, base64) => invoke('cover:save', { bookId, base64 }),
   // annotations

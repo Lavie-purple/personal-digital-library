@@ -13,6 +13,7 @@ const FileSystemService = require('../core/services/file-system.service');
 const ReadingProgressService = require('../core/services/reading-progress.service');
 const AnnotationService = require('../core/services/annotation.service');
 const { MetadataAiService } = require('../core/services/metadata-ai.service');
+const { OrganizerService } = require('../core/services/organizer.service');
 const { createReader } = require('../core/reader');
 const SearchService = require('../core/services/search.service.js');
 
@@ -41,7 +42,8 @@ class AppServices {
     this.readingProgress = new ReadingProgressService({ db });
     this.annotations = new AnnotationService({ db });
     this.search = new SearchService({ db });
-    this.metadataAi = new MetadataAiService({ libraryIndex: this.libraryIndex, db, getConfig: () => this.config });
+    this.metadataAi = new MetadataAiService({ libraryIndex: this.libraryIndex, db, getConfig: () => this.config, coversDir: this.coversDir });
+    this.organizer = new OrganizerService({ db, fileSystem: this.fileSystem });
 
     this.readerHandles = new Map(); // handle → { adapter }
     this.nextHandle = 1;
@@ -200,7 +202,8 @@ class AppServices {
     const sections =
       file.format === 'epub'
         ? this.readerHandles.get(handle).adapter.sections.map((s, i) => ({ index: i, bookId: bookId,
-      title: (this.readerHandles.get(handle).adapter.getToc().find((t) => t.locator.sectionIndex === i) || {}).title || null, html: s.html, textLength: s.text.length }))
+      title: (this.readerHandles.get(handle).adapter.getToc().find((t) => t.locator.sectionIndex === i) || {}).title || null, html: s.html, textLength: s.text.length,
+      cfi: this.readerHandles.get(handle).adapter.cfiFor(i) }))
         : null;
     return {
       handle,

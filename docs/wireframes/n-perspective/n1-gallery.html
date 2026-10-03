@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>展示视角 N · 方向稿（N1 陈列馆）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0f1e; color: #e2e8f0; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; }
+  .stage { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
+  .hall-title { text-align: center; font-size: 15px; letter-spacing: 12px; color: #f59e0b; margin: 24px 0 6px; }
+  .hall-sub { text-align: center; font-size: 12px; color: #64748b; margin-bottom: 56px; letter-spacing: 2px; }
+  .plinth-row { display: flex; justify-content: center; gap: 56px; margin-bottom: 72px; }
+  .plinth { width: 220px; text-align: center; position: relative; }
+  .spot { position: absolute; top: -40px; left: 50%; transform: translateX(-50%); width: 200px; height: 260px;
+          background: radial-gradient(ellipse at 50% 20%, rgba(245,158,11,.18), transparent 65%); pointer-events: none; }
+  .book3d { position: relative; width: 160px; height: 226px; margin: 0 auto; border-radius: 4px 8px 8px 4px;
+            box-shadow: -14px 18px 34px rgba(0,0,0,.65), inset -2px 0 0 rgba(255,255,255,.08);
+            transform: perspective(700px) rotateY(-14deg); transition: transform .35s cubic-bezier(.23,1,.32,1); cursor: pointer; }
+  .plinth:hover .book3d { transform: perspective(700px) rotateY(0) translateY(-8px); }
+  .b1 { background: linear-gradient(145deg, #1e3a5f, #10203a); border-left: 6px solid #f59e0b; }
+  .b2 { background: linear-gradient(145deg, #4a2338, #2a1220); border-left: 6px solid #e2e8f0; }
+  .b3 { background: linear-gradient(145deg, #1f4034, #0e241c); border-left: 6px solid #f59e0b; }
+  .book3d .t { position: absolute; inset: 24px 14px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .book3d .t i { display: block; height: 8px; border-radius: 2px; background: rgba(255,255,255,.75); }
+  .book3d .t i:nth-child(2) { width: 70%; background: rgba(255,255,255,.35); }
+  .book3d .t i:nth-child(3) { width: 50%; background: rgba(245,158,11,.8); }
+  .book3d .t i + i + i + i { width: 90%; height: 4px; background: rgba(255,255,255,.18); }
+  .pedestal { width: 190px; height: 10px; margin: 26px auto 0; background: linear-gradient(#334155, #0f172a); border-radius: 3px; }
+  .pedestal::after { content: ''; display: block; width: 130px; height: 6px; margin: 8px auto 0; background: #1e293b; border-radius: 2px; }
+  .btitle { margin-top: 16px; font-size: 13.5px; color: #e2e8f0; }
+  .bauthor { font-size: 11px; color: #64748b; margin-top: 3px; }
+  .nav { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+  .nav span { width: 28px; height: 3px; border-radius: 2px; background: #334155; }
+  .nav span.on { background: #f59e0b; }
+  .desc { max-width: 640px; margin: 70px auto 0; font-size: 12.5px; line-height: 2; color: #64748b; border-top: 1px solid #1e293b; padding-top: 24px; }
+  .desc b { color: #94a3b8; }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="hall-title">陈 列 馆</div>
+    <div class="hall-sub">EXHIBITION HALL · 每本书都有自己的展台</div>
+    <div class="plinth-row">
+      <div class="plinth"><div class="spot"></div><div class="book3d b1"><div class="t"><i></i><i></i><i></i><i></i></div></div><div class="pedestal"></div><div class="btitle">乌瞰古文明</div><div class="bauthor">奥德·格罗斯·德贝勒</div></div>
+      <div class="plinth"><div class="spot"></div><div class="book3d b2"><div class="t"><i></i><i></i><i></i><i></i></div></div><div class="pedestal"></div><div class="btitle">customer 情绪心理学</div><div class="bauthor">偏好销售</div></div>
+      <div class="plinth"><div class="spot"></div><div class="book3d b3"><div class="t"><i></i><i></i><i></i><i></i></div></div><div class="pedestal"></div><div class="btitle">表象与本质</div><div class="bauthor">侯世达</div></div>
+    </div>
+    <div class="nav"><span class="on"></span><span></span><span></span><span></span></div>
+    <div class="desc">
+      <b>关键词：仪式感 · 一次一本 · 逛展动线。</b><br>
+      书是展品：聚光灯 + 基座 + 3D 书体，左右方向键漫游展厅，回车进入「读」。适合「展示藏书品味」的场景；
+      代价是浏览效率低，翻完一圈 338 本需要时间。底部细条 = 进度，纯键盘动线。
+    </div>
+  </div>
+</body>
+</html>
