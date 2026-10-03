@@ -26,6 +26,7 @@
   },
   "build": {
     "appId": "com.lavie.pdl",
+    "electronDist": ".electron-dist",
     "productName": "Personal Digital Library",
     "directories": {
       "output": "release"
