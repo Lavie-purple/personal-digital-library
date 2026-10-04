@@ -107,7 +107,7 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
 
   // AI 元数据补全（SPEC v1.2）：config 受控写入（键白名单）+ 单书补全
   handle('config:set', ({ key, value }) => {
-    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase', 'uiTheme']);
+    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase', 'uiTheme', 'uiShowcaseMode']);
     if (!ALLOWED.has(key)) throw new Error(`不允许写入的配置项：${key}`);
     const { saveConfigOverride } = require('../core/config');
     const { values } = saveConfigOverride(services.userDataDir, { [key]: String(value ?? '') });
@@ -136,7 +136,7 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   // 设置页：配置读取（密钥只回 whether-set，不回明文）+ 应用信息 + 索引状态
   handle('config:get', () => {
     const c = services.config;
-    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey, uiTheme: c.uiTheme === 'night' ? 'night' : 'light' };
+    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey, uiTheme: c.uiTheme === 'night' ? 'night' : 'light', uiShowcaseMode: c.uiShowcaseMode || 'wall' };
   });
   handle('app:info', () => {
     const { version } = require('../package.json');

@@ -1,4 +1,5 @@
 import { api, IS_MOCK, STATUS_ZH } from './api.js';
+import { openShowcase } from './showcase.js';
 
 const state = {
   view: 'all',
@@ -1146,6 +1147,12 @@ async function openSettingsModal() {
     olBtn.disabled = false;
   };
 }
+
+$('#btn-showcase')?.addEventListener('click', () => openShowcase().catch((e) => alert('展示视角打开失败：' + (e.message || e))));
+
+// 展示视角统一出口：事件接管（showcase.js 不反向 import 本模块）
+window.addEventListener('pdl-open-book', (e) => openDetail(Number(e.detail)));
+window.addEventListener('pdl-open-reader', (e) => openReaderView(Number(e.detail)));
 
 $('#btn-settings')?.addEventListener('click', () => openSettingsModal().catch((e) => alert('打开失败：' + (e.message || e))));
 

@@ -1,0 +1,53 @@
+/* ── 展示视角公共壳（SPEC v1.6）── */
+.show-overlay { position: fixed; inset: 0; z-index: 200; background: #0a0f1e; display: flex; flex-direction: column; }
+.show-topbar { display: flex; align-items: center; padding: 12px 24px; flex: none; border-bottom: 1px solid #1e293b; }
+.show-topbar #show-close { cursor: pointer; font-size: 12.5px; color: #94a3b8; }
+.show-topbar #show-close:hover { color: #f59e0b; }
+.show-title { flex: 1; text-align: center; font-size: 13px; letter-spacing: 8px; color: #f59e0b; }
+.show-topbar select { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 10px; font-size: 12px; }
+.show-topbar select:hover { border-color: #f59e0b; }
+#show-stage { flex: 1; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+.sc-loading { display: flex; align-items: center; justify-content: center; height: 100%; color: #64748b; font-size: 13px; }
+
+/* ── N12 书架墙 ── */
+.sc-wall { padding: 40px 5vw 60px; }
+.sc-shelf { display: flex; align-items: flex-end; gap: 4px; min-height: 250px; padding: 0 10px 12px;
+            margin-bottom: 26px; border-bottom: 12px solid #2c2012; border-radius: 0 0 4px 4px;
+            background: linear-gradient(#1d150c22, #1d150c55); box-shadow: 0 16px 30px -16px rgba(0,0,0,.8); }
+.sc-spine { flex: none; border-radius: 2px 2px 0 0; cursor: pointer; position: relative;
+            height: 220px; padding: 0 2px; transition: transform .15s ease-out; }
+.sc-spine:hover { transform: translateY(-10px); box-shadow: 0 0 22px rgba(245,158,11,.5); }
+.sc-spine i { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); writing-mode: vertical-rl;
+              font-style: normal; font-size: 11px; color: rgba(255,255,255,.85); white-space: nowrap;
+              max-height: 180px; overflow: hidden; }
+
+/* ── N2 封面巨墙 ── */
+.sc-coverwall { columns: 5; column-gap: 12px; padding: 30px 4vw 60px; }
+.sc-cw-cell { break-inside: avoid; margin-bottom: 12px; border-radius: 6px; overflow: hidden; position: relative;
+              cursor: pointer; background: #14141c; }
+.sc-cw-cell:hover { outline: 2px solid #f59e0b; outline-offset: -2px; }
+.sc-cw-im { display: block; position: relative; }
+.sc-cw-im::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.06), transparent 40%); }
+.sc-cw-meta { position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 10px 8px; font-size: 10.5px;
+              background: linear-gradient(transparent, rgba(0,0,0,.85)); opacity: 0; transition: opacity .2s; }
+.sc-cw-cell:hover .sc-cw-meta { opacity: 1; }
+.sc-cw-meta b { display: block; color: #fff; font-size: 11.5px; }
+.sc-cw-meta span { color: #94a3b8; }
+
+/* ── N7 巨幕海报 ── */
+.sc-hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center;
+              filter: blur(4px) brightness(.5); transform: scale(1.05); }
+.sc-hero-bg[style*="background-image:none"] { background: linear-gradient(150deg, #1e3a5f, #0c1830); }
+.sc-hero-shade { position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(5,7,13,.92)); }
+.sc-hero-info { position: absolute; left: 5vw; bottom: 12vh; max-width: 560px; }
+.sc-hero-k { font-size: 11px; letter-spacing: 4px; color: #f59e0b; margin-bottom: 14px; }
+.sc-hero-info h2 { font-size: 30px; font-weight: 600; }
+.sc-hero-meta { font-size: 12.5px; color: #94a3b8; margin: 12px 0 18px; }
+.sc-hero-acts { display: flex; gap: 14px; }
+.sc-hero-acts span { font-size: 13px; padding: 11px 30px; border-radius: 22px; border: 1px solid #3d3d4a; cursor: pointer; color: #cbd5e1; }
+.sc-hero-acts span.pri { background: #f59e0b; border-color: #f59e0b; color: #0b0d13; font-weight: 700; }
+.sc-hero-acts span:hover { transform: translateY(-2px); }
+.sc-hero-thumbs { position: absolute; left: 0; right: 0; bottom: 0; height: 9vh; min-height: 64px;
+                  display: flex; align-items: center; gap: 8px; padding: 0 4vw; background: rgba(0,0,0,.55); overflow-x: auto; }
+.sc-hero-th { flex: none; width: 52px; height: 74px; border-radius: 3px; overflow: hidden; opacity: .45; cursor: pointer; border-top: 2px solid transparent; }
+.sc-hero-th.on { opacity: 1; border-top-color: #f59e0b; }
