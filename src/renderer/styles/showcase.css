@@ -6,20 +6,20 @@
 .show-title { flex: 1; text-align: center; font-size: 13px; letter-spacing: 8px; color: #f59e0b; }
 .show-topbar select { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 10px; font-size: 12px; }
 .show-topbar select:hover { border-color: #f59e0b; }
-#show-stage { flex: 1; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+#show-stage { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; position: relative; }
 .sc-loading { display: flex; align-items: center; justify-content: center; height: 100%; color: #64748b; font-size: 13px; }
 
 /* ── N12 书架墙 ── */
 .sc-wall { padding: 40px 5vw 60px; }
-.sc-shelf { display: flex; align-items: flex-end; gap: 4px; min-height: 250px; padding: 0 10px 12px;
+.sc-shelf { display: flex; align-items: flex-end; gap: 5px; min-height: 250px; padding: 0 12px 12px;
             margin-bottom: 26px; border-bottom: 12px solid #2c2012; border-radius: 0 0 4px 4px;
             background: linear-gradient(#1d150c22, #1d150c55); box-shadow: 0 16px 30px -16px rgba(0,0,0,.8); }
-.sc-spine { flex: none; border-radius: 2px 2px 0 0; cursor: pointer; position: relative;
-            height: 220px; padding: 0 2px; transition: transform .15s ease-out; }
+.sc-spine { flex: none; width: 34px; border-radius: 2px 2px 0 0; cursor: pointer; position: relative;
+            height: 220px; overflow: hidden; transition: transform .15s ease-out; }
 .sc-spine:hover { transform: translateY(-10px); box-shadow: 0 0 22px rgba(245,158,11,.5); }
-.sc-spine i { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); writing-mode: vertical-rl;
+.sc-spine i { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); writing-mode: vertical-rl;
               font-style: normal; font-size: 11px; color: rgba(255,255,255,.85); white-space: nowrap;
-              max-height: 180px; overflow: hidden; }
+              max-height: 185px; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── N2 封面巨墙 ── */
 .sc-coverwall { columns: 5; column-gap: 12px; padding: 30px 4vw 60px; }
@@ -39,9 +39,9 @@
               filter: blur(4px) brightness(.5); transform: scale(1.05); }
 .sc-hero-bg[style*="background-image:none"] { background: linear-gradient(150deg, #1e3a5f, #0c1830); }
 .sc-hero-shade { position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(5,7,13,.92)); }
-.sc-hero-info { position: absolute; left: 5vw; bottom: 12vh; max-width: 560px; }
+.sc-hero-info { position: absolute; left: 5vw; bottom: 13vh; max-width: 560px; }
 .sc-hero-k { font-size: 11px; letter-spacing: 4px; color: #f59e0b; margin-bottom: 14px; }
-.sc-hero-info h2 { font-size: 30px; font-weight: 600; }
+.sc-hero-info h2 { font-size: 30px; font-weight: 600; color: #f1f5f9; } /* 修复：继承深色字在深底不可见 */
 .sc-hero-meta { font-size: 12.5px; color: #94a3b8; margin: 12px 0 18px; }
 .sc-hero-acts { display: flex; gap: 14px; }
 .sc-hero-acts span { font-size: 13px; padding: 11px 30px; border-radius: 22px; border: 1px solid #3d3d4a; cursor: pointer; color: #cbd5e1; }
@@ -51,3 +51,92 @@
                   display: flex; align-items: center; gap: 8px; padding: 0 4vw; background: rgba(0,0,0,.55); overflow-x: auto; }
 .sc-hero-th { flex: none; width: 52px; height: 74px; border-radius: 3px; overflow: hidden; opacity: .45; cursor: pointer; border-top: 2px solid transparent; }
 .sc-hero-th.on { opacity: 1; border-top-color: #f59e0b; }
+.sc-hero-th img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── N1 陈列馆 ── */
+.sc-gal { padding: 60px 4vw 40px; }
+.sc-gal-row { display: flex; justify-content: center; gap: 56px; min-height: 380px; }
+.sc-gal-p { width: 220px; text-align: center; cursor: pointer; position: relative; }
+.sc-gal-spot { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); width: 190px; height: 240px;
+               background: radial-gradient(ellipse at 50% 25%, rgba(245,158,11,.2), transparent 62%); pointer-events: none; }
+.sc-gal-b { width: 170px; height: 244px; margin: 0 auto; border-radius: 4px 8px 8px 4px; overflow: hidden;
+            box-shadow: -14px 18px 34px rgba(0,0,0,.65); transform: perspective(700px) rotateY(-12deg); transition: transform .3s; }
+.sc-gal-p:hover .sc-gal-b { transform: perspective(700px) rotateY(0) translateY(-8px); }
+.sc-gal-b img { width: 100%; height: 100%; object-fit: cover; }
+.sc-gal-ped { width: 180px; height: 9px; margin: 24px auto 0; background: linear-gradient(#334155, #0f172a); border-radius: 3px; }
+.sc-gal-t { margin-top: 14px; font-size: 13.5px; color: #e2e8f0; }
+.sc-gal-a { font-size: 11px; color: #64748b; margin-top: 3px; }
+.sc-gal-nav { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 30px; }
+.sc-gal-nav span { font-size: 20px; color: #64748b; cursor: pointer; padding: 2px 14px; }
+.sc-gal-nav span:hover { color: #f59e0b; }
+.sc-gal-nav i { width: 24px; height: 3px; border-radius: 2px; background: #334155; }
+
+/* ── N5 陈列柜 ── */
+.sc-cabinet { padding: 40px 5vw 60px; }
+.sc-cab-case { margin-bottom: 30px; }
+.sc-cab-label { font-size: 13px; letter-spacing: 4px; color: #d4a04a; margin-bottom: 12px; }
+.sc-cab-shelfline { display: flex; align-items: flex-end; gap: 5px; min-height: 240px; padding: 0 12px 10px;
+                    border-bottom: 10px solid #2c2012; border-radius: 0 0 3px 3px;
+                    background: linear-gradient(#1d150c33, #1d150c66); box-shadow: 0 14px 26px -14px rgba(0,0,0,.8); }
+.sc-cab-shelfline .sc-spine { height: 210px; width: 32px; }
+.sc-cab-more { align-self: flex-end; margin-left: auto; font-size: 10.5px; color: #64748b; }
+
+/* ── N6 走马灯 ── */
+.sc-car-head { display: flex; align-items: baseline; gap: 12px; padding: 26px 4vw 10px; }
+.sc-car-head b { font-size: 14.5px; color: #e2e8f0; }
+.sc-car-head span { font-size: 11px; color: #52525e; }
+.sc-car-strip { display: flex; gap: 10px; padding: 0 4vw 8px; overflow-x: auto; }
+.sc-car-p { flex: none; width: 168px; height: 240px; border-radius: 6px; overflow: hidden; cursor: pointer;
+            transition: transform .18s; box-shadow: 0 8px 22px rgba(0,0,0,.5); }
+.sc-car-p:hover { transform: translateY(-8px) scale(1.05); outline: 2px solid #f59e0b; outline-offset: -2px; z-index: 2; }
+.sc-car-p img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ── N9 星图 ── */
+.sc-starmap { position: absolute; inset: 0; background: radial-gradient(900px 500px at 30% 20%, #101628, #04060d 70%); }
+.sc-sm-star { position: absolute; border-radius: 50%; cursor: pointer; transition: box-shadow .2s, transform .2s; }
+.sc-sm-star:hover { transform: scale(1.35); box-shadow: 0 0 0 6px rgba(245,158,11,.12), 0 0 18px rgba(245,158,11,.8); }
+.sc-sm-field { position: absolute; font-size: 10px; letter-spacing: 3px; color: #3d475e; }
+.sc-sm-hint { position: absolute; left: 30px; top: 22px; font-size: 10.5px; color: #3d475e; }
+
+/* ── N10 暗房灯箱 ── */
+.sc-dk-film { background: #131316; border-radius: 8px; padding: 18px 22px; margin: 26px 5vw; box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+.sc-dk-striphead { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.sc-dk-striphead b { font-size: 12px; color: #e4e4e7; }
+.sc-dk-striphead span { font-size: 10.5px; color: #52525b; }
+.sc-dk-frames { display: flex; gap: 14px; }
+.sc-dk-fr { flex: 1; min-width: 0; }
+.sc-dk-holes { display: flex; justify-content: space-between; margin: 0 4px 7px; }
+.sc-dk-holes i { width: 10px; height: 7px; border-radius: 1.5px; background: #060607; }
+.sc-dk-holes + .sc-dk-shot, .sc-dk-shot + .sc-dk-holes { margin-top: 0; }
+.sc-dk-fr .sc-dk-holes:last-child { margin: 7px 4px 0; }
+.sc-dk-shot { height: 128px; border-radius: 3px; cursor: pointer; display: flex; align-items: flex-end; padding: 8px;
+              font-size: 10px; color: rgba(0,0,0,.6); transition: transform .18s, outline .18s; }
+.sc-dk-shot:hover { outline: 2px solid #fbbf24; outline-offset: 2px; transform: scale(1.02); }
+.sc-dk-cap { font-size: 10px; color: #52525b; margin-top: 7px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── N15 等距书房 ── */
+.sc-iso { padding-top: 30px; display: flex; flex-direction: column; align-items: center; }
+.sc-iso-title { text-align: center; margin-bottom: 6px; }
+.sc-iso-title b { font-size: 15px; letter-spacing: 8px; }
+.sc-iso-title p { font-size: 11px; color: #565f73; margin-top: 6px; }
+.sc-iso-svg { width: min(760px, 92vw); height: auto; }
+.sc-iso-click { cursor: pointer; }
+.sc-iso-click:hover polygon, .sc-iso-click:hover rect { stroke: #f59e0b; stroke-width: 2; }
+
+/* ── N16 书塔天际线 ── */
+.sc-sky { display: flex; align-items: flex-end; justify-content: center; gap: 44px; padding-top: 70px; min-height: 60vh; }
+.sc-sky-tower { display: flex; flex-direction: column-reverse; gap: 3px; width: 120px; }
+.sc-sky-brick { height: 26px; border-radius: 2px; background: #b45309; overflow: hidden; cursor: default; }
+.sc-sky-brick:nth-child(even) { background: #d97706; }
+.sc-sky-brick span { font-size: 9px; color: rgba(0,0,0,.55); padding-left: 8px; line-height: 26px; white-space: nowrap; }
+.sc-sky-cap { text-align: center; margin-top: 12px; }
+.sc-sky-cap b { font-size: 13px; display: block; color: #e2e8f0; }
+.sc-sky-cap span { font-size: 10.5px; color: #565f73; font-variant-numeric: tabular-nums; }
+.sc-sky-base { height: 3px; background: linear-gradient(90deg, transparent, #2c3550 10%, #2c3550 90%, transparent); }
+
+/* ── N22 群岛地图 ── */
+.sc-ar-map { position: absolute; inset: 0; }
+.sc-ar-title { position: absolute; left: 40px; top: 26px; font-size: 22px; letter-spacing: 6px; color: #5c4322; font-weight: 700; }
+.sc-ar-title small { display: block; font-size: 10.5px; letter-spacing: 3px; color: #8c6f3e; margin-top: 4px; }
+.sc-ar-hint { position: absolute; right: 40px; bottom: 28px; font-size: 10.5px; color: #8c6f3e; }
+.sc-ar-dot:hover { stroke: #f59e0b; stroke-width: 3; }

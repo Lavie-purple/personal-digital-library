@@ -127,7 +127,7 @@ class AppServices {
       : 'b.created_at DESC, b.id DESC';
     const rows = this.db
       .prepare(
-        `SELECT b.id, b.title, b.author, b.cover_path, b.reading_status, b.last_read_at, b.created_at,
+        `SELECT b.id, b.title, b.author, b.cover_path, b.reading_status, b.last_read_at, b.created_at, b.category_id,
                 COALESCE(rp.progress, 0) AS progress,
                 (SELECT GROUP_CONCAT(DISTINCT bf.format) FROM book_file bf WHERE bf.book_id = b.id AND bf.status != 'DUPLICATE') AS formats
          FROM book b
