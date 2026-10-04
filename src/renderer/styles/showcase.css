@@ -140,3 +140,10 @@
 .sc-ar-title small { display: block; font-size: 10.5px; letter-spacing: 3px; color: #8c6f3e; margin-top: 4px; }
 .sc-ar-hint { position: absolute; right: 40px; bottom: 28px; font-size: 10.5px; color: #8c6f3e; }
 .sc-ar-dot:hover { stroke: #f59e0b; stroke-width: 3; }
+
+/* 滚动条统一（N6/N7 横向滚动隐藏丑轴，滚轮仍可滚） */
+.sc-car-strip::-webkit-scrollbar, .sc-hero-thumbs::-webkit-scrollbar { height: 6px; }
+.sc-car-strip::-webkit-scrollbar-thumb, .sc-hero-thumbs::-webkit-scrollbar-thumb { background: #2c2836; border-radius: 3px; }
+.sc-car-strip::-webkit-scrollbar-track, .sc-hero-thumbs::-webkit-scrollbar-track { background: transparent; }
+.sc-car-strip { scrollbar-width: thin; scrollbar-color: #2c2836 transparent; }
+.sc-hero-thumbs { scrollbar-width: thin; scrollbar-color: #2c2836 transparent; }

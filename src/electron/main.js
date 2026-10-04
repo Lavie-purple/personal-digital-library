@@ -145,6 +145,21 @@ app.whenReady().then(async () => {
   setupChineseMenu();
   createWindow();
 
+  // 展示视角自动化测试钩子（PDL_SHOWCASE_TEST=1：渲染完 11 个模式逐个断言后退出，无需人工点击）
+  if (process.env.PDL_SHOWCASE_TEST) {
+    mainWindow.webContents.on('did-finish-load', async () => {
+      try {
+        const results = await mainWindow.webContents.executeJavaScript(
+          'window.__showcaseTest ? window.__showcaseTest() : [{ mode: "hook", ok: false, err: "no hook" }]', true);
+        console.log('SHOWCASE-TEST: ' + JSON.stringify(results));
+      } catch (err) {
+        console.log('SHOWCASE-TEST: RUN-FAILED ' + err.message);
+      } finally {
+        app.exit(0);
+      }
+    });
+  }
+
   // 启动后 3s 后台回填全文索引（P-41：不抢首屏资源；可恢复、错误可见）
   setTimeout(() => services.backfillFullText().catch(() => {}), 3000);
 

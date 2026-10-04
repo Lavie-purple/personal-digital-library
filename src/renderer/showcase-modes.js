@@ -3,7 +3,7 @@
 /**
  * 展示视角 · 11 个模式渲染（SPEC v1.6/v1.7）。
  * 约定：render(stage, books, ctx)；选中书一律走 ctx.selectBook(bookId)（壳负责关闭+派发出口事件）。
- * 分类依赖：N5/N9/N15/N16/N22 按 category 分组，未分类书目归入「未分类」组（无分类数据也可用）。
+ * 分类依赖：N5/N9/N15/N16/N22 自行 groupByCategory（异步），未分类书目归入「未分类」组。
  */
 
 import { api } from './api.js';
@@ -12,7 +12,6 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const coverSrc = (b) => (!b.cover_path ? null : b.cover_path.startsWith('data:') ? b.cover_path : `pdl-file://${encodeURIComponent(b.cover_path)}`);
 
 const SPINE_PALETTE = ['#1e3a5f', '#4a2338', '#1f4034', '#3a3a52', '#5f4a1e', '#26314a', '#45222c', '#14343d', '#2d2d1e', '#4a1e3a'];
-const WOOD = { bg: '#1d150c', shelf: '#2c2012', frame: '#241a0f' };
 
 export function spineColor(b) {
   let h = 0;
@@ -45,29 +44,30 @@ async function fetchCategories() {
   try { return await api.listCategories(); } catch { return []; }
 }
 
-/** 分类分组：{id, name, count, books[]} + 未分类组（groupNull）。依赖 listBooks 的 category_id。 */
+/** 分类分组：未分类书目归入「未分类」组。依赖 listBooks 的 category_id。 */
 async function groupByCategory(books) {
   const cats = await fetchCategories();
   const catMap = new Map(cats.map((c) => [c.id, c]));
   const groups = new Map();
   for (const b of books) {
     const key = b.category_id != null && catMap.has(b.category_id) ? b.category_id : null;
-    if (!groups.has(key)) {
-      groups.set(key, {
-        id: key,
-        name: key != null ? catMap.get(key).name : '未分类',
-        books: [],
-      });
-    }
+    if (!groups.has(key)) groups.set(key, { id: key, name: key != null ? catMap.get(key).name : '未分类', books: [] });
     groups.get(key).books.push(b);
   }
   return [...groups.values()].sort((a, b) => b.books.length - a.books.length);
 }
 
-// ── N12 书架墙 ──
+/** 封面可用性：占位图不算真封面（巨幕背景用它决定是否走渐变降级）。 */
+function hasRealCover(b) {
+  const src = coverSrc(b);
+  return !!src && !/placeholder/i.test(b.cover_path || '');
+}
+
+// ── N12 书架墙：书脊按 stage 宽度铺满整层 ──
 function renderWall(stage, books) {
+  const usable = Math.max(320, stage.clientWidth - 80);
+  const perShelf = Math.max(8, Math.floor(usable / 39)); // 34px 书脊 + 5px 间距
   const wall = el('div', 'sc-wall');
-  const perShelf = 12;
   for (let i = 0; i < books.length; i += perShelf) {
     const shelf = el('div', 'sc-shelf');
     for (const b of books.slice(i, i + perShelf)) {
@@ -96,10 +96,10 @@ let heroIdx = 0;
 function renderHero(stage, books, ctx) {
   heroIdx = Math.max(0, Math.min(books.length - 1, heroIdx));
   const b = books[heroIdx];
-  const src = coverSrc(b);
-  const bg = src ? `url("${src}")` : 'none';
+  const bg = hasRealCover(b) ? `url("${coverSrc(b)}")` : 'none';
+  const accent = spineColor(b);
   stage.innerHTML = `
-    <div class="sc-hero-bg" style="background-image:${bg}"></div>
+    <div class="sc-hero-bg" style="background-image:${bg}; ${hasRealCover(b) ? '' : `background: linear-gradient(150deg, ${accent}, #0c1830 75%);`}"></div>
     <div class="sc-hero-shade"></div>
     <div class="sc-hero-info">
       <div class="sc-hero-k">展 示 · ${heroIdx + 1} / ${books.length}</div>
@@ -112,7 +112,7 @@ function renderHero(stage, books, ctx) {
   stage.querySelector('[data-reader]').addEventListener('click', () => ctx.openReader(b.id));
   stage.querySelector('[data-detail]').addEventListener('click', () => ctx.selectBook(b.id));
   stage.querySelectorAll('.sc-hero-th').forEach((th) => th.addEventListener('click', () => {
-    heroIdx = Number(th.dataset.idx); // 修复：用索引而非 bookId
+    heroIdx = Number(th.dataset.idx);
     renderHero(stage, books, ctx);
   }));
 }
@@ -140,20 +140,21 @@ function renderGallery(stage, books, ctx) {
 }
 
 // ── N5 陈列柜 ──
-function renderCabinet(stage, groups, ctx) {
+async function renderCabinet(stage, books) {
+  const groups = await groupByCategory(books);
   const cabinet = el('div', 'sc-cabinet');
   for (const g of groups) {
-    const shelf = el('div', 'sc-cab-case');
+    const box = el('div', 'sc-cab-case');
     const spines = g.books.slice(0, 12).map((b) => {
       const sp = el('div', 'sc-spine', `<i>${esc(b.title || '未命名')}</i>`);
       sp.style.background = spineColor(b);
       sp.dataset.id = b.id;
-      return sp;
-    });
+      return sp.outerHTML;
+    }).join('');
     const more = g.books.length > 12 ? `<span class="sc-cab-more">…其余 ${g.books.length - 12} 本</span>` : '';
-    shelf.appendChild(el('div', 'sc-cab-label', `${esc(g.name)} · ${g.books.length} 本`));
-    shelf.appendChild(el('div', 'sc-cab-shelfline', spines.map((x) => x.outerHTML).join('') + more));
-    cabinet.appendChild(shelf);
+    box.appendChild(el('div', 'sc-cab-label', `${esc(g.name)} · ${g.books.length} 本`));
+    box.appendChild(el('div', 'sc-cab-shelfline', spines + more));
+    cabinet.appendChild(box);
   }
   stage.appendChild(cabinet);
 }
@@ -179,40 +180,39 @@ function renderCarousel(stage, books) {
 }
 
 // ── N9 星图 ──
-function renderStarmap(stage, groups, ctx) {
+async function renderStarmap(stage, books) {
+  const groups = await groupByCategory(books);
   const wrap = el('div', 'sc-starmap');
-  const centers = groups.slice(0, 6).map((_, i) => ({
-    x: 22 + (i % 3) * 28, y: 30 + Math.floor(i / 3) * 34,
-  }));
+  const palette = ['#f59e0b', '#6aa5ff', '#4ade80', '#f472b6', '#a78bfa', '#e8d9b0'];
   let html = '';
   groups.slice(0, 6).forEach((g, gi) => {
-    const c = centers[gi];
-    html += `<div class="sc-sm-field" style="left:${c.x}%; top:${c.y + 6}%">${esc(g.name)} · ${g.books.length}</div>`;
-    g.books.slice(0, 10).forEach((b, bi) => {
+    const cx = 22 + (gi % 3) * 28;
+    const cy = 32 + Math.floor(gi / 3) * 34;
+    html += `<div class="sc-sm-field" style="left:${cx}%; top:${cy + 7}%">${esc(g.name)} · ${g.books.length}</div>`;
+    g.books.slice(0, 10).forEach((b) => {
       const dx = ((b.id * 37) % 14) - 7;
       const dy = ((b.id * 53) % 10) - 5;
       const size = 6 + (b.id % 3) * 3;
-      const color = gi === 0 ? '#f59e0b' : gi === 1 ? '#6aa5ff' : gi === 2 ? '#4ade80' : '#f472b6';
-      html += `<div class="sc-sm-star" data-id="${b.id}" title="${esc(b.title)}" style="left:${c.x + dx}%; top:${c.y + dy}%; width:${size}px; height:${size}px; background:${color}"></div>`;
+      html += `<div class="sc-sm-star" data-id="${b.id}" title="${esc(b.title)}" style="left:${cx + dx}%; top:${cy + dy}%; width:${size}px; height:${size}px; background:${palette[gi % palette.length]}"></div>`;
     });
   });
-  wrap.innerHTML = html + `<div class="sc-sm-hint">每颗星 = 一本书 · 颜色 = 星域（分类） · 滚轮缩放 · 点星开书</div>`;
+  wrap.innerHTML = html + `<div class="sc-sm-hint">每颗星 = 一本书 · 颜色 = 星域（分类） · 点星开书</div>`;
   stage.appendChild(wrap);
 }
 
 // ── N10 暗房灯箱 ──
 function renderDarkroom(stage, books) {
   const reading = books.filter((b) => b.reading_status === 'READING');
-  const rest = books.filter((b) => b.reading_status !== 'READING').slice(0, 8);
+  const rest = books.filter((b) => b.reading_status !== 'READING').slice(0, 6);
   const film = (title, list) => {
     const f = el('div', 'sc-dk-film');
     f.appendChild(el('div', 'sc-dk-striphead', `<b>${esc(title)}</b><span>${list.length} 张底片</span>`));
     const frames = el('div', 'sc-dk-frames');
-    for (const b of list.slice(0, 6)) {
+    for (const b of list) {
       const frame = el('div', 'sc-dk-fr');
       frame.innerHTML = `<div class="sc-dk-holes">${'<i></i>'.repeat(8)}</div>`
         + `<div class="sc-dk-shot" data-id="${b.id}" style="background:linear-gradient(150deg, ${spineColor(b)}, #d8d8d8)"><span>${esc((b.title || '').slice(0, 8))}</span></div>`
-        + `<div class="sc-dk-cap">${esc(b.title.slice(0, 12))} · ${zhStatus(b)}</div>`
+        + `<div class="sc-dk-cap">${esc((b.title || '').slice(0, 12))} · ${zhStatus(b)}</div>`
         + `<div class="sc-dk-holes">${'<i></i>'.repeat(8)}</div>`;
       frames.appendChild(frame);
     }
@@ -224,11 +224,11 @@ function renderDarkroom(stage, books) {
 }
 
 // ── N15 等距书房（SVG）──
-async function renderIsometric(stage, groups, ctx) {
-  const cats = groups.filter((g) => g.id != null);
-  const caseLabel = (cats[0] || { name: '书柜' }).name;
-  const readingBook = groups.flatMap((g) => g.books).find((b) => b.reading_status === 'READING');
-  const anyBook = groups.flatMap((g) => g.books)[0];
+async function renderIsometric(stage, books) {
+  const groups = await groupByCategory(books);
+  const catGroup = groups.find((g) => g.id != null) || groups[0] || { name: '书柜', books: [] };
+  const readingBook = books.find((b) => b.reading_status === 'READING');
+  const anyBook = books[0];
   const wrap = el('div', 'sc-iso');
   wrap.innerHTML = `
     <div class="sc-iso-title"><b>我 的 书 房</b><p>等距视角 · 点击家具走进对应书区</p></div>
@@ -243,7 +243,7 @@ async function renderIsometric(stage, groups, ctx) {
           <rect x="29" y="0" width="13" height="34" fill="#1f4034"/><rect x="44" y="3" width="12" height="31" fill="#3a3a52"/>
           <rect x="58" y="1" width="13" height="33" fill="#5f4a1e"/><rect x="73" y="2" width="12" height="32" fill="#26314a"/>
         </g>
-        <text x="286" y="372" font-size="12" fill="#94a3b8" text-anchor="middle">${esc(caseLabel)}书柜</text>
+        <text x="286" y="372" font-size="12" fill="#94a3b8" text-anchor="middle">${esc(catGroup.name)}书柜 · ${catGroup.books.length} 本</text>
       </g>
       <g class="sc-iso-click" data-book="${readingBook ? readingBook.id : ''}">
         <polygon points="430,300 520,347 520,392 430,345" fill="#1a2436"/>
@@ -263,7 +263,8 @@ async function renderIsometric(stage, groups, ctx) {
 }
 
 // ── N16 书塔天际线 ──
-function renderSkyline(stage, groups) {
+async function renderSkyline(stage, books) {
+  const groups = await groupByCategory(books);
   const sky = el('div', 'sc-sky');
   for (const g of groups.slice(0, 6)) {
     const tower = el('div', 'sc-sky-tower');
@@ -279,7 +280,8 @@ function renderSkyline(stage, groups) {
 }
 
 // ── N22 群岛地图 ──
-async function renderArchipelago(stage, groups, ctx) {
+async function renderArchipelago(stage, books) {
+  const groups = await groupByCategory(books);
   const islands = [
     { cx: 450, cy: 430, path: 'M280,420 Q360,300 520,330 Q650,355 620,480 Q580,590 420,570 Q290,550 280,420 Z' },
     { cx: 1060, cy: 280, path: 'M900,200 Q1030,150 1160,210 Q1260,260 1200,340 Q1120,410 980,370 Q880,330 900,200 Z' },
@@ -290,18 +292,16 @@ async function renderArchipelago(stage, groups, ctx) {
       <path d="M60,120 q20,-8 40,0 q20,8 40,0"/><path d="M1200,620 q20,-8 40,0 q20,8 40,0"/>
       <path d="M200,700 q20,-8 40,0 q20,8 40,0"/><path d="M980,140 q20,-8 40,0 q20,8 40,0"/>
     </g>`;
-  const colors = ['#a33c3c', '#1d4ed8', '#15803d', '#b45309', '#6d28d9'];
   groups.slice(0, 3).forEach((g, gi) => {
     svg += `<path d="${islands[gi].path}" fill="#d9c48f" stroke="#8c6f3e" stroke-width="2"/>`;
     svg += `<text x="${islands[gi].cx}" y="${islands[gi].cy - 50}" font-size="20" fill="#7a5c2e" text-anchor="middle" font-weight="bold">${esc(g.name)} · ${g.books.length}</text>`;
-    g.books.slice(0, 8).forEach((b, bi) => {
+    g.books.slice(0, 8).forEach((b) => {
       const dx = ((b.id * 41) % 160) - 80;
       const dy = ((b.id * 67) % 90) - 40;
       const color = b.reading_status === 'READING' ? '#a33c3c' : '#d4a04a';
       svg += `<circle class="sc-ar-dot" data-id="${b.id}" cx="${islands[gi].cx + dx}" cy="${islands[gi].cy + dy}" r="6" fill="${color}" style="cursor:pointer"><title>${esc(b.title)}</title></circle>`;
     });
   });
-  // 未分类荒原（如果存在）
   const unc = groups.find((g) => g.id == null);
   if (unc) {
     svg += `<path d="M420,660 Q580,630 700,680 Q760,710 660,750 Q500,780 430,730 Q400,695 420,660 Z" fill="#cbb987" stroke="#8c6f3e" stroke-width="2" stroke-dasharray="6 4"/>`;
@@ -311,6 +311,7 @@ async function renderArchipelago(stage, groups, ctx) {
   wrap.innerHTML = `<svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">${svg}</svg>
     <div class="sc-ar-title">我的藏书疆域<small>ARCHIPELAGO OF BOOKS · 比例尺 1 : ${books.length || 338}</small></div>
     <div class="sc-ar-hint">点宝藏点开书 · 红点 = 在读 · 虚线岛 = 未分类</div>`;
+  wrap.querySelectorAll('.sc-ar-dot').forEach((dot) => dot.addEventListener('click', () => ctx.selectBook(Number(dot.dataset.id))));
   stage.appendChild(wrap);
 }
 

@@ -61,6 +61,8 @@ function bindChrome() {
     }
   };
   document.addEventListener('keydown', keyHandler);
+  let resizeTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderMode, 200); });
   // 统一出口：stage 级点击委派（带 data-id 的元素 = 可选中的书）。
   // 例外：hero 模式的按钮/缩略条有自己的处理器，按钮区不触发选书。
   overlay.querySelector('#show-stage').addEventListener('click', (e) => {
@@ -69,6 +71,27 @@ function bindChrome() {
     if (!target) return;
     selectBook(Number(target.dataset.id));
   });
+}
+
+// 自动化测试钩子（PDL_SHOWCASE_TEST=1 时由主进程调用）：逐模式切换并断言渲染
+if (typeof window !== 'undefined') {
+  window.__showcaseTest = async function () {
+    const out = [];
+    await openShowcase();
+    for (const m of MODES) {
+      const sel = overlay.querySelector('#show-mode');
+      sel.value = m.id;
+      sel.dispatchEvent(new Event('change'));
+      await new Promise((r) => setTimeout(r, 1500));
+      const stage = overlay.querySelector('#show-stage');
+      const text = stage.textContent || '';
+      const failed = text.includes('失败') || stage.children.length === 0;
+      out.push({ mode: m.id, ok: !failed, info: failed ? ('children=' + stage.children.length + ' html=' + stage.innerHTML.slice(0, 70) + ' rej=' + (window.__lastRej || 'none')) : stage.querySelectorAll('[data-id]').length + ' 本可选' });
+      window.addEventListener('unhandledrejection', (e) => { window.__lastRej = String(e.reason && e.reason.message || e.reason).slice(0, 90); });
+    }
+    closeShowcase();
+    return out;
+  };
 }
 
 export function openShowcase() {
