@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知识视角 R · 方向选择（4 个方向稿）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #f8fafc; color: #0f172a; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; padding: 36px 24px 80px; }
+  .head { max-width: 1000px; margin: 0 auto 6px; }
+  .head h1 { font-size: 20px; }
+  .head p { font-size: 12.5px; color: #64748b; margin-top: 8px; line-height: 1.8; }
+  .grid { max-width: 1000px; margin: 26px auto 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; }
+  .card.wide { grid-column: 1 / -1; }
+  .info { padding: 14px 16px 16px; }
+  .info h2 { font-size: 14.5px; }
+  .info h2 em { font-style: normal; color: #b45309; font-size: 11px; margin-left: 8px; }
+  .info p { font-size: 12px; color: #64748b; margin-top: 5px; line-height: 1.75; }
+  .pick { display: inline-block; margin-top: 10px; font-size: 12px; padding: 6px 18px; border-radius: 18px; border: 1px solid #cbd5e1; color: #334155; }
+  .links { max-width: 1000px; margin: 10px auto 0; font-size: 12px; color: #64748b; }
+  .links a { color: #3b82f6; margin-right: 16px; }
+  .mini { height: 280px; background: var(--m); position: relative; overflow: hidden; }
+  .mk-title { position: absolute; top: 18px; left: 0; width: 100%; text-align: center; font-size: 10px; letter-spacing: 5px; z-index: 5; }
+
+  /* R1 星云 */
+  .r1 { position: absolute; inset: 0; }
+  .r1-edge { position: absolute; height: 1px; background: linear-gradient(90deg, rgba(245,158,11,.5), transparent); transform-origin: 0 50%; }
+  .r1-con { position: absolute; border-radius: 50%; border: 1.5px solid #f59e0b; color: #fbbf24; font-size: 7px; display: flex; align-items: center; justify-content: center; background: #1a2236; }
+  .r1-bk { position: absolute; border-radius: 3px; border: 1px solid #334155; background: #232c42; color: #cbd5e1; font-size: 5px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px; }
+
+  /* R2 作者卡 */
+  .r2-grid { position: absolute; inset: 46px 18px 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .r2-c { background: #141824; border: 1px solid #232c42; border-radius: 6px; padding: 8px; }
+  .r2-a { width: 16px; height: 16px; border-radius: 50%; margin-bottom: 5px; }
+  .r2-c b { font-size: 6.5px; display: block; color: #e2e8f0; }
+  .r2-c span { font-size: 5px; color: #64748b; }
+  .r2-c i { display: block; font-style: normal; font-size: 5px; color: #94a3b8; margin-top: 3px; line-height: 1.6; }
+
+  /* R3 卡片流 */
+  .r3-mas { position: absolute; inset: 44px 16px 12px; columns: 3; column-gap: 8px; }
+  .r3-c { break-inside: avoid; margin-bottom: 8px; background: #17171d; border: 1px solid #26262f; border-radius: 4px; padding: 7px 9px; }
+  .r3-tag { font-size: 4.5px; padding: 1px 5px; border-radius: 4px; background: rgba(74,222,128,.12); color: #4ade80; margin-right: 3px; }
+  .r3-q { font-size: 5.5px; color: #cbd5e1; line-height: 1.7; border-left: 1.5px solid #26262f; padding-left: 6px; margin-top: 4px; }
+  .r3-s { font-size: 4.5px; color: #52525e; text-align: right; margin-top: 3px; }
+
+  /* R4 链条 */
+  .r4-ch { position: absolute; inset: 44px 40px 12px; }
+  .r4-card { background: #161b22; border: 1px solid #2a3140; border-radius: 4px; padding: 6px 10px; margin-bottom: 10px; margin-left: 16px; position: relative; }
+  .r4-card::before { content: ''; position: absolute; left: -12px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: #58a6ff; }
+  .r4-card b { font-size: 6.5px; color: #e2e8f0; }
+  .r4-card span { font-size: 5px; color: #58a6ff; display: block; margin-bottom: 2px; }
+  .r4-card p { font-size: 5px; color: #8b949e; margin-top: 2px; }
+  .r4-link { width: 2px; height: 10px; background: #1f2a3d; margin-left: 20px; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>知识视角 R · 方向选择（4 选 1）</h1>
+    <p>说明：以下是<b>设计方向样机</b>（假数据）。知识视角的共同前提：标注系统已上线（高亮/笔记可产生数据）。
+    四个方向的差异在「知识以什么为单位组织」——<b>概念</b>（R1）/ <b>作者</b>（R2）/ <b>标注碎片</b>（R3）/ <b>阅读因果</b>（R4）。
+    R1 零新增依赖；R3/R4 各需一个新增字段。看完告诉我编号 + 调整点，我再进入实现。</p>
+  </div>
+  <div class="grid">
+
+    <div class="card wide">
+      <div class="mini" style="--m:#07090f"><span class="mk-title" style="color:#f59e0b">关 系 星 云 · 概念与书的关系网络</span>
+        <div class="r1">
+          <div class="r1-edge" style="left:180px; top:130px; width:150px; transform:rotate(-18deg)"></div>
+          <div class="r1-edge" style="left:190px; top:140px; width:280px; transform:rotate(10deg)"></div>
+          <div class="r1-edge" style="left:420px; top:120px; width:170px; transform:rotate(22deg)"></div>
+          <div class="r1-con" style="left:150px; top:110px; width:66px; height:66px">心理学</div>
+          <div class="r1-con" style="left:420px; top:100px; width:60px; height:60px">认知科学</div>
+          <div class="r1-con" style="left:330px; top:190px; width:54px; height:54px">思维模型</div>
+          <div class="r1-bk" style="left:290px; top:80px; width:56px; height:42px">乌瞰古文明</div>
+          <div class="r1-bk" style="left:470px; top:180px; width:54px; height:40px">表象与本质</div>
+          <div class="r1-bk" style="left:250px; top:210px; width:50px; height:40px">认知红利</div>
+          <div class="r1-bk" style="left:560px; top:190px; width:50px; height:40px">预测之书</div>
+        </div>
+      </div>
+      <div class="info"><h2>R1 · 关系星云<em>概念与书的关系网络</em></h2>
+        <p>概念 = 金色大节点、书 = 灰色小节点、连线 = 归属关系，点节点逐层展开。展示「藏书之间的知识连接」，最像传统知识图谱；数据零新增依赖（分类即概念起点）。</p>
+        <span class="pick">选 R1</span> · <a href="r1-nebula.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card">
+      <div class="mini" style="--m:#0d0f16"><span class="mk-title" style="color:#7aa5ff">作 者 图 谱 · 以人为纲</span>
+        <div class="r2-grid">
+          <div class="r2-c"><div class="r2-a" style="background:#1e3a5f"></div><b>奥德·格罗斯·德贝勒</b><span>2 本 · 历史</span><i>乌瞰古文明（45%）<br>鸟瞰古文明（未开始）</i></div>
+          <div class="r2-c"><div class="r2-a" style="background:#4a2338"></div><b>宋可力</b><span>3 本 · 心理</span><i>气场学<br>气场心理学<br>逃离心理学</i></div>
+          <div class="r2-c"><div class="r2-a" style="background:#1f4034"></div><b>侯世达</b><span>1 本 · 认知</span><i>表象与本质</i></div>
+        </div>
+      </div>
+      <div class="info"><h2>R2 · 作者图谱<em>以人为纲</em></h2>
+        <p>把藏书按作者重组：同一作者的多版本/多著作自动归并到一张卡片，卡片间按同分类连线。发现「某位作者我收了全部作品」；数据零新增依赖，实现成本最低。</p>
+        <span class="pick">选 R2</span> · <a href="r2-authors.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card">
+      <div class="mini" style="--m:#101014"><span class="mk-title" style="color:#4ade80">概 念 卡 片 流</span>
+        <div class="r3-mas">
+          <div class="r3-c"><span class="r3-tag">#类比思维</span><span class="r3-tag" style="background:rgba(148,163,184,.12); color:#94a3b8">表象与本质</span><div class="r3-q">类比是认知的核心：我们借已知理解未知。</div><div class="r3-s">09-18 · 批注</div></div>
+          <div class="r3-c"><span class="r3-tag">#参照系</span><span class="r3-tag" style="background:rgba(148,163,184,.12); color:#94a3b8">焦虑心理学</span><div class="r3-q">月入十万也焦虑，因为参照系本身在漂移。</div><div class="r3-s">09-30 · 摘录</div></div>
+          <div class="r3-c"><span class="r3-tag">#类比思维</span><span class="r3-tag" style="background:rgba(148,163,184,.12); color:#94a3b8">乌瞰古文明</span><div class="r3-q">尼罗河的泛滥塑造了关于永恒的全部想象。</div><div class="r3-s">10-02 · 批注</div></div>
+        </div>
+      </div>
+      <div class="info"><h2>R3 · 概念卡片流<em>标注即知识资产</em></h2>
+        <p>每条标注一张卡片，打概念标签后自动聚片——「#类比思维」的三条来自两本不同书的标注被织到一起。知识视角最「个人」的方向；需新增概念标签字段。</p>
+        <span class="pick">选 R3</span> · <a href="r3-concepts.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card wide">
+      <div class="mini" style="--m:#0d1117; height:300px"><span class="mk-title" style="color:#58a6ff">引 文 链 条 · 阅读的因果路径</span>
+        <div class="r4-ch">
+          <div class="r4-card"><span>起点 · 我读到</span><b>认知红利</b><p>心智模型决定你看世界的滤镜——页边批注：这不就是类比吗。</p></div>
+          <div class="r4-link"></div>
+          <div class="r4-card"><span>顺着读 · 专深</span><b>表象与本质</b><p>把「类比」展开成整本书的论证。</p></div>
+          <div class="r4-link"></div>
+          <div class="r4-card"><span>横向对照</span><b>乌瞰古文明</b><p>换个领域验证同一个认知模型。</p></div>
+        </div>
+      </div>
+      <div class="info"><h2>R4 · 引文链条<em>阅读的因果路径</em></h2>
+        <p>手动建立「这本书引出那本书」的链接（A 因 B 而读、A 与 B 互为印证），链条可视化你思想的演化。最「个人知识管理」的方向；需新增引用关系字段。</p>
+        <span class="pick">选 R4</span> · <a href="r4-chain.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+  </div>
+  <div class="links">
+    单独打开大图：
+    <a href="r1-nebula.html" target="_blank">R1</a><a href="r2-authors.html" target="_blank">R2</a>
+    <a href="r3-concepts.html" target="_blank">R3</a><a href="r4-chain.html" target="_blank">R4</a>
+  </div>
+</body>
+</html>

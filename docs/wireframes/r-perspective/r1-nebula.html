@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知识视角 R · 方向稿（R1 关系星云）</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #07090f; color: #cbd5e1; font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif; min-height: 100vh; overflow: hidden; position: relative; }
+  .node { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; transition: box-shadow .2s; }
+  .node:hover { box-shadow: 0 0 0 10px rgba(245,158,11,.08), 0 0 26px rgba(245,158,11,.6); }
+  .concept { background: #1a2236; border: 2px solid #f59e0b; color: #fbbf24; font-size: 11px; font-weight: 600; }
+  .book { background: #232c42; border: 1px solid #334155; color: #cbd5e1; font-size: 9px; padding: 4px; line-height: 1.5; border-radius: 6px; }
+  .edge { position: absolute; height: 1px; background: linear-gradient(90deg, rgba(245,158,11,.45), rgba(245,158,11,.1)); transform-origin: 0 50%; }
+  .label { position: absolute; font-size: 10px; letter-spacing: 3px; color: #3d475e; }
+  .panel { position: absolute; right: 30px; top: 50%; transform: translateY(-50%); width: 280px; background: rgba(13,17,28,.92); border: 1px solid #1e293b; border-radius: 10px; padding: 20px 22px; }
+  .panel .cat { font-size: 10px; letter-spacing: 3px; color: #f59e0b; }
+  .panel h3 { font-size: 16px; margin: 8px 0 4px; color: #f1f5f9; }
+  .panel .meta { font-size: 10.5px; color: #64748b; }
+  .panel .list { margin: 14px 0; font-size: 11px; line-height: 2; color: #94a3b8; }
+  .panel .list b { color: #cbd5e1; }
+  .panel .go { font-size: 11px; padding: 6px 18px; border-radius: 14px; background: #f59e0b; color: #07090f; font-weight: 600; display: inline-block; }
+  .hint { position: absolute; left: 30px; top: 24px; font-size: 11px; color: #3d475e; }
+</style>
+</head>
+<body>
+  <div class="hint">概念 = 金色大节点 · 书 = 灰色小节点 · 连线 = 归属关系 · 点节点展开</div>
+  <div class="label" style="left:18%; top:20%">概 念 星 云</div>
+  <!-- 连线 -->
+  <div class="edge" style="left:240px; top:200px; width:180px; transform:rotate(-24deg)"></div>
+  <div class="edge" style="left:250px; top:210px; width:320px; transform:rotate(8deg)"></div>
+  <div class="edge" style="left:270px; top:220px; width:260px; transform:rotate(24deg)"></div>
+  <div class="edge" style="left:600px; top:180px; width:200px; transform:rotate(18deg)"></div>
+  <div class="edge" style="left:610px; top:190px; width:300px; transform:rotate(-14deg)"></div>
+  <!-- 概念节点 -->
+  <div class="node concept" style="left:200px; top:170px; width:88px; height:88px">心理学</div>
+  <div class="node concept" style="left:560px; top:150px; width:80px; height:80px">认知科学</div>
+  <div class="node concept" style="left:420px; top:340px; width:74px; height:74px">思维模型</div>
+  <!-- 书节点 -->
+  <div class="node book" style="left:380px; top:120px; width:74px; height:60px">乌瞰古文明</div>
+  <div class="node book" style="left:520px; top:260px; width:70px; height:56px">表象与本质</div>
+  <div class="node book" style="left:300px; top:320px; width:70px; height:56px">认知红利</div>
+  <div class="node book" style="left:680px; top:280px; width:66px; height:54px">预测之书</div>
+  <div class="panel">
+    <div class="cat">概念 · 认知科学</div>
+    <h3>表象与本质</h3>
+    <div class="meta">侯世达 · 已关联 3 个概念 · 2 条标注</div>
+    <div class="list">
+      关联概念：<b>思维模型</b> · <b>认知科学</b><br>
+      邻近书目：<b>认知红利</b> · <b>预测之书</b>
+    </div>
+    <span class="go">进入这本书的知识页</span>
+  </div>
+</body>
+</html>
