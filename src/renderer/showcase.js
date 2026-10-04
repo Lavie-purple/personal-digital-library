@@ -36,12 +36,14 @@ function openReaderById(bookId) {
   window.dispatchEvent(new CustomEvent('pdl-open-reader', { detail: bookId }));
 }
 
+let renderSeq = 0;
 function renderMode() {
+  const seq = ++renderSeq;
   const stage = overlay.querySelector('#show-stage');
   stage.innerHTML = '';
   const def = MODES.find((m) => m.id === mode) || MODES[0];
   Promise.resolve(def.render(stage, books, { selectBook, openReader: openReaderById }))
-    .catch((err) => { stage.innerHTML = `<div class="sc-loading">模式渲染失败：${esc(err.message || err)}</div>`; });
+    .catch((err) => { if (seq !== renderSeq) return; stage.innerHTML = `<div class="sc-loading">模式渲染失败：${esc(err.message || err)}</div>`; });
 }
 
 function bindChrome() {
@@ -87,6 +89,13 @@ if (typeof window !== 'undefined') {
       const text = stage.textContent || '';
       const failed = text.includes('失败') || stage.children.length === 0;
       out.push({ mode: m.id, ok: !failed, info: failed ? ('children=' + stage.children.length + ' html=' + stage.innerHTML.slice(0, 70) + ' rej=' + (window.__lastRej || 'none')) : stage.querySelectorAll('[data-id]').length + ' 本可选' });
+      if (m.id === 'hero' && !failed) {
+        const bg = stage.querySelector('.sc-hero-bg');
+        const readerBtn = stage.querySelector('[data-reader]');
+        const h2 = stage.querySelector('.sc-hero-info h2');
+        const bgOk = bg && (bg.style.backgroundImage.includes('url') || bg.style.background.includes('gradient'));
+        if (!bgOk || !readerBtn || !h2 || !h2.textContent) out.push({ mode: 'hero-detail', ok: false, info: 'bg=' + bgOk + ' btn=' + !!readerBtn + ' h2=' + (h2 ? h2.textContent.slice(0, 20) : 'none') });
+      }
       window.addEventListener('unhandledrejection', (e) => { window.__lastRej = String(e.reason && e.reason.message || e.reason).slice(0, 90); });
     }
     closeShowcase();

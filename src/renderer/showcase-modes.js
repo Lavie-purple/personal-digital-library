@@ -184,19 +184,25 @@ async function renderStarmap(stage, books) {
   const groups = await groupByCategory(books);
   const wrap = el('div', 'sc-starmap');
   const palette = ['#f59e0b', '#6aa5ff', '#4ade80', '#f472b6', '#a78bfa', '#e8d9b0'];
+  const single = groups.length === 1; // 无分类数据时：星星铺满全屏而不是缩在一个星域位
   let html = '';
-  groups.slice(0, 6).forEach((g, gi) => {
+  const shown = single ? [{ name: groups[0].name, books: groups[0].books.slice(0, 60) }] : groups.slice(0, 6);
+  shown.forEach((g, gi) => {
     const cx = 22 + (gi % 3) * 28;
     const cy = 32 + Math.floor(gi / 3) * 34;
-    html += `<div class="sc-sm-field" style="left:${cx}%; top:${cy + 7}%">${esc(g.name)} · ${g.books.length}</div>`;
-    g.books.slice(0, 10).forEach((b) => {
-      const dx = ((b.id * 37) % 14) - 7;
-      const dy = ((b.id * 53) % 10) - 5;
-      const size = 6 + (b.id % 3) * 3;
-      html += `<div class="sc-sm-star" data-id="${b.id}" title="${esc(b.title)}" style="left:${cx + dx}%; top:${cy + dy}%; width:${size}px; height:${size}px; background:${palette[gi % palette.length]}"></div>`;
+    if (!single) html += `<div class="sc-sm-field" style="left:${cx}%; top:${cy + 7}%">${esc(g.name)} · ${g.books.length}</div>`;
+    const cap = single ? 60 : 10;
+    g.books.slice(0, cap).forEach((b) => {
+      const dx = single ? 8 + ((b.id * 37) % 80) : ((b.id * 37) % 14) - 7;
+      const dy = single ? 16 + ((b.id * 53) % 58) : ((b.id * 53) % 10) - 5;
+      const size = single ? 5 + (b.id % 4) * 3 : 6 + (b.id % 3) * 3;
+      html += `<div class="sc-sm-star" data-id="${b.id}" title="${esc(b.title)}" style="left:${dx}%; top:${dy}%; width:${size}px; height:${size}px; background:${palette[gi % palette.length]}"></div>`;
     });
   });
-  wrap.innerHTML = html + `<div class="sc-sm-hint">每颗星 = 一本书 · 颜色 = 星域（分类） · 点星开书</div>`;
+  const hint = single
+    ? '每颗星 = 一本书 · 提示：先给书分类，星图会展开成多个星域'
+    : '每颗星 = 一本书 · 颜色 = 星域（分类） · 点星开书';
+  wrap.innerHTML = html + `<div class="sc-sm-hint">${hint}</div>`;
   stage.appendChild(wrap);
 }
 
@@ -282,6 +288,7 @@ async function renderSkyline(stage, books) {
 // ── N22 群岛地图 ──
 async function renderArchipelago(stage, books) {
   const groups = await groupByCategory(books);
+  const single = groups.length === 1;
   const islands = [
     { cx: 450, cy: 430, path: 'M280,420 Q360,300 520,330 Q650,355 620,480 Q580,590 420,570 Q290,550 280,420 Z' },
     { cx: 1060, cy: 280, path: 'M900,200 Q1030,150 1160,210 Q1260,260 1200,340 Q1120,410 980,370 Q880,330 900,200 Z' },
@@ -292,25 +299,33 @@ async function renderArchipelago(stage, books) {
       <path d="M60,120 q20,-8 40,0 q20,8 40,0"/><path d="M1200,620 q20,-8 40,0 q20,8 40,0"/>
       <path d="M200,700 q20,-8 40,0 q20,8 40,0"/><path d="M980,140 q20,-8 40,0 q20,8 40,0"/>
     </g>`;
-  groups.slice(0, 3).forEach((g, gi) => {
-    svg += `<path d="${islands[gi].path}" fill="#d9c48f" stroke="#8c6f3e" stroke-width="2"/>`;
-    svg += `<text x="${islands[gi].cx}" y="${islands[gi].cy - 50}" font-size="20" fill="#7a5c2e" text-anchor="middle" font-weight="bold">${esc(g.name)} · ${g.books.length}</text>`;
-    g.books.slice(0, 8).forEach((b) => {
-      const dx = ((b.id * 41) % 160) - 80;
-      const dy = ((b.id * 67) % 90) - 40;
+  const shown = single ? [{ name: groups[0].name, books: groups[0].books.slice(0, 24), big: true }] : groups.slice(0, 3);
+  shown.forEach((g, gi) => {
+    const isl = single
+      ? { cx: 720, cy: 380, path: 'M300,300 Q480,180 720,240 Q1000,300 1050,430 Q1080,560 820,620 Q560,670 380,570 Q250,480 300,300 Z' }
+      : islands[gi];
+    svg += `<path d="${isl.path}" fill="#d9c48f" stroke="#8c6f3e" stroke-width="2"/>`;
+    svg += `<text x="${isl.cx}" y="${isl.cy - 70}" font-size="${single ? 30 : 20}" fill="#7a5c2e" text-anchor="middle" font-weight="bold">${esc(g.name)} · ${g.books.length}</text>`;
+    const cap = single ? 24 : 8;
+    const spread = single ? 3.2 : 1;
+    g.books.slice(0, cap).forEach((b) => {
+      const dx = (((b.id * 41) % 160) - 80) * spread;
+      const dy = (((b.id * 67) % 90) - 40) * spread;
       const color = b.reading_status === 'READING' ? '#a33c3c' : '#d4a04a';
-      svg += `<circle class="sc-ar-dot" data-id="${b.id}" cx="${islands[gi].cx + dx}" cy="${islands[gi].cy + dy}" r="6" fill="${color}" style="cursor:pointer"><title>${esc(b.title)}</title></circle>`;
+      svg += `<circle class="sc-ar-dot" data-id="${b.id}" cx="${isl.cx + dx}" cy="${isl.cy + dy}" r="6" fill="${color}" style="cursor:pointer"><title>${esc(b.title)}</title></circle>`;
     });
   });
+  // 虚线荒原：仅当「未分类」组存在且未被前三座实心岛展示时才画（防重复渲染）
   const unc = groups.find((g) => g.id == null);
-  if (unc) {
+  const uncShown = shown.some((g) => g.name === '未分类');
+  if (unc && !uncShown) {
     svg += `<path d="M420,660 Q580,630 700,680 Q760,710 660,750 Q500,780 430,730 Q400,695 420,660 Z" fill="#cbb987" stroke="#8c6f3e" stroke-width="2" stroke-dasharray="6 4"/>`;
     svg += `<text x="570" y="715" font-size="15" fill="#8c6f3e" text-anchor="middle" font-weight="bold">未分类荒原 · ${unc.books.length} ⚠</text>`;
   }
   const wrap = el('div', 'sc-ar-map');
   wrap.innerHTML = `<svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">${svg}</svg>
     <div class="sc-ar-title">我的藏书疆域<small>ARCHIPELAGO OF BOOKS · 比例尺 1 : ${books.length || 338}</small></div>
-    <div class="sc-ar-hint">点宝藏点开书 · 红点 = 在读 · 虚线岛 = 未分类</div>`;
+    <div class="sc-ar-hint">点宝藏点开书 · 红点 = 在读${single ? " · 提示：先给书分类，地图会展开成群岛" : " · 虚线岛 = 未分类"}</div>`;
   wrap.querySelectorAll('.sc-ar-dot').forEach((dot) => dot.addEventListener('click', () => ctx.selectBook(Number(dot.dataset.id))));
   stage.appendChild(wrap);
 }
