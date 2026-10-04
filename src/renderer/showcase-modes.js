@@ -84,11 +84,23 @@ function renderWall(stage, books) {
 // ── N2 封面巨墙 ──
 function renderCoverWall(stage, books) {
   const wall = el('div', 'sc-coverwall');
-  wall.innerHTML = books.map((b) => {
+  stage.appendChild(wall);
+  const cell = (b) => {
     const meta = `<div class="sc-cw-meta"><b>${esc(b.title)}</b><span>${esc(b.author || '佚名')} · ${Math.round((b.progress || 0) / 100)}%</span></div>`;
     return `<div class="sc-cw-cell" data-id="${b.id}">${coverBlock(b, 'sc-cw-im')}${meta}</div>`;
-  }).join('');
-  stage.appendChild(wall);
+  };
+  // 分批渲染：首批 120 立即上墙，其余每批 120 张延后插入（切换不卡顿）
+  const BATCH = 120;
+  let i = 0;
+  const pump = () => {
+    const frag = document.createElement('div');
+    frag.style.display = 'contents';
+    frag.innerHTML = books.slice(i, i + BATCH).map(cell).join('');
+    while (frag.firstChild) wall.appendChild(frag.firstChild);
+    i += BATCH;
+    if (i < books.length) setTimeout(pump, 40);
+  };
+  pump();
 }
 
 // ── N7 巨幕海报 ──
@@ -96,7 +108,7 @@ let heroIdx = 0;
 function renderHero(stage, books, ctx) {
   heroIdx = Math.max(0, Math.min(books.length - 1, heroIdx));
   const b = books[heroIdx];
-  const bg = hasRealCover(b) ? `url("${coverSrc(b)}")` : 'none';
+  const bg = hasRealCover(b) ? `url('${coverSrc(b)}')` : 'none'; // 内层单引号：双引号会截断 style 属性
   const accent = spineColor(b);
   stage.innerHTML = `
     <div class="sc-hero-bg" style="background-image:${bg}; ${hasRealCover(b) ? '' : `background: linear-gradient(150deg, ${accent}, #0c1830 75%);`}"></div>

@@ -36,9 +36,9 @@
 
 /* ── N7 巨幕海报 ── */
 .sc-hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center;
-              filter: blur(4px) brightness(.5); transform: scale(1.05); }
+              filter: blur(3px) brightness(.8); transform: scale(1.05); }
 .sc-hero-bg[style*="background-image:none"] { background: linear-gradient(150deg, #1e3a5f, #0c1830); }
-.sc-hero-shade { position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(5,7,13,.92)); }
+.sc-hero-shade { position: absolute; inset: 0; background: linear-gradient(transparent 48%, rgba(5,7,13,.9)); }
 .sc-hero-info { position: absolute; left: 5vw; bottom: 13vh; max-width: 560px; }
 .sc-hero-k { font-size: 11px; letter-spacing: 4px; color: #f59e0b; margin-bottom: 14px; }
 .sc-hero-info h2 { font-size: 30px; font-weight: 600; color: #f1f5f9; } /* 修复：继承深色字在深底不可见 */
