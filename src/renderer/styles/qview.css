@@ -1,0 +1,37 @@
+/* ── 数据视角（Q，SPEC v1.11）── */
+#qview-overlay { position: fixed; inset: 0; z-index: 200; background: #0a0f1e; display: flex; flex-direction: column; color: #e2e8f0; }
+#qv-stage { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+.qv-body { max-width: 1060px; margin: 0 auto; padding: 34px 4vw 60px; }
+.qv-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 26px; }
+@media (max-width: 900px) { .qv-kpis { grid-template-columns: repeat(3, 1fr); } }
+.qv-kpi { background: #141a28; border: 1px solid #1e293b; border-radius: 10px; padding: 14px 12px; display: flex; flex-direction: column; gap: 4px; }
+.qv-kpi b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.qv-kpi span { font-size: 10.5px; color: #64748b; }
+.qv-kpi.qv-warn b { color: #fbbf24; }
+.qv-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; }
+@media (max-width: 1000px) { .qv-grid { grid-template-columns: 1fr; } }
+.qv-card { background: #141a28; border: 1px solid #1e293b; border-radius: 10px; padding: 16px 18px; }
+.qv-card h3 { font-size: 12px; letter-spacing: 2px; color: #94a3b8; margin-bottom: 14px; font-weight: 600; }
+.qv-wide { grid-column: 1 / -1; }
+
+/* 14 天趋势 */
+.qv-trend { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding-top: 6px; }
+.qv-trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.qv-trend-bar { width: 100%; max-width: 34px; background: linear-gradient(#f59e0b, #b45309); border-radius: 3px 3px 0 0; min-height: 2px; }
+.qv-trend-col span { font-size: 8.5px; color: #475569; margin-top: 6px; white-space: nowrap; }
+
+/* 条形行 */
+.qv-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.qv-bar-label { width: 92px; flex: none; font-size: 11.5px; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.qv-bar-track { flex: 1; height: 12px; background: #0f1523; border-radius: 6px; overflow: hidden; }
+.qv-bar-track i { display: block; height: 100%; border-radius: 6px; }
+.qv-bar-val { width: 58px; flex: none; font-size: 10.5px; color: #64748b; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Top5 */
+.qv-top-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #1e293b; font-size: 12px; }
+.qv-top-row:last-child { border-bottom: none; }
+.qv-top-no { width: 20px; color: #f59e0b; font-weight: 700; font-variant-numeric: tabular-nums; }
+.qv-top-t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qv-top-row span:last-child { color: #64748b; font-variant-numeric: tabular-nums; }
+.qv-empty { font-size: 11.5px; color: #475569; padding: 8px 0; }
+.qv-foot { margin-top: 26px; font-size: 10.5px; color: #475569; text-align: center; }

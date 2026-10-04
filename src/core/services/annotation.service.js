@@ -52,6 +52,44 @@ class AnnotationService {
     const result = this.db.prepare('DELETE FROM annotation WHERE id = ?').run(id);
     return result.changes > 0;
   }
+
+  /** 导出全部标注为 Markdown（按书分组；PRD 承诺的导出能力）。返回 { file, count }。 */
+  async exportMarkdown(dir) {
+    const fsp = require('node:fs/promises');
+    const path = require('node:path');
+    if (!dir) throw new Error('导出目录为空');
+    const rows = this.db
+      .prepare(`SELECT b.title AS book, a.type, a.content, a.selected_text, a.created_at
+                FROM annotation a JOIN book b ON b.id = a.book_id
+                ORDER BY b.title COLLATE NOCASE, a.created_at`)
+      .all();
+    if (!rows.length) throw new Error('当前没有任何标注可导出');
+    const TYPE_ZH = { highlight: '高亮', note: '笔记', bookmark: '书签' };
+    const byBook = new Map();
+    for (const r of rows) {
+      if (!byBook.has(r.book)) byBook.set(r.book, []);
+      byBook.get(r.book).push(r);
+    }
+    const day = (iso) => String(iso || '').slice(0, 10);
+    const parts = ['# 标注导出', '', '> 导出时间：' + new Date().toISOString().slice(0, 19).replace('T', ' ') + ' · 共 ' + rows.length + ' 条标注 / ' + byBook.size + ' 本书', ''];
+    for (const [book, list] of byBook) {
+      parts.push('## ' + book, '');
+      for (const r of list) {
+        const t = TYPE_ZH[r.type] || r.type;
+        parts.push('- **[' + t + ']** ' + day(r.created_at));
+        if (r.selected_text) {
+          const quoted = r.selected_text.split('\n').map((l) => '> ' + l).join('\n');
+          parts.push('', quoted, '');
+        }
+        if (r.content) parts.push('  - 笔记：' + r.content);
+      }
+      parts.push('');
+    }
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const out = path.join(dir, '标注导出-' + stamp + '.md');
+    await fsp.writeFile(out, parts.join('\n'), 'utf8');
+    return { file: out, count: rows.length };
+  }
 }
 
 module.exports = AnnotationService;

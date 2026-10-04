@@ -174,6 +174,30 @@ class ReadingProgressService {
       .all();
     return { todayMs, weekMs, totalMs: total.v, sessionCount: total.n, streakDays: streak, topBooks };
   }
+
+
+  /** 近 N 天每日阅读时长（本地时区；缺数据的天补 0）。返回 [{date: YYYY-MM-DD, ms}]。 */
+  dailySeries(days = 14) {
+    const localDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const rows = this.db.prepare(
+      `SELECT DATE(started_at, 'localtime') AS d, SUM(duration_ms) AS ms FROM reading_session
+       WHERE ended_at IS NOT NULL GROUP BY d`
+    ).all();
+    const map = new Map(rows.map((r) => [r.d, r.ms]));
+    const series = [];
+    const now = new Date();
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now.getTime() - i * 86400000);
+      const key = localDate(d);
+      series.push({ date: key, ms: map.get(key) || 0 });
+    }
+    return series;
+  }
+
+  /** 格式分布（口径：非重复文件）。 */
+  formatDistribution() {
+    return this.db.prepare("SELECT format, COUNT(*) AS n FROM book_file WHERE status != 'DUPLICATE' GROUP BY format ORDER BY n DESC").all();
+  }
 }
 
 module.exports = ReadingProgressService;

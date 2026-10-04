@@ -82,6 +82,9 @@ contextBridge.exposeInMainWorld('pdl', {
     return () => ipcRenderer.removeListener('ai-batch-progress', listener);
   },
   createBackup: (dir) => invoke('backup:create', { dir }),
+  getDailySeries: (days) => invoke('stats:daily', { days }),
+  getFormatDistribution: () => invoke('stats:formats'),
+  exportAnnotations: (dir) => invoke('annotations:exportMarkdown', { dir }),
   // organizer + open library covers
   organizerPlan: (rootDir, template) => invoke('organizer:plan', { rootDir, template }),
   organizerApply: (planResult) => invoke('organizer:apply', planResult),

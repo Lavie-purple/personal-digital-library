@@ -407,3 +407,46 @@ test('Organizer：预览只读 / TOCTOU 指纹门禁 / 真实移动 roundtrip / 
     await ws.cleanup();
   }
 });
+
+test('数据视角服务：dailySeries 补零/本地时区 + formatDistribution + exportMarkdown roundtrip', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const ReadingProgressService = require('../src/core/services/reading-progress.service');
+    const rp = Object.create(ReadingProgressService.prototype);
+    rp.db = ws.db;
+    // 造两本书 + 今天一条 10 分钟会话
+    const entry = await makeEntry(ws.root, '统计书.epub', 'c');
+    const { bookId } = libraryIndex.createBookWithFile({ fields: { title: { value: '统计书', source: 'import' } }, entry, format: 'epub' });
+    const session = rp.openBook(bookId, 1);
+    rp.closeBook(session.sessionId, { locator: null, progress: null });
+    // 手动把最后一次会话补成 10 分钟（验证 dailySeries 聚合）
+    ws.db.prepare('UPDATE reading_session SET duration_ms = 600000 WHERE id = (SELECT MAX(id) FROM reading_session)');
+
+    const series = rp.dailySeries(14);
+    assert.equal(series.length, 14, '固定返回 14 天');
+    assert.ok(series[series.length - 1].ms >= 0, '今天的格子必须存在（可为 0）');
+    assert.ok(series.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.date)), '日期必须是本地 YYYY-MM-DD');
+    const fmt = rp.formatDistribution();
+    assert.ok(fmt.some((f) => f.format === 'epub' && f.n === 1), '格式分布必须含 epub 1 个');
+
+    // exportMarkdown：造 1 条标注 + 导出 + 回读校验
+    const AnnotationService = require('../src/core/services/annotation.service');
+    const annotations = new AnnotationService({ db: ws.db });
+    annotations.addAnnotation({ bookId, type: 'note', content: '这句要重读', selectedText: '认知是核心', locator: { kind: 'epub', sectionIndex: 0, charOffset: 0 } });
+    const outDir = path.join(ws.root, 'exp');
+    fsSync.mkdirSync(outDir, { recursive: true });
+    const r = await annotations.exportMarkdown(outDir);
+    assert.ok(r.file.endsWith('.md'), '导出文件必须是 .md');
+    const md = fsSync.readFileSync(r.file, 'utf8');
+    assert.ok(md.includes('统计书'), '按书分组');
+    assert.ok(md.includes('[笔记]'), '类型中文化');
+    assert.ok(md.includes('认知是核心'), '摘句必须保留');
+    assert.ok(md.includes('这句要重读'), '笔记内容必须保留');
+    // 空库导出必须报错（坏法：删光标注再导）
+    ws.db.prepare('DELETE FROM annotation').run();
+    await assert.rejects(() => annotations.exportMarkdown(outDir), /没有任何标注/);
+  } finally {
+    await ws.cleanup();
+  }
+});

@@ -91,4 +91,7 @@ export default {
   startAiBatch: async () => ({ kicked: false, reason: 'mock' }),
   onAiBatchProgress: () => () => {},
   createBackup: async () => ({}),
+  getDailySeries: async () => [],
+  getFormatDistribution: async () => [],
+  exportAnnotations: async () => ({}),
 };

@@ -1,5 +1,6 @@
 import { api, IS_MOCK, STATUS_ZH } from './api.js';
 import { openShowcase } from './showcase.js';
+import { openDataView } from './qview.js';
 
 const state = {
   view: 'all',
@@ -1038,6 +1039,8 @@ async function openSettingsModal() {
         压测入口（项目目录运行）：<code>node scripts/stress-test.js 2000</code> / <code>20000</code>
       </div>
       <div class="rv-acts"><button class="btn" id="btn-set-backup">备份到…</button></div>
+      <div class="rv-acts"><button class="btn" id="btn-export-ann">导出标注 Markdown</button></div>
+      <div class="set-note">把全部标注（高亮/笔记/书签）按书导出为一个 .md 文件，存到自选目录。</div>
       <div class="set-note">备份 = 数据库一致性快照 + 全部封面，打包为 zip 存到自选目录。恢复：关闭应用后用备份内文件覆盖数据目录同名文件。</div>
       <div class="drawer-actions"><button class="btn" id="btn-set-close">关闭</button></div>
     </div>`;
@@ -1098,6 +1101,15 @@ async function openSettingsModal() {
       alert(`备份完成：\n${r.file}\n（共 ${r.entries} 个条目：数据库 + 封面）`);
     } catch (err) { alert('备份失败：' + (err.message || err)); }
   };
+  $('#btn-export-ann').onclick = async () => {
+    try {
+      const dir = await api.pickFolder();
+      if (!dir) return;
+      const r = await api.exportAnnotations(dir);
+      alert(`导出完成：${r.count} 条标注
+${r.file}`);
+    } catch (err) { alert('导出失败：' + (err.message || err)); }
+  };
   // 分类整理引擎：预览 → 确认执行（preview-first 硬门禁）
   const orgBox = overlay.querySelector('#org-preview-box');
   let currentPlan = null;
@@ -1149,6 +1161,7 @@ async function openSettingsModal() {
 }
 
 $('#btn-showcase')?.addEventListener('click', () => openShowcase().catch((e) => alert('展示视角打开失败：' + (e.message || e))));
+$('#btn-qview')?.addEventListener('click', () => openDataView().catch((e) => alert('数据视角打开失败：' + (e.message || e))));
 
 // 展示视角统一出口：事件接管（showcase.js 不反向 import 本模块）
 window.addEventListener('pdl-open-book', (e) => openDetail(Number(e.detail)));
