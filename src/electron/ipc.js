@@ -132,6 +132,8 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   handle('stats:daily', ({ days }) => services.readingProgress.dailySeries(Number(days) || 14));
   handle('stats:formats', () => services.readingProgress.formatDistribution());
   handle('annotations:exportMarkdown', ({ dir }) => services.annotations.exportMarkdown(dir));
+  handle('annotations:setConcepts', ({ annotationId, concepts }) => services.annotations.setConcepts(Number(annotationId), concepts));
+  handle('annotations:listAll', () => services.annotations.listAllWithBook());
   // 分类整理引擎（preview-first：plan 只读；apply 必须带 planId，指纹不符拒绝）
   handle('organizer:plan', ({ rootDir, template }) => services.organizer.plan(rootDir, template));
   handle('organizer:apply', (planResult) => services.organizer.apply(planResult));

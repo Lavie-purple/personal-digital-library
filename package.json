@@ -6,7 +6,7 @@
   "main": "src/electron/main.js",
   "private": true,
   "scripts": {
-    "test": "node --test",
+    "test": "node --test \"tests/*.test.js\"",
     "start": "electron .",
     "dist": "electron-builder --win nsis"
   },

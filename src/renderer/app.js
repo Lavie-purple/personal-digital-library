@@ -1,6 +1,7 @@
 import { api, IS_MOCK, STATUS_ZH } from './api.js';
 import { openShowcase } from './showcase.js';
 import { openDataView } from './qview.js';
+import { openKnowledgeView } from './rview.js';
 
 const state = {
   view: 'all',
@@ -1162,6 +1163,7 @@ ${r.file}`);
 
 $('#btn-showcase')?.addEventListener('click', () => openShowcase().catch((e) => alert('展示视角打开失败：' + (e.message || e))));
 $('#btn-qview')?.addEventListener('click', () => openDataView().catch((e) => alert('数据视角打开失败：' + (e.message || e))));
+$('#btn-rview')?.addEventListener('click', () => openKnowledgeView().catch((e) => alert('知识视角打开失败：' + (e.message || e))));
 
 // 展示视角统一出口：事件接管（showcase.js 不反向 import 本模块）
 window.addEventListener('pdl-open-book', (e) => openDetail(Number(e.detail)));

@@ -53,13 +53,32 @@ class AnnotationService {
     return result.changes > 0;
   }
 
+  /** 设置概念标签（R3 知识视角；JSON 数组存储）。 */
+  setConcepts(annotationId, concepts) {
+    const list = (Array.isArray(concepts) ? concepts : String(concepts).split(/[,，]/))
+      .map((c) => String(c).trim()).filter(Boolean);
+    const row = this.db.prepare('SELECT id FROM annotation WHERE id = ?').get(annotationId);
+    if (!row) throw new Error(`标注不存在：id=${annotationId}`);
+    this.db.prepare('UPDATE annotation SET concepts = ? WHERE id = ?')
+      .run(list.length ? JSON.stringify(list) : null, annotationId);
+    return list;
+  }
+
+  /** 全量标注（含书名与概念），知识视角聚合用。 */
+  listAllWithBook() {
+    return this.db.prepare(
+      `SELECT a.id, a.book_id, b.title AS book, a.type, a.content, a.selected_text, a.concepts, a.created_at
+       FROM annotation a JOIN book b ON b.id = a.book_id ORDER BY a.created_at DESC`
+    ).all().map((r) => ({ ...r, concepts: r.concepts ? JSON.parse(r.concepts) : [] }));
+  }
+
   /** 导出全部标注为 Markdown（按书分组；PRD 承诺的导出能力）。返回 { file, count }。 */
   async exportMarkdown(dir) {
     const fsp = require('node:fs/promises');
     const path = require('node:path');
     if (!dir) throw new Error('导出目录为空');
     const rows = this.db
-      .prepare(`SELECT b.title AS book, a.type, a.content, a.selected_text, a.created_at
+      .prepare(`SELECT b.title AS book, a.type, a.content, a.selected_text, a.concepts, a.created_at
                 FROM annotation a JOIN book b ON b.id = a.book_id
                 ORDER BY b.title COLLATE NOCASE, a.created_at`)
       .all();
@@ -76,6 +95,8 @@ class AnnotationService {
       parts.push('## ' + book, '');
       for (const r of list) {
         const t = TYPE_ZH[r.type] || r.type;
+        const concepts = r.concepts ? JSON.parse(r.concepts) : [];
+        if (concepts.length) parts.push('  - 概念：' + concepts.map((c) => '#' + c).join(' '));
         parts.push('- **[' + t + ']** ' + day(r.created_at));
         if (r.selected_text) {
           const quoted = r.selected_text.split('\n').map((l) => '> ' + l).join('\n');

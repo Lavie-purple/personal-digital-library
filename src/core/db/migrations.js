@@ -9,7 +9,7 @@
  *  - 时间戳口径：全库统一 UTC ISO-8601（strftime '%Y-%m-%dT%H:%M:%SZ'）
  */
 
-const CURRENT_SCHEMA_VERSION = 5;
+const CURRENT_SCHEMA_VERSION = 6;
 
 const MIGRATIONS = [
   {
@@ -258,6 +258,7 @@ const MIGRATIONS = [
     },
   },
 
+
   {
     version: 5,
     name: 'meta-source-ai',
@@ -278,6 +279,14 @@ const MIGRATIONS = [
         DROP TABLE meta_field_source;
         ALTER TABLE meta_field_source_new RENAME TO meta_field_source;
       `);
+    },
+  },
+  {
+    version: 6,
+    name: 'annotation-concepts',
+    description: 'annotation.concepts 概念标签（知识视角 R3，JSON 数组字符串；R 视角方向稿用户拍板 R2+R3 组合）',
+    up: (db) => {
+      db.exec(`ALTER TABLE annotation ADD COLUMN concepts TEXT;`);
     },
   },
 

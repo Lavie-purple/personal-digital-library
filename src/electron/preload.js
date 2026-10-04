@@ -85,6 +85,8 @@ contextBridge.exposeInMainWorld('pdl', {
   getDailySeries: (days) => invoke('stats:daily', { days }),
   getFormatDistribution: () => invoke('stats:formats'),
   exportAnnotations: (dir) => invoke('annotations:exportMarkdown', { dir }),
+  setAnnotationConcepts: (annotationId, concepts) => invoke('annotations:setConcepts', { annotationId, concepts }),
+  listAllAnnotations: () => invoke('annotations:listAll'),
   // organizer + open library covers
   organizerPlan: (rootDir, template) => invoke('organizer:plan', { rootDir, template }),
   organizerApply: (planResult) => invoke('organizer:apply', planResult),
