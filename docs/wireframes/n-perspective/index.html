@@ -19,12 +19,10 @@
   .pick { display: inline-block; margin-top: 10px; font-size: 12px; padding: 6px 18px; border-radius: 18px; border: 1px solid #cbd5e1; color: #334155; }
   .links { max-width: 1000px; margin: 10px auto 0; font-size: 12px; color: #64748b; }
   .links a { color: #3b82f6; margin-right: 16px; }
-
-  /* ── 内联迷你样机（暗色画布统一 300px 高）── */
   .mini { height: 280px; background: var(--m, #0a0f1e); position: relative; overflow: hidden; }
-  .mk-title { position: absolute; top: 20px; width: 100%; text-align: center; font-size: 10px; letter-spacing: 5px; color: #f59e0b; }
+  .mk-title { position: absolute; top: 18px; left: 0; width: 100%; text-align: center; font-size: 10px; letter-spacing: 5px; color: #f59e0b; z-index: 5; }
 
-  /* N1 展台 */
+  /* ── N1 陈列馆 ── */
   .n1-row { position: absolute; top: 62px; left: 0; right: 0; display: flex; justify-content: center; gap: 34px; }
   .n1-p { width: 120px; text-align: center; position: relative; }
   .n1-spot { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); width: 110px; height: 120px; background: radial-gradient(ellipse at 50% 25%, rgba(245,158,11,.22), transparent 62%); }
@@ -34,44 +32,25 @@
   .n1-ped { width: 104px; height: 6px; margin: 12px auto 0; background: linear-gradient(#334155, #0f172a); border-radius: 2px; }
   .n1-t { font-size: 9.5px; color: #94a3b8; margin-top: 7px; }
 
-  /* N2 封面墙 */
-  .n2-wall { position: absolute; inset: 14px 12px; columns: 5; column-gap: 6px; }
+  /* ── N2 封面墙 ── */
+  .n2-wall { position: absolute; inset: 44px 12px 12px; columns: 5; column-gap: 6px; }
   .n2-c { break-inside: avoid; margin-bottom: 6px; border-radius: 3px; }
   .n2-h1 { height: 92px; } .n2-h2 { height: 120px; } .n2-h3 { height: 76px; } .n2-h4 { height: 140px; } .n2-h5 { height: 100px; }
 
-  /* N3 书脊剧场 */
-  .n3-shelf { position: absolute; left: 14px; top: 16px; bottom: 16px; width: 62px; background: #10131c; border-radius: 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0; }
-  .n3-sp { writing-mode: vertical-rl; width: 20px; max-height: 64px; overflow: hidden; border-radius: 2px; font-size: 6.5px; color: rgba(255,255,255,.8); text-align: left; padding: 6px 0; white-space: nowrap; }
-  .n3-sp.on { outline: 1.5px solid #f59e0b; }
-  .n3-stage { position: absolute; left: 100px; right: 0; top: 0; bottom: 0; }
-  .n3-glow { position: absolute; left: 50%; top: 46%; transform: translate(-50%,-50%); width: 240px; height: 200px; background: radial-gradient(circle, rgba(245,158,11,.16), transparent 60%); }
-  .n3-cover { position: absolute; left: 50%; top: 40px; transform: translateX(-50%) perspective(500px) rotateY(-8deg); width: 108px; height: 152px; border-radius: 3px 7px 7px 3px; border-left: 7px solid #f59e0b; background: linear-gradient(150deg, #1e3a5f, #0c1830); box-shadow: -10px 12px 26px rgba(0,0,0,.6); }
-  .n3-t { position: absolute; left: 0; right: 0; top: 208px; text-align: center; font-size: 10px; color: #e2e8f0; }
-  .n3-a { position: absolute; left: 0; right: 0; top: 224px; text-align: center; font-size: 8px; color: #64748b; }
-
-  /* N4 时光轴 */
-  .n4-axis { position: absolute; left: 20px; right: 20px; top: 172px; height: 1.5px; background: #2c3550; }
-  .n4-b { position: absolute; top: 48px; width: 74px; text-align: center; }
-  .n4-c { width: 56px; height: 80px; margin: 0 auto; border-radius: 2px; border-top: 3px solid #f59e0b; box-shadow: 0 6px 14px rgba(0,0,0,.5); }
-  .n4-c.alt { border-top-color: #6aa5ff; }
-  .n4-stem { width: 1px; height: 22px; margin: 0 auto; background: #3d475e; }
-  .n4-yr { font-size: 8px; color: #565f73; }
-  .n4-era { position: absolute; top: 186px; font-size: 8px; color: #565f73; transform: translateX(-50%); }
-
-  /* N5 陈列柜 */
-  .n5-case { position: absolute; inset: 18px 16px; border: 1px solid #3a2f1e; border-radius: 4px; background: #121008; padding: 8px 12px; }
+  /* ── N5 陈列柜 ── */
+  .n5-case { position: absolute; inset: 46px 30px 16px; border: 1px solid #3a2f1e; border-radius: 4px; background: #121008; padding: 8px 12px; }
   .n5-label { font-size: 8px; color: #d4a04a; letter-spacing: 2px; margin: 6px 0 4px; }
   .n5-shelf { display: flex; align-items: flex-end; gap: 3px; padding: 0 4px 4px; border-bottom: 3px solid #241d12; }
   .n5-sp { writing-mode: vertical-rl; width: 14px; max-height: 58px; overflow: hidden; border-radius: 1.5px; font-size: 5px; color: rgba(255,255,255,.75); padding: 5px 0; white-space: nowrap; }
 
-  /* N6 走马灯 */
+  /* ── N6 走马灯 ── */
   .n6-head { position: absolute; left: 16px; font-size: 8px; color: #94a3b8; }
   .n6-strip { position: absolute; left: 16px; right: 16px; display: flex; gap: 5px; overflow: hidden; }
   .n6-p { flex: none; width: 64px; height: 90px; border-radius: 3px; }
 
-  /* N7 巨幕 */
-  .n7-hero { position: absolute; inset: 0 0 76px 0; background: radial-gradient(300px 160px at 70% 30%, rgba(245,158,11,.16), transparent 60%), linear-gradient(150deg, #1e3a5f, #0c1830 70%, #05070d); }
-  .n7-info { position: absolute; left: 18px; bottom: 96px; }
+  /* ── N7 巨幕海报 ── */
+  .n7-hero { position: absolute; inset: 40px 0 76px 0; background: radial-gradient(300px 160px at 70% 30%, rgba(245,158,11,.16), transparent 60%), linear-gradient(150deg, #1e3a5f, #0c1830 70%, #05070d); }
+  .n7-info { position: absolute; left: 18px; bottom: 90px; }
   .n7-k { font-size: 7px; letter-spacing: 3px; color: #f59e0b; margin-bottom: 5px; }
   .n7-h { font-size: 13px; color: #fff; }
   .n7-m { font-size: 7.5px; color: #94a3b8; margin-top: 4px; }
@@ -81,7 +60,7 @@
   .n7-th { width: 30px; height: 44px; border-radius: 2px; opacity: .4; }
   .n7-th.on { opacity: 1; border-top: 2px solid #f59e0b; }
 
-  /* N9 星图 */
+  /* ── N9 星图 ── */
   .n9-star { position: absolute; border-radius: 50%; }
   .n9-panel { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 118px; background: rgba(10,14,24,.9); border: 1px solid #1e293b; border-radius: 5px; padding: 8px 10px; }
   .n9-panel b { font-size: 7.5px; color: #f1f5f9; display: block; margin: 3px 0 2px; }
@@ -89,7 +68,7 @@
   .n9-panel .ov { font-size: 5.5px; color: #94a3b8; line-height: 1.6; margin: 4px 0; }
   .n9-go { font-size: 5.5px; padding: 2px 8px; border-radius: 6px; background: #f59e0b; color: #0b0d13; display: inline-block; }
 
-  /* N10 暗房 */
+  /* ── N10 暗房 ── */
   .n10-film { position: absolute; left: 16px; right: 16px; top: 46px; background: #131316; border-radius: 4px; padding: 8px 12px; }
   .n10-frames { display: flex; gap: 7px; }
   .n10-fr { flex: 1; }
@@ -98,89 +77,59 @@
   .n10-holes i { width: 5px; height: 3.5px; background: #060607; border-radius: 1px; }
   .n10-cap { font-size: 5.5px; color: #52525b; text-align: center; margin-top: 3px; }
 
-  /* N11 珍本 */
-  .n11-sheet { position: absolute; inset: 20px 40px; background: #f7f2e5; border: 1px solid #c9bda0; box-shadow: 0 10px 30px rgba(90,75,40,.3); padding: 12px 18px; }
-  .n11-no { font-size: 5px; letter-spacing: 2px; color: #8c7a4e; text-align: center; }
-  .n11-entry { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px dashed #d9cdaf; }
-  .n11-book { flex: none; width: 40px; height: 56px; border-radius: 1px 3px 3px 1px; border-left: 2px solid #8c7a4e; }
-  .n11-num { font-size: 11px; color: #d4c6a0; font-style: italic; }
-  .n11-ttl { font-size: 8.5px; color: #2b2620; }
-  .n11-q { font-size: 6px; color: #4a4128; margin-top: 3px; line-height: 1.6; }
-
-  /* N12 书架墙 */
-  .n12-wall { position: absolute; inset: 20px 30px; border: 5px solid #241a0f; border-radius: 3px; background: #1d150c; padding: 0 8px 8px; box-shadow: inset 0 0 30px rgba(0,0,0,.7); }
+  /* ── N12 书架墙 ── */
+  .n12-wall { position: absolute; inset: 46px 30px 16px; border: 5px solid #241a0f; border-radius: 3px; background: #1d150c; padding: 0 8px 8px; box-shadow: inset 0 0 30px rgba(0,0,0,.7); }
   .n12-shelf { display: flex; align-items: flex-end; gap: 2px; height: 72px; padding: 0 4px 4px; border-bottom: 5px solid #2c2012; }
   .n12-bk { flex: none; border-radius: 1px 1px 0 0; position: relative; }
   .n12-bk i { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); writing-mode: vertical-rl; font-size: 5px; color: rgba(255,255,255,.8); white-space: nowrap; max-height: 52px; overflow: hidden; }
 
-  /* N14 拼贴 */
-  .n14-tape { position: absolute; inset: 24px 16px 16px; }
-  .n14-clip { position: absolute; background: #fff; box-shadow: 0 6px 16px rgba(30,25,10,.2); padding: 4px 4px 6px; }
-  .n14-im { width: 100%; }
-  .n14-pin { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e8e0cc, #8c7a4e); }
-  .n14-cut { position: absolute; right: 12px; top: 40px; width: 110px; border-top: 2px solid #191610; padding-top: 6px; }
-  .n14-cut b { font-size: 9px; line-height: 1.4; display: block; }
-  .n14-cut span { font-size: 5.5px; color: #8a8272; }
+  /* ── N15 等距书房（SVG）── */
+  .n15-wrap { position: absolute; inset: 40px 20px 14px; }
 
-
-  /* N16 书塔 */
+  /* ── N16 书塔 ── */
   .n16-sky { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; align-items: flex-end; justify-content: center; gap: 18px; }
   .n16-t { display: flex; flex-direction: column-reverse; gap: 1.5px; width: 44px; }
   .n16-f { height: 11px; border-radius: 1px; }
   .n16-cap { text-align: center; font-size: 6.5px; color: #94a3b8; margin-top: 4px; }
 
-  /* N17 金句 */
-  .n17-q { position: absolute; inset: 30px 24px 20px; text-align: center; font-family: Georgia, 'SimSun', serif; }
-  .n17-q p { font-size: 10.5px; line-height: 1.9; color: #e2e8f0; }
-  .n17-q p em { color: #f59e0b; font-style: normal; }
-  .n17-src { margin-top: 8px; font-size: 6.5px; color: #565f73; }
+  /* ── N22 群岛地图 ── */
+  .n22-map { position: absolute; inset: 40px 20px 14px; background: #e8d9b0; border-radius: 3px; overflow: hidden; }
+  .n22-map svg { width: 100%; height: 100%; display: block; }
 
-  /* N18 盲盒 */
-  .n18-m { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); width: 120px; height: 96px; background: #1a1526; border: 1px solid #3d2f5e; border-radius: 4px; }
-  .n18-bk { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); width: 52px; height: 74px; border-radius: 2px 4px 4px 2px; border-left: 4px solid #c4b5fd; background: linear-gradient(150deg, #3d2f5e, #17101f); box-shadow: 0 8px 20px rgba(0,0,0,.5), 0 0 26px rgba(196,181,253,.25); }
-  .n18-btn { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 7.5px; padding: 4px 16px; border-radius: 9px; background: #c4b5fd; color: #17101f; font-weight: 700; }
-  .n18-st { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: 5.5px; color: #6d5f8a; }
+  /* ── N28 光影剪影 ── */
+  .n28-scene { position: absolute; inset: 40px 24px 16px; background: #060607; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding-bottom: 12px; }
+  .n28-lt { position: absolute; left: 20%; top: 10px; width: 90px; height: 200px; transform: skewX(-18deg); background: linear-gradient(rgba(255,244,214,.13), transparent 75%); }
+  .n28-s { background: #0c0c0e; border: 1px solid #1c1c21; position: relative; }
+  .n28-s i { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); writing-mode: vertical-rl; font-size: 4.5px; color: #2e2e35; white-space: nowrap; overflow: hidden; }
 
-  /* N19 白盒 */
-  .n19-hall { position: absolute; inset: 20px 18px 16px; background: #f7f7f5; display: flex; gap: 12px; align-items: center; padding: 0 14px; }
-  .n19-art { flex: none; width: 64px; height: 92px; box-shadow: 0 10px 22px rgba(0,0,0,.14); background: linear-gradient(160deg,#1e3a5f,#0c1830); }
-  .n19-plq .no { font-size: 5px; letter-spacing: 1.5px; color: #a3a09a; }
-  .n19-plq b { font-size: 9px; display: block; margin: 3px 0; }
-  .n19-plq span { font-size: 5.5px; color: #6b6a66; }
-  .n19-plq .ov { font-size: 5.5px; color: #43423e; line-height: 1.7; margin-top: 4px; }
-  /* N20 装订解剖台 */
-  .n20-desk { position: absolute; inset: 22px 26px 16px; background: #14110c; border: 1px solid #3a2f1e; border-radius: 5px; display: flex; gap: 14px; padding: 14px; }
-  .n20-book { flex: none; width: 74px; height: 104px; background: linear-gradient(160deg,#1e3a5f,#0c1830); border-radius: 2px 5px 5px 2px; border-left: 4px solid #f59e0b; position: relative; }
-  .n20-cut { position: absolute; right: -12px; top: 10px; bottom: 10px; width: 2px; background: repeating-linear-gradient(#f59e0b 0 6px, transparent 6px 12px); }
-  .n20-callouts { flex: 1; display: flex; flex-direction: column; gap: 7px; justify-content: center; }
-  .n20-co { display: flex; align-items: center; gap: 8px; font-size: 7px; color: #94a3b8; }
-  .n20-co i { flex: none; width: 16px; height: 2px; background: repeating-linear-gradient(90deg, #f59e0b 0 4px, transparent 4px 8px); }
-  .n20-co b { color: #e2e8f0; font-size: 8px; margin-right: 4px; }
+  /* ── N29 微缩展柜 ── */
+  .n29-cases { position: absolute; inset: 46px 22px 16px; display: flex; gap: 10px; justify-content: center; }
+  .n29-v { flex: 1; background: #14100a; border: 1px solid #3a2f1e; border-radius: 3px; overflow: hidden; position: relative; }
+  .n29-cap { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 5px; color: #c9a86a; z-index: 2; }
 
-  /* N21 双书擂台 */
-  .n21-vs { position: absolute; inset: 22px 20px 16px; display: flex; gap: 10px; align-items: center; justify-content: center; }
-  .n21-side { width: 34%; background: #14141c; border: 1px solid #26262f; border-radius: 6px; padding: 10px 8px; text-align: center; }
-  .n21-side.hot { border-color: #f59e0b; }
-  .n21-bk { width: 52px; height: 74px; margin: 0 auto 6px; border-radius: 2px 4px 4px 2px; }
-  .n21-side b { font-size: 7px; display: block; color: #e2e8f0; }
-  .n21-side span { font-size: 5.5px; color: #64748b; }
-  .n21-mid { font-size: 12px; color: #f59e0b; font-weight: 800; }
+  /* ── N30 磨砂玻璃 ── */
+  .n30-row { position: absolute; inset: 46px 22px 16px; display: flex; gap: 10px; justify-content: center; }
+  .n30-p { flex: 1; }
+  .n30-g { height: 150px; border-radius: 4px; border: 1px solid #23232e; position: relative; overflow: hidden; background: linear-gradient(160deg, #1e3a5f, #0c1830); }
+  .n30-fr { position: absolute; inset: 0; backdrop-filter: blur(8px); background: rgba(16,16,20,.4); }
+  .n30-p.clear .n30-fr { backdrop-filter: blur(1px); background: transparent; }
+  .n30-p.mid .n30-fr { backdrop-filter: blur(4px); }
+  .n30-cap { font-size: 5.5px; color: #a1a1aa; text-align: center; margin-top: 4px; }
 
-  /* N22 群岛地图 */
-  .n22-map { position: absolute; inset: 20px 24px 16px; background: #e8d9b0; border-radius: 4px; overflow: hidden; }
-  .n22-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* ── N31 阅读深渊 ── */
+  .n31-well { position: absolute; inset: 40px 40px 14px; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+  .n31-st { width: 86%; height: 20px; border-radius: 1.5px; display: flex; align-items: center; padding: 0 8px; font-size: 5px; margin-bottom: 1px; }
+  .n31-st b { font-weight: 600; }
+  .n31-st span { margin-left: auto; opacity: .6; font-size: 4.5px; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>展示视角 N · 方向选择（15 选 1）</h1>
+    <p>说明：以下是<b>设计方向样机</b>（假数据、静态布局），不是最终实现。迷你样机按比例缩画，<b>完整大图点各卡片下方链接单独打开看</b>。选中后告诉我编号 + 想调整的点，我再进入实现。</p>
+  </div>
+  <div class="grid">
 
-  /* N23 霓虹夜市 */
-  .n23-street { position: absolute; inset: 20px 18px 16px; background: #060608; border-radius: 4px; display: flex; gap: 9px; align-items: center; justify-content: center; padding: 0 10px; }
-  .n23-sign { width: 52px; height: 72px; border-radius: 4px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 6px; line-height: 1.7; padding: 4px; }
-  .n23-g1 { border: 1.5px solid #ff2d95; color: #ff2d95; box-shadow: 0 0 10px rgba(255,45,149,.55), inset 0 0 8px rgba(255,45,149,.25); }
-  .n23-g2 { border: 1.5px solid #22d3ee; color: #22d3ee; box-shadow: 0 0 10px rgba(34,211,238,.55), inset 0 0 8px rgba(34,211,238,.25); }
-  .n23-g3 { border: 1.5px solid #fbbf24; color: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.5), inset 0 0 8px rgba(251,191,36,.25); }
-  .n23-g4 { border: 1.5px solid #a3e635; color: #a3e635; box-shadow: 0 0 10px rgba(163,230,53,.5), inset 0 0 8px rgba(163,230,53,.25); }
-  
-  
-  
-  
     <div class="card">
       <div class="mini" style="--m:#0a0f1e"><span class="mk-title">陈 列 馆</span>
         <div class="n1-row">
@@ -214,10 +163,8 @@
         <span class="pick">选 N2</span> · <a href="n2-coverwall.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    
-    
     <div class="card">
-      <div class="mini" style="--m:#0d0b09"><span class="mk-title" style="color:#d4a04a">陈 列 柜</span>
+      <div class="mini" style="--m:#0d0b09"><span class="mk-title" style="color:#d4a04a">分 类 陈 列 柜</span>
         <div class="n5-case">
           <div class="n5-label">心 理 学 · 124 本</div>
           <div class="n5-shelf">
@@ -237,8 +184,8 @@
         <span class="pick">选 N5</span> · <a href="n5-cabinet.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    <div class="card wide">
-      <div class="mini" style="--m:#0a0a10; height:300px"><span class="mk-title" style="color:#52525e; letter-spacing:3px">走 马 灯 · 按阅读状态分行横滚</span>
+    <div class="card">
+      <div class="mini" style="--m:#0a0a10"><span class="mk-title" style="color:#52525e">走 马 灯 · 按阅读状态分行横滚</span>
         <div class="n6-head" style="top:40px">正在阅读 · 4</div>
         <div class="n6-strip" style="top:54px">
           <div class="n6-p" style="background:linear-gradient(150deg,#1e3a5f,#0c1830)"></div>
@@ -260,18 +207,18 @@
         </div>
       </div>
       <div class="info"><h2>N6 · 走马灯<em>Netflix 式横滚</em></h2>
-        <p>按阅读状态/分类分行，每行横向滚动（滚轮或左右键），封面悬停放大。上手零学习成本；缺点是模式感强、不太「图书馆」，更像流媒体。</p>
+        <p>按阅读状态/分类分行，每行横向滚动，封面悬停放大。上手零学习成本；缺点是模式感强、不太「图书馆」，更像流媒体。</p>
         <span class="pick">选 N6</span> · <a href="n6-carousel.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
     <div class="card wide">
-      <div class="mini" style="--m:#000; height:320px"><span class="mk-title" style="color:#3d475e; letter-spacing:3px">巨 幕 海 报 · 单本轮播</span>
+      <div class="mini" style="--m:#000; height:300px"><span class="mk-title" style="color:#3d475e; letter-spacing:3px">巨 幕 海 报 · 单本轮播</span>
         <div class="n7-hero">
           <div class="n7-info">
             <div class="n7-k">展 示 · 01 / 338</div>
             <div class="n7-h">乌瞰古文明：重游古埃及</div>
             <div class="n7-m">★ 9.2 · 奥德·格罗斯·德贝勒 · 已读 45%</div>
-            <div class="n7-ov">跟随 70 幅复原图漫游尼罗河沿岸，将考古成果与艺术相结合，全景式呈现鲜活的古埃及文明……</div>
+            <div class="n7-ov">跟随 70 幅复原图漫游尼罗河沿岸，全景式呈现鲜活的古埃及文明……</div>
             <span class="n7-btn">继续阅读</span>
           </div>
         </div>
@@ -285,11 +232,10 @@
         </div>
       </div>
       <div class="info"><h2>N7 · 巨幕海报<em>单本全屏轮播</em></h2>
-        <p>一次只展示一本：全屏海报位 + 简介与操作，底部缩略条快跳，滚轮/方向键切换。最「发布会」的观感，展示效率最高；浏览全库靠切换而非扫视。</p>
+        <p>一次只展示一本：全屏海报位 + 简介与操作，底部缩略条快跳。最「发布会」的观感，展示效率最高；浏览全库靠切换而非扫视。</p>
         <span class="pick">选 N7</span> · <a href="n7-hero.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    
     <div class="card">
       <div class="mini" style="--m:#04060d"><span class="mk-title" style="color:#3d475e">书 籍 星 图</span>
         <div class="n9-star" style="left:34%; top:36%; width:14px; height:14px; background:#f59e0b"></div>
@@ -307,8 +253,8 @@
         <span class="pick">选 N9</span> · <a href="n9-starmap.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    <div class="card wide">
-      <div class="mini" style="--m:#09090b; height:300px"><span class="mk-title" style="color:#a1a1aa; letter-spacing:3px">暗 房 灯 箱 · 悬停显影</span>
+    <div class="card">
+      <div class="mini" style="--m:#09090b"><span class="mk-title" style="color:#a1a1aa">暗 房 灯 箱</span>
         <div class="n10-film">
           <div class="n10-frames">
             <div class="n10-fr"><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="n10-shot" style="background:linear-gradient(150deg,#0c1830,#e0c26a)"></div><div class="n10-cap">鸢尾花书 · 31分</div><div class="n10-holes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -325,9 +271,8 @@
         <span class="pick">选 N10</span> · <a href="n10-darkroom.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    
-    <div class="card wide">
-      <div class="mini" style="--m:#17120c; height:300px"><span class="mk-title" style="color:#c9a15a">书 架 墙 · 正视连续架</span>
+    <div class="card">
+      <div class="mini" style="--m:#17120c"><span class="mk-title" style="color:#c9a15a">书 架 墙</span>
         <div class="n12-wall">
           <div class="n12-shelf">
             <div class="n12-bk" style="width:13px; height:58px; background:#1e3a5f"><i>乌瞰古文明</i></div>
@@ -357,14 +302,45 @@
         </div>
       </div>
       <div class="info"><h2>N12 · 书架墙<em>正视连续架</em></h2>
-        <p>整墙正视角的真实书架：木框、暖光、书脊连排、偶有斜倚。与 N5 陈列柜的「分类格子」不同，这是<b>连续整墙</b>——最接近「站在自己书房前」的观感。悬停抽出一半、点击开读。</p>
+        <p>整墙正视角的真实书架：木框、暖光、书脊连排、偶有斜倚的书。最接近「站在自己书房前」的观感。悬停抽出一半、点击开读。</p>
         <span class="pick">选 N12</span> · <a href="n12-bookwall.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    
-    
-    <div class="card wide">
-      <div class="mini" style="--m:#0a0b10"><svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid meet" style="position:absolute; inset:0; width:100%; height:100%;"><polygon points="150,38 272,102 150,166 28,102" fill="#161a26" stroke="#262d40"/><polygon points="62,88 128,121 128,140 62,107" fill="#241d12"/><polygon points="128,121 160,105 160,124 128,140" fill="#3a2f1e"/><polygon points="62,88 94,72 160,105 128,121" fill="#4a3b26"/><g transform="translate(70,90) skewY(27) scale(1,.92)"><rect x="0" y="0" width="7" height="16" fill="#1e3a5f"/><rect x="9" y="1" width="6" height="15" fill="#4a2338"/><rect x="17" y="0" width="7" height="16" fill="#1f4034"/><rect x="26" y="1" width="6" height="15" fill="#3a3a52"/><rect x="34" y="0" width="7" height="16" fill="#5f4a1e"/><rect x="43" y="1" width="6" height="15" fill="#26314a"/><rect x="51" y="0" width="7" height="16" fill="#45222c"/><rect x="60" y="1" width="6" height="15" fill="#14343d"/></g><polygon points="196,132 232,150 232,166 196,148" fill="#1a2436"/><polygon points="232,150 248,142 248,158 232,166" fill="#233043"/><circle cx="238" cy="86" r="7" fill="#f59e0b"/><circle cx="238" cy="86" r="18" fill="rgba(245,158,11,.15)"/></svg>      </div><div class="n16-cap">心理学 · 124</div></div>
+    <div class="card">
+      <div class="mini" style="--m:#0a0b10"><span class="mk-title">我 的 书 房 · 等距房间（SVG）</span>
+        <div class="n15-wrap">
+          <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid meet" style="width:100%; height:100%; display:block;">
+            <polygon points="150,38 272,102 150,166 28,102" fill="#161a26" stroke="#262d40"/>
+            <polygon points="62,88 128,121 128,140 62,107" fill="#241d12"/>
+            <polygon points="128,121 160,105 160,124 128,140" fill="#3a2f1e"/>
+            <polygon points="62,88 94,72 160,105 128,121" fill="#4a3b26"/>
+            <g transform="translate(70,90) skewY(27) scale(1,.92)">
+              <rect x="0" y="0" width="7" height="16" fill="#1e3a5f"/><rect x="9" y="1" width="6" height="15" fill="#4a2338"/>
+              <rect x="17" y="0" width="7" height="16" fill="#1f4034"/><rect x="26" y="1" width="6" height="15" fill="#3a3a52"/>
+              <rect x="34" y="0" width="7" height="16" fill="#5f4a1e"/><rect x="43" y="1" width="6" height="15" fill="#26314a"/>
+              <rect x="51" y="0" width="7" height="16" fill="#45222c"/><rect x="60" y="1" width="6" height="15" fill="#14343d"/>
+            </g>
+            <polygon points="196,132 232,150 232,166 196,148" fill="#1a2436"/>
+            <polygon points="232,150 248,142 248,158 232,166" fill="#233043"/>
+            <circle cx="238" cy="86" r="7" fill="#f59e0b"/>
+            <circle cx="238" cy="86" r="18" fill="rgba(245,158,11,.15)"/>
+          </svg>
+        </div>
+      </div>
+      <div class="info"><h2>N15 · 等距书房<em>游戏化房间</em></h2>
+        <p>等距小房间改为 SVG 绘制：书柜/阅读椅/台灯每件家具对应一个书区，点击家具走进去看书。个性与探索感最强；信息密度最低，适合当「入口仪式」。</p>
+        <span class="pick">选 N15</span> · <a href="n15-isometric.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
+    </div>
+
+    <div class="card">
+      <div class="mini" style="--m:#0c0d12"><span class="mk-title">书 塔 天 际 线</span>
+        <div class="n16-sky">
+          <div><div class="n16-t">
+            <div class="n16-f" style="background:#b45309"></div><div class="n16-f" style="background:#d97706"></div>
+            <div class="n16-f" style="background:#b45309"></div><div class="n16-f" style="background:#d97706"></div>
+            <div class="n16-f" style="background:#b45309"></div><div class="n16-f" style="background:#d97706"></div>
+            <div class="n16-f" style="background:#b45309"></div><div class="n16-f" style="background:#d97706"></div>
+          </div><div class="n16-cap">心理学 · 124</div></div>
           <div><div class="n16-t">
             <div class="n16-f" style="background:#1d4ed8"></div><div class="n16-f" style="background:#3b82f6"></div>
             <div class="n16-f" style="background:#1d4ed8"></div><div class="n16-f" style="background:#3b82f6"></div>
@@ -381,18 +357,11 @@
       </div>
       <div class="info"><h2>N16 · 书塔天际线<em>数据雕塑</em></h2>
         <p>每读完一本，分类塔长高一层（一层砖 = 一本书，悬停显书名）。与数据视角（Q）的混血，天际线随时间生长、最有「积累感」；是荣誉墙不是浏览工具。</p>
-        <span class="pick">选 N16</span> · <a href="n16-skyline.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a>
-      <div class="info"><h2>N15 · 等距书房<em>游戏化房间</em></h2>
-        <p>等距小房间改为 SVG 绘制：书柜/阅读椅/台灯每件家具对应一个书区，点击家具走进去看书。个性与探索感最强；信息密度最低，适合当「入口仪式」而非日常视图。</p>
-        <span class="pick">选 N15</span> · <a href="n15-isometric.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div></div>
+        <span class="pick">选 N16</span> · <a href="n16-skyline.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    
-    
-        
-    
-    <div class="card wide">
-      <div class="mini" style="--m:#e8d9b0; height:300px"><span class="mk-title" style="color:#7a5c2e">群 岛 地 图</span>
+    <div class="card">
+      <div class="mini" style="--m:#e8d9b0"><span class="mk-title" style="color:#7a5c2e">群 岛 地 图</span>
         <div class="n22-map">
           <svg viewBox="0 0 360 260">
             <rect width="360" height="260" fill="#e8d9b0"/>
@@ -409,16 +378,11 @@
         </div>
       </div>
       <div class="info"><h2>N22 · 群岛地图<em>羊皮纸藏宝图</em></h2>
-        <p>每个分类是一座岛，书是岛上的宝藏点（红点 = 在读，金点 = 已读）。手绘羊皮纸质感 + 空间叙事——「我的藏书疆域」；与 N9 星图同属空间抽象，但地图有场景故事感，星图是纯数据。</p>
+        <p>每个分类是一座岛，书是岛上的宝藏点（红点 = 在读，金点 = 已读）。手绘羊皮纸质感 + 空间叙事——「我的藏书疆域」；与 N9 星图同属空间抽象，但地图有场景故事感。</p>
         <span class="pick">选 N22</span> · <a href="n22-archipelago.html" target="_blank" style="font-size:12px;color:#3b82f6">大图</a></div>
     </div>
 
-    
-  </div>
-    
-    
-    
-        <div class="card">
+    <div class="card">
       <div class="mini" style="--m:#060607"><span class="mk-title" style="color:#a1a1aa">光 影 剪 影 墙</span>
         <div class="n28-scene">
           <div class="n28-lt"></div>
@@ -495,9 +459,15 @@
 
   </div>
   <div class="links">
-  <div class="links">
     单独打开大图：
-    <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a><a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a><a href="n7-hero.html" target="_blank">N7</a><a href="n9-starmap.html" target="_blank">N9</a><a href="n10-darkroom.html" target="_blank">N10</a><a href="n12-bookwall.html" target="_blank">N12</a><a href="n15-isometric.html" target="_blank">N15</a><a href="n16-skyline.html" target="_blank">N16</a>
+    <a href="n1-gallery.html" target="_blank">N1</a><a href="n2-coverwall.html" target="_blank">N2</a>
+    <a href="n5-cabinet.html" target="_blank">N5</a><a href="n6-carousel.html" target="_blank">N6</a>
+    <a href="n7-hero.html" target="_blank">N7</a><a href="n9-starmap.html" target="_blank">N9</a>
+    <a href="n10-darkroom.html" target="_blank">N10</a><a href="n12-bookwall.html" target="_blank">N12</a>
+    <a href="n15-isometric.html" target="_blank">N15</a><a href="n16-skyline.html" target="_blank">N16</a>
+    <a href="n22-archipelago.html" target="_blank">N22</a><a href="n28-silhouette.html" target="_blank">N28</a>
+    <a href="n29-diorama.html" target="_blank">N29</a><a href="n30-frosted.html" target="_blank">N30</a>
+    <a href="n31-abyss.html" target="_blank">N31</a>
   </div>
 </body>
 </html>
