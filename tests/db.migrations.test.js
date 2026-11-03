@@ -30,7 +30,7 @@ const EXPECTED_TABLES = [
 test('全新库：迁移按序一次应用、登记版本、建齐全部表', async () => {
   const ws = await makeTempWorkspace();
   try {
-    assert.deepEqual(ws.appliedMigrations, [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual(ws.appliedMigrations, [1, 2, 3, 4, 5, 6, 7, 8]);
     assert.equal(
       ws.db.prepare('SELECT MAX(version) AS v FROM schema_version').get().v,
       CURRENT_SCHEMA_VERSION
@@ -67,7 +67,7 @@ test('升级路径：真实 v1 旧库打开后自动补 v2', async () => {
     old.close();
 
     const reopened = openDatabase(oldDbPath);
-    assert.deepEqual(reopened.appliedMigrations, [2, 3, 4, 5, 6]);
+    assert.deepEqual(reopened.appliedMigrations, [2, 3, 4, 5, 6, 7, 8]);
     assert.ok(reopened.db.prepare("SELECT name FROM sqlite_master WHERE name = 'review_queue'").get());
     reopened.db.close();
   } finally {

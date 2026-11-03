@@ -9,7 +9,7 @@
  *  - 时间戳口径：全库统一 UTC ISO-8601（strftime '%Y-%m-%dT%H:%M:%SZ'）
  */
 
-const CURRENT_SCHEMA_VERSION = 6;
+const CURRENT_SCHEMA_VERSION = 8;
 
 const MIGRATIONS = [
   {
@@ -290,6 +290,69 @@ const MIGRATIONS = [
     },
   },
 
+  {
+    version: 7,
+    name: 'fts-cjk-tokenization',
+    description: 'CJK 全文检索修复：unicode61 将连续中文视为整段 token，中文部分词检索从未生效（系统测试抓出）。fts_books/fts_fulltext 重建为 CJK 字间空格内容，触发器改用 cjk_space()。',
+    up: (db) => {
+      db.exec(`
+        DROP TRIGGER IF EXISTS trg_book_fts_insert;
+        DROP TRIGGER IF EXISTS trg_book_fts_update;
+        DROP TRIGGER IF EXISTS trg_book_fts_delete;
+        CREATE TRIGGER trg_book_fts_insert AFTER INSERT ON book BEGIN
+          INSERT INTO fts_books (book_id, title, author, description) VALUES (new.id, cjk_space(new.title), cjk_space(COALESCE(new.author,'')), cjk_space(COALESCE(new.description,'')));
+        END;
+        CREATE TRIGGER trg_book_fts_update AFTER UPDATE OF title, author, description ON book BEGIN
+          DELETE FROM fts_books WHERE book_id = new.id;
+          INSERT INTO fts_books (book_id, title, author, description) VALUES (new.id, cjk_space(new.title), cjk_space(COALESCE(new.author,'')), cjk_space(COALESCE(new.description,'')));
+        END;
+        CREATE TRIGGER trg_book_fts_delete AFTER DELETE ON book BEGIN
+          DELETE FROM fts_books WHERE book_id = old.id;
+        END;
+        DROP TABLE IF EXISTS fts_books;
+        CREATE VIRTUAL TABLE fts_books USING fts5(
+          book_id UNINDEXED,
+          title, author, description,
+          tokenize='unicode61 remove_diacritics 2'
+        );
+        INSERT INTO fts_books (book_id, title, author, description)
+          SELECT id, cjk_space(title), cjk_space(COALESCE(author,'')), cjk_space(COALESCE(description,'')) FROM book;
+        DROP TABLE IF EXISTS fts_fulltext;
+        CREATE VIRTUAL TABLE fts_fulltext USING fts5(
+          book_id UNINDEXED,
+          file_id UNINDEXED,
+          content,
+          tokenize='unicode61 remove_diacritics 2'
+        );
+      `);
+    },
+  },
+  {
+    version: 8,
+    name: 'fts-triggers-recreate',
+    description: '补建 fts_books 触发器：v7 转写时遗漏 CREATE TRIGGER（真实库已跑过残缺 v7，触发器处于删除状态），并重刷 fts_books 内容。',
+    up: (db) => {
+      db.exec(`
+        DROP TRIGGER IF EXISTS trg_book_fts_insert;
+        DROP TRIGGER IF EXISTS trg_book_fts_update;
+        DROP TRIGGER IF EXISTS trg_book_fts_delete;
+        CREATE TRIGGER trg_book_fts_insert AFTER INSERT ON book BEGIN
+          INSERT INTO fts_books (book_id, title, author, description) VALUES (new.id, cjk_space(new.title), cjk_space(COALESCE(new.author,'')), cjk_space(COALESCE(new.description,'')));
+        END;
+        CREATE TRIGGER trg_book_fts_update AFTER UPDATE OF title, author, description ON book BEGIN
+          DELETE FROM fts_books WHERE book_id = new.id;
+          INSERT INTO fts_books (book_id, title, author, description) VALUES (new.id, cjk_space(new.title), cjk_space(COALESCE(new.author,'')), cjk_space(COALESCE(new.description,'')));
+        END;
+        CREATE TRIGGER trg_book_fts_delete AFTER DELETE ON book BEGIN
+          DELETE FROM fts_books WHERE book_id = old.id;
+        END;
+        DELETE FROM fts_books;
+        INSERT INTO fts_books (book_id, title, author, description)
+          SELECT id, cjk_space(title), cjk_space(COALESCE(author,'')), cjk_space(COALESCE(description,'')) FROM book;
+      `);
+    },
+  },
+
 ];
 
 /**
@@ -298,6 +361,8 @@ const MIGRATIONS = [
  * @returns {number[]} 本次实际应用的版本号列表
  */
 function runMigrations(db) {
+  // v7 触发器依赖 cjk_space UDF——防御性注册（重复注册会抛错，吞掉即可）
+  try { db.function('cjk_space', (t) => require('../util/cjk').cjkSpaced(t)); } catch { /* 已注册 */ }
   // 顺序守卫：迁移必须按版本号升序排列（排列错误 = 全新库上先跑依赖表的新版本）
   for (let i = 1; i < MIGRATIONS.length; i++) {
     if (MIGRATIONS[i].version <= MIGRATIONS[i - 1].version) {
