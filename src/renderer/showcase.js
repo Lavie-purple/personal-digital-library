@@ -84,7 +84,13 @@ if (typeof window !== 'undefined') {
       const sel = overlay.querySelector('#show-mode');
       sel.value = m.id;
       sel.dispatchEvent(new Event('change'));
-      await new Promise((r) => setTimeout(r, 1500));
+      // 轮询等待渲染完成（打包环境首次 IPC/渲染较慢；最长 5s）
+      const t0 = Date.now();
+      while (Date.now() - t0 < 5000) {
+        const st = overlay.querySelector('#show-stage');
+        if (st && (st.children.length > 0 || (st.textContent || '').includes('失败'))) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
       const stage = overlay.querySelector('#show-stage');
       const text = stage.textContent || '';
       const failed = text.includes('失败') || stage.children.length === 0;
