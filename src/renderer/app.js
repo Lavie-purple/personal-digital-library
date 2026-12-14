@@ -10,6 +10,8 @@ import { openDataView, closeDataView } from './qview.js';
 import { openKnowledgeView, closeKnowledgeView } from './rview.js';
 import { createAppNavigator, bindMouseSideButtons } from './app-nav.js';
 import { renderStats, renderHealth, initTheme } from './shell-panels.js';
+// 冒烟钩子：仅在 PDL_UI_SMOKE 测试通道被调用（定义本身无副作用）
+import './smoke-hooks.js';
 
 const state = {
   view: 'all',

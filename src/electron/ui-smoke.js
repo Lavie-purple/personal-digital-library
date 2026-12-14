@@ -16,6 +16,7 @@ const SIZES = [
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** 展示视角：11 个模式逐个体检（钩子在 showcase.js）。 */
 async function runShowcaseSmoke(mainWindow) {
   const out = [];
   for (const size of SIZES) {
@@ -28,4 +29,29 @@ async function runShowcaseSmoke(mainWindow) {
   return out;
 }
 
-module.exports = { runShowcaseSmoke, SIZES };
+/** 主界面：书架网格 / 书架列表 / 详情抽屉 / 阅读器三格式（钩子在 smoke-hooks.js）。 */
+async function runMainSmoke(mainWindow) {
+  const out = [];
+  for (const size of SIZES) {
+    mainWindow.setContentSize(size.w, size.h);
+    // 网格列数随断点变化会触发重渲染，读列表前留足时间
+    await delay(600);
+    const rows = await mainWindow.webContents.executeJavaScript('window.__uiSmokeMain()', true);
+    out.push({ size: `${size.w}x${size.h}`, label: size.label, rows: rows || [] });
+  }
+  return out;
+}
+
+/** 一次跑完两套，返回按尺寸分组的结果。 */
+async function runUiSmoke(mainWindow) {
+  const showcase = await runShowcaseSmoke(mainWindow);
+  const main = await runMainSmoke(mainWindow);
+  return SIZES.map((size, i) => ({
+    size: showcase[i].size,
+    label: size.label,
+    showcase: showcase[i].rows,
+    main: main[i].rows,
+  }));
+}
+
+module.exports = { runUiSmoke, runShowcaseSmoke, runMainSmoke, SIZES };

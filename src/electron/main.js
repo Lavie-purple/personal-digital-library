@@ -236,9 +236,9 @@ app.whenReady().then(async () => {
     });
   } else if (process.env.PDL_UI_SMOKE) {
     mainWindow.webContents.on('did-finish-load', async () => {
-      const { runShowcaseSmoke } = require('./ui-smoke');
+      const { runUiSmoke } = require('./ui-smoke');
       try {
-        const result = await runShowcaseSmoke(mainWindow);
+        const result = await runUiSmoke(mainWindow);
         console.log('UI-SMOKE: ' + JSON.stringify(result));
       } catch (err) {
         console.log('UI-SMOKE: RUN-FAILED ' + ((err && err.message) || err));

@@ -1,11 +1,12 @@
 'use strict';
 
 /**
- * UI 冒烟测试入口（AGENTS 发布门禁）：真起 Electron，在 3 档窗口尺寸下逐个渲染 11 个展示模式，
- * 用真实几何断言「没有溢出 / 没有空白 / 没有渲染失败」。
+ * UI 冒烟测试入口（AGENTS 发布门禁）：真起 Electron，在 3 档窗口尺寸下体检
+ * ① 11 个展示模式 ② 书架网格 / 书架列表 / 详情抽屉 / 阅读器（TXT·EPUB·PDF）。
+ * 全部用真实几何断言「没有溢出 / 没有错位 / 没有加载失败」。
  *
- * 为什么不用 jsdom：展示布局依赖真实 clientWidth/Height、ResizeObserver、SVG 与 flex/grid 排版，
- * 模拟环境测不出"窗口缩放后没自适应"这类缺陷——那正是它存在的理由。
+ * 为什么不用 jsdom：这些界面依赖真实 clientWidth/Height、ResizeObserver、SVG、flex/grid
+ * 与 canvas 排版，模拟环境测不出"窗口缩放后没自适应""卡片挤出右边界"这类缺陷。
  *
  * 运行：npm run smoke:ui   （不并入 npm test，单测仍是纯 Node 的秒级反馈）
  * 退出码：0 全绿 / 1 有失败（可直接进 CI 门禁）
@@ -17,19 +18,28 @@ const os = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const TIMEOUT_MS = 120000;
+const TIMEOUT_MS = 240000;
 
 /** 阈值集中在这里：改判定不必碰 Electron 与渲染层 */
 const RULES = {
+  // 展示视角
   expectedModes: 11,
   minNodes: 6,
   minTextLen: 1,
   maxOverflowX: 2,
   maxOverflowY: 2,
+  // 主界面
+  minCards: 6,
+  minCardW: 60,
+  minDrawerW: 240,
+  minReaderText: 20,
+  minReaderH: 200,
+  minBarH: 24,
 };
 
-function seedLibrary(userDataDir) {
+function seedLibrary(userDataDir, booksDir) {
   const { AppServices } = require('../src/electron/services');
+  const { buildEpub, buildPdf } = require('../tests/fixtures/builders');
   // AppServices 启动会打印配置来源，冒烟输出里保留表格更重要，这里静音
   const originalLog = console.log;
   console.log = () => {};
@@ -50,6 +60,42 @@ function seedLibrary(userDataDir) {
     }
   });
   tx();
+
+  // 三本真文件书：阅读器链路必须有用真实文件才能验（TXT / EPUB / PDF 各一）
+  fs.mkdirSync(booksDir, { recursive: true });
+  const paragraph = '这是用于界面冒烟测试的正文段落，用来确认阅读器能正常排版、换行与滚动。';
+  const txt = Array.from({ length: 80 }, (_, i) => `第 ${i + 1} 段：${paragraph}`).join('\n\n');
+  const samples = [
+    {
+      format: 'txt', title: '文本样书', filename: 'sample.txt',
+      data: Buffer.from(txt, 'utf8'),
+    },
+    {
+      format: 'epub', title: 'EPUB 样书', filename: 'sample.epub',
+      data: buildEpub({
+        chapters: [
+          { id: 'ch1', title: '第一章', html: '<html><body><h1>第一章</h1><p>第一章正文，用于验证 EPUB 分节渲染与目录。</p></body></html>' },
+          { id: 'ch2', title: '第二章', html: `<html><body><h1>第二章</h1><p>${paragraph.repeat(6)}</p></body></html>` },
+        ],
+      }),
+    },
+    {
+      format: 'pdf', title: 'PDF 样书', filename: 'sample.pdf',
+      data: buildPdf({ title: 'PDF 样书', pages: 2 }),
+    },
+  ];
+  // 注册为库根：阅读器读文件经 IPC 白名单校验（数据目录 / 库根之内才放行）
+  db.prepare("INSERT INTO kv (key, value) VALUES ('library.roots', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+    .run(JSON.stringify([booksDir]));
+  const insBook = db.prepare("INSERT INTO book (title, author, reading_status) VALUES (?, ?, 'READING')");
+  const insFile = db.prepare("INSERT INTO book_file (book_id, path, filename, format, size, status) VALUES (?, ?, ?, ?, ?, 'AVAILABLE')");
+  for (const s of samples) {
+    const filePath = path.join(booksDir, s.filename);
+    fs.writeFileSync(filePath, s.data);
+    const id = Number(insBook.run(s.title, '样书作者').lastInsertRowid);
+    insFile.run(id, filePath, s.filename, s.format, s.data.length);
+    db.prepare('INSERT INTO reading_progress (book_id) VALUES (?)').run(id);
+  }
   db.close();
 }
 
@@ -86,49 +132,115 @@ function pickPayload(stdout) {
   return JSON.parse(json);
 }
 
-function evaluate(payload) {
-  const failures = [];
-  const rows = [];
-  for (const group of payload) {
-    if (!group.rows || group.rows.length !== RULES.expectedModes) {
-      failures.push(`${group.size} 模式数异常：${group.rows ? group.rows.length : 0}（期望 ${RULES.expectedModes}）`);
-    }
-    for (const r of group.rows || []) {
-      rows.push({ size: group.size, ...r });
-      if (r.missing) { failures.push(`${group.size} ${r.mode}：舞台节点缺失`); continue; }
-      if (r.failed) failures.push(`${group.size} ${r.mode}：渲染失败`);
-      if (r.nodes < RULES.minNodes) failures.push(`${group.size} ${r.mode}：DOM 过少 ${r.nodes}`);
-      if (r.textLen < RULES.minTextLen) failures.push(`${group.size} ${r.mode}：内容为空`);
-      if (r.overflowX > RULES.maxOverflowX) failures.push(`${group.size} ${r.mode}：横向溢出 ${r.overflowX}px`);
-      if (r.overflowY > RULES.maxOverflowY) failures.push(`${group.size} ${r.mode}：纵向溢出 ${r.overflowY}px`);
-    }
+// ── 判定 ────────────────────────────────────────────────────────────────────
+
+function checkShowcase(size, rows, failures, out) {
+  if (!rows || rows.length !== RULES.expectedModes) {
+    failures.push(`${size} 展示：模式数异常 ${rows ? rows.length : 0}（期望 ${RULES.expectedModes}）`);
   }
-  return { failures, rows };
+  for (const r of rows || []) {
+    out.push({
+      size, suite: '展示', name: r.mode,
+      geom: `${r.stageW}x${r.stageH}`,
+      keys: `DOM=${r.nodes} 溢X=${r.overflowX} 溢Y=${r.overflowY} 文字=${r.textLen}`,
+    });
+    if (r.missing) { failures.push(`${size} 展示/${r.mode}：舞台节点缺失`); continue; }
+    if (r.failed) failures.push(`${size} 展示/${r.mode}：渲染失败`);
+    if (r.nodes < RULES.minNodes) failures.push(`${size} 展示/${r.mode}：DOM 过少 ${r.nodes}`);
+    if (r.textLen < RULES.minTextLen) failures.push(`${size} 展示/${r.mode}：内容为空`);
+    if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 展示/${r.mode}：横向溢出 ${r.overflowX}px`);
+    if (r.overflowY > RULES.maxOverflowY) failures.push(`${size} 展示/${r.mode}：纵向溢出 ${r.overflowY}px`);
+  }
 }
 
-function printTable(rows) {
-  const head = ['尺寸', '模式', '舞台', 'DOM', '可点', '溢X', '溢Y', '文字'];
-  console.log(head.join('\t'));
-  for (const r of rows) {
-    console.log([
-      r.size,
-      r.mode,
-      `${r.stageW}x${r.stageH}`,
-      r.nodes,
-      r.interactive,
-      r.overflowX,
-      r.overflowY,
-      r.textLen,
-    ].join('\t'));
+function checkLibrary(size, r, failures, out) {
+  out.push({
+    size, suite: '书架', name: r.mode === 'list' ? '列表' : '网格',
+    geom: `${r.minCardW}~${r.maxCardW}px`,
+    keys: `卡片=${r.cards} 块=${r.chunks} 溢X=${r.overflowX} 越界=${r.outOfBounds} DOM=${r.nodes}`,
+  });
+  if (r.missing) { failures.push(`${size} 书架/${r.mode}：容器缺失`); return; }
+  if (r.empty) failures.push(`${size} 书架/${r.mode}：显示空态（书库有 63 本）`);
+  if (r.cards < RULES.minCards) failures.push(`${size} 书架/${r.mode}：卡片过少 ${r.cards}`);
+  if (r.textLen < 1) failures.push(`${size} 书架/${r.mode}：内容为空`);
+  if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 书架/${r.mode}：横向溢出 ${r.overflowX}px`);
+  if (r.outOfBounds > 0) failures.push(`${size} 书架/${r.mode}：${r.outOfBounds} 张卡片越出内容区左右边界`);
+  if (r.minCardW > 0 && r.minCardW < RULES.minCardW) failures.push(`${size} 书架/${r.mode}：卡片过窄 ${r.minCardW}px`);
+}
+
+function checkDetail(size, r, failures, out) {
+  out.push({
+    size, suite: '详情', name: '抽屉',
+    geom: `${r.drawerW}x${r.drawerH}`,
+    keys: `文件行=${r.fileRows} 小节=${r.sections} 按钮=${r.actions} 溢X=${r.overflowX}`,
+  });
+  if (r.missing) { failures.push(`${size} 详情：抽屉未打开${r.reason ? '（' + r.reason + '）' : ''}`); return; }
+  if (r.drawerW < RULES.minDrawerW) failures.push(`${size} 详情：抽屉过窄 ${r.drawerW}px`);
+  if (!r.inViewportX) failures.push(`${size} 详情：抽屉左右越出视口（left=${r.left} w=${r.drawerW}）`);
+  if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 详情：横向溢出 ${r.overflowX}px`);
+  if (r.fileRows < 1) failures.push(`${size} 详情：没有渲染文件行（详情核心信息缺失）`);
+  if (r.sections < 2) failures.push(`${size} 详情：分节过少 ${r.sections}`);
+}
+
+function checkReader(size, r, failures, out) {
+  const fmt = String(r.format || '?').toUpperCase();
+  out.push({
+    size, suite: '阅读器', name: fmt,
+    geom: `${r.contentW}x${r.contentH}`,
+    keys: `文字=${r.textLen} 节=${r.sections} 画布=${r.canvas} 溢X=${r.overflowX} 顶栏=${r.barH}`,
+  });
+  if (r.missing) { failures.push(`${size} 阅读器/${fmt}：未打开${r.reason ? '（' + r.reason + '）' : ''}`); return; }
+  if (!r.ready) failures.push(`${size} 阅读器/${fmt}：正文未在超时内就绪`);
+  if (r.loading) failures.push(`${size} 阅读器/${fmt}：停在加载占位`);
+  if (r.failed) failures.push(`${size} 阅读器/${fmt}：渲染报错`);
+  if (r.contentH < RULES.minReaderH) failures.push(`${size} 阅读器/${fmt}：正文区过矮 ${r.contentH}px`);
+  if (r.barH < RULES.minBarH) failures.push(`${size} 阅读器/${fmt}：顶栏高度异常 ${r.barH}px`);
+  if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 阅读器/${fmt}：正文横向溢出 ${r.overflowX}px`);
+  if (r.format === 'pdf') {
+    if (r.canvas < 1) failures.push(`${size} 阅读器/PDF：没有渲染画布`);
+    if (!/^\d+\s*\/\s*\d+$/.test(r.pageText || '')) failures.push(`${size} 阅读器/PDF：页码异常「${r.pageText}」`);
+  } else if (r.format === 'epub') {
+    if (r.sections < 1) failures.push(`${size} 阅读器/EPUB：没有分节`);
+    if (r.textLen < RULES.minReaderText) failures.push(`${size} 阅读器/EPUB：正文过短 ${r.textLen}`);
+  } else if (r.textLen < RULES.minReaderText) {
+    failures.push(`${size} 阅读器/${fmt}：正文过短 ${r.textLen}`);
+  }
+}
+
+function evaluate(payload) {
+  const failures = [];
+  const out = [];
+  for (const group of payload) {
+    checkShowcase(group.size, group.showcase, failures, out);
+    for (const r of group.main || []) {
+      if (r.suite === 'library') checkLibrary(group.size, r, failures, out);
+      else if (r.suite === 'detail') checkDetail(group.size, r, failures, out);
+      else if (r.suite === 'reader') checkReader(group.size, r, failures, out);
+      else failures.push(`${group.size} 未知场景 ${JSON.stringify(r)}`);
+    }
+  }
+  return { failures, out };
+}
+
+function printTable(out) {
+  let size = '';
+  for (const r of out) {
+    if (r.size !== size) {
+      size = r.size;
+      console.log(`\n── ${size} ${'─'.repeat(46)}`);
+    }
+    const name = String(r.name || '').padEnd(11);
+    console.log(`  ${r.suite.padEnd(4)} ${name} ${String(r.geom).padEnd(12)} ${r.keys}`);
   }
 }
 
 async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pdl-ui-smoke-'));
   const userDataDir = path.join(tmp, 'userdata');
+  const booksDir = path.join(tmp, 'books');
   try {
-    console.log('准备合成书库（60 本，不触碰真实库）…');
-    seedLibrary(userDataDir);
+    console.log('准备合成书库（60 本占位 + TXT/EPUB/PDF 各一本真实文件，不触碰真实库）…');
+    seedLibrary(userDataDir, booksDir);
 
     const { stdout, stderr } = await runElectron({
       ...process.env,
@@ -144,10 +256,10 @@ async function main() {
       return 1;
     }
 
-    const { failures, rows } = evaluate(payload);
-    printTable(rows);
+    const { failures, out } = evaluate(payload);
+    printTable(out);
 
-    const cells = rows.length;
+    const cells = out.length;
     console.log('');
     if (failures.length) {
       console.log(`UI 冒烟：${failures.length} 项未通过（共 ${cells} 格）`);
@@ -155,7 +267,7 @@ async function main() {
       console.log('VERDICT: FAILED');
       return 1;
     }
-    console.log(`UI 冒烟：${cells} 格全通过（${payload.length} 档尺寸 × ${RULES.expectedModes} 模式）`);
+    console.log(`UI 冒烟：${cells} 格全通过（${payload.length} 档尺寸）`);
     console.log('VERDICT: ALL GREEN');
     return 0;
   } finally {

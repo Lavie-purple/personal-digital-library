@@ -89,6 +89,8 @@
 .sc-coverwall {
   column-width: clamp(150px, 12vw, 230px); column-gap: 14px;
   padding: clamp(22px, 3vh, 40px) 4vw clamp(40px, 6vh, 72px);
+  /* 封面数量随书库增长：墙自身滚动，绝不把舞台撑破 */
+  height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain;
 }
 .sc-cw-cell {
   break-inside: avoid; margin-bottom: 14px; border-radius: 8px; overflow: hidden; position: relative;
@@ -213,8 +215,12 @@
 .sc-dk-striphead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: clamp(10px, 1.6vh, 16px); }
 .sc-dk-striphead b { font-size: clamp(11.5px, 1vw, 13px); letter-spacing: .08em; color: var(--sc-strip-ink); }
 .sc-dk-striphead span { font-size: clamp(10px, .8vw, 11.5px); color: var(--dk-ink-3); }
-.sc-dk-frames { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(92px, 9vw, 164px), 1fr)); gap: clamp(8px, 1.2vw, 16px); }
-.sc-dk-fr { min-width: 0; }
+/* 胶片本就是横条：单行横向滚动，张数再多也不会把两卷胶片撑出屏幕 */
+.sc-dk-frames {
+  display: flex; gap: clamp(8px, 1.2vw, 16px);
+  overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px;
+}
+.sc-dk-fr { flex: 0 0 clamp(92px, 9vw, 164px); min-width: 0; }
 .sc-dk-holes { display: flex; justify-content: space-between; margin: 0 4px 7px; }
 .sc-dk-holes i { width: clamp(6px, .7vw, 10px); height: clamp(5px, .5vw, 7px); border-radius: 1.5px; background: var(--sc-hole); }
 .sc-dk-holes + .sc-dk-shot, .sc-dk-shot + .sc-dk-holes { margin-top: 0; }
