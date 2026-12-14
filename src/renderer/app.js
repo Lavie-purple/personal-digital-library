@@ -472,10 +472,10 @@ function renderReaderOverlay(data) {
       const dual = window.innerWidth >= 1440;
       const canvasShadow = 'box-shadow:0 2px 12px rgba(0,0,0,.3);border-radius:4px;';
       content.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;padding:10px 20px 70px;">
-          <div style="display:flex;gap:16px;align-items:flex-start;justify-content:center;">
-            ${dual ? `<canvas id="pdf-canvas2" style="max-width:100%;${canvasShadow}"></canvas>` : ''}
-            <canvas id="pdf-canvas" style="max-width:100%;${canvasShadow}"></canvas>
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 20px 70px;min-height:100%;">
+          <div style="display:flex;gap:16px;align-items:center;justify-content:center;">
+            ${dual ? `<canvas id="pdf-canvas2" style="${canvasShadow}"></canvas>` : ''}
+            <canvas id="pdf-canvas" style="${canvasShadow}"></canvas>
           </div>
         </div>
         <div style="position:fixed;bottom:48px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:20px;z-index:5;padding:6px 0;">
@@ -488,31 +488,60 @@ function renderReaderOverlay(data) {
       const canvas2 = content.querySelector('#pdf-canvas2');
       const pageEl = content.querySelector('#pdf-page');
 
-      async function renderTo(cv, pageNum) {
-        const page = await pdfDoc.getPage(pageNum);
-        const vp = page.getViewport({ scale: 1.5 });
-        cv.width = vp.width;
-        cv.height = vp.height;
-        cv.style.width = Math.min(vp.width, dual ? (content.clientWidth - 90) / 2 : content.clientWidth - 60) + 'px';
-        cv.style.height = 'auto';
-        cv.style.display = '';
-        await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
-        return vp;
+      // 按可用视口（宽与高同时约束）算页面缩放，宽屏/高屏都铺满可视区；DPI 取 2 保证清晰
+      // 用 getBoundingClientRect 而非 clientWidth/Height：缩放瞬间旧画布溢出会临时出现滚动条，client* 会偏小
+      const renderTasks = new WeakMap();
+      let viewSeq = 0;
+      function fitScale(base) {
+        const box = content.getBoundingClientRect();
+        const availW = dual ? (box.width - 40 - 16) / 2 : box.width - 40;
+        const availH = box.height - 10 - 70;
+        return Math.max(0.2, Math.min(availW / base.width, availH / base.height));
       }
 
-      async function showPage(num) {
+      async function renderTo(cv, pageNum, seq) {
+        const page = await pdfDoc.getPage(pageNum);
+        if (seq !== undefined && seq !== viewSeq) return null;
+        const base = page.getViewport({ scale: 1 });
+        const fit = fitScale(base);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const vp = page.getViewport({ scale: fit * dpr });
+        const prevTask = renderTasks.get(cv);
+        if (prevTask) { try { prevTask.cancel(); } catch { /* 已结束 */ } }
+        cv.width = Math.max(1, Math.round(vp.width));
+        cv.height = Math.max(1, Math.round(vp.height));
+        cv.style.width = Math.round(base.width * fit) + 'px';
+        cv.style.height = Math.round(base.height * fit) + 'px';
+        cv.style.display = '';
+        const task = page.render({ canvasContext: cv.getContext('2d'), viewport: vp });
+        renderTasks.set(cv, task);
+        try {
+          await task.promise;
+        } catch (err) {
+          if (err && err.name === 'RenderingCancelledException') return null;
+          throw err;
+        } finally {
+          if (renderTasks.get(cv) === task) renderTasks.delete(cv);
+        }
+        return base;
+      }
+
+      async function showPage(num, { silent = false } = {}) {
         if (num < 1 || num > totalPages) return;
         currentPage = num;
-        const vp = await renderTo(canvas, num);
+        const seq = ++viewSeq;
+        const base = await renderTo(canvas, num, seq);
+        if (!base || seq !== viewSeq) return;
         pageEl.textContent = `${num} / ${totalPages}`;
         barEl.style.width = ((num / totalPages) * 100) + '%';
         pctEl.textContent = Math.round((num / totalPages) * 100) + '%';
+        if (silent) return;
         // 首页封面截取：PDF 首次打开时自动生成真实封面替换占位图
         if (num === 1 && data.bookId) {
           try {
             const tc = document.createElement('canvas');
             tc.width = 256;
-            tc.height = Math.round(256 * vp.height / vp.width);
+            tc.height = Math.round(256 * base.height / base.width);
             tc.getContext('2d').drawImage(canvas, 0, 0, tc.width, tc.height);
             const b64 = tc.toDataURL('image/jpeg', 0.75);
             window.pdl.saveCover(data.bookId, b64).catch(() => {});
@@ -529,24 +558,28 @@ function renderReaderOverlay(data) {
         curSpread = spreadIndexFor(Math.max(1, Math.min(totalPages, data.position.page)));
       }
 
-      async function showSpread(i) {
+      async function showSpread(i, { silent = false } = {}) {
         i = Math.max(0, Math.min(spreadCount - 1, i));
         curSpread = i;
         const left = i === 0 ? null : 2 * i;
         const right = i === 0 ? 1 : (2 * i + 1 <= totalPages ? 2 * i + 1 : null);
+        const seq = ++viewSeq;
+        let baseRight = null;
         if (right) {
-          await renderTo(canvas, right);
+          baseRight = await renderTo(canvas, right, seq);
+          if (!baseRight || seq !== viewSeq) return;
         } else {
           canvas.style.display = 'none';
         }
         if (left) {
-          await renderTo(canvas2, left);
+          const baseLeft = await renderTo(canvas2, left, seq);
+          if (!baseLeft || seq !== viewSeq) return;
         } else if (canvas2) {
           // 封面独占右位：左位补一页空白天板（与右页同宽，纸面色）
           canvas2.width = canvas.width;
           canvas2.height = canvas.height;
           canvas2.style.width = canvas.style.width;
-          canvas2.style.height = 'auto';
+          canvas2.style.height = canvas.style.height;
           canvas2.style.display = '';
           canvas2.style.background = '#ffffff';
           canvas2.getContext('2d').clearRect(0, 0, canvas2.width, canvas2.height);
@@ -556,12 +589,12 @@ function renderReaderOverlay(data) {
         const progressPage = right ?? left;
         barEl.style.width = ((progressPage / totalPages) * 100) + '%';
         pctEl.textContent = Math.round((progressPage / totalPages) * 100) + '%';
-        if (i === 0 && data.bookId) {
+        if (silent) return;
+        if (i === 0 && data.bookId && baseRight) {
           try {
             const tc = document.createElement('canvas');
-            const w = canvas.width, h = canvas.height;
             tc.width = 256;
-            tc.height = Math.round(256 * h / w);
+            tc.height = Math.round(256 * baseRight.height / baseRight.width);
             tc.getContext('2d').drawImage(canvas, 0, 0, tc.width, tc.height);
             const b64 = tc.toDataURL('image/jpeg', 0.75);
             window.pdl.saveCover(data.bookId, b64).catch(() => {});
@@ -580,6 +613,18 @@ function renderReaderOverlay(data) {
         if (e.key === 'ArrowRight') navNext();
       };
       document.addEventListener('keydown', overlay._pdfKey);
+
+      // 窗口尺寸变化后按新视口重排（只重绘页面，不写进度、不重截封面）
+      let resizeTimer = null;
+      overlay._resizeHandler = () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (!overlay.isConnected) return;
+          if (dual) showSpread(curSpread, { silent: true });
+          else showPage(currentPage, { silent: true });
+        }, 150);
+      };
+      window.addEventListener('resize', overlay._resizeHandler);
 
       // 打开：双页走拼版入口（恢复页 → 所在 spread），单页走原路径
       if (dual) {
@@ -816,6 +861,8 @@ function closeReaderView(data) {
   api.closeReader(data.handle, data.sessionId, payload).catch(() => {});
   document.removeEventListener('keydown', overlay._escHandler);
   document.removeEventListener('keydown', overlay._searchKey);
+  if (overlay._pdfKey) document.removeEventListener('keydown', overlay._pdfKey);
+  if (overlay._resizeHandler) window.removeEventListener('resize', overlay._resizeHandler);
   overlay.remove();
   readerSession = null;
   refreshAll();

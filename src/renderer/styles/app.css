@@ -59,27 +59,30 @@ input, select { font-family: inherit; font-size: 12px; }
 
 .content { flex: 1; overflow-y: auto; padding: var(--sp-4); position: relative; }
 
-/* ── 网格视图（1024 档 6 列 / 1440 档 8 列，按线框）────────── */
+/* ── 网格视图（1024 档 6 列 / 1440 档 8 列，按线框；宽屏向上加列）────────── */
 /* 书架滑窗虚拟化：#grid 变纵向容器，每个 .grid-page 是一块网格（DOM 上限 5 块） */
+/* minmax(0, 1fr) 而非 1fr：1fr = minmax(auto,1fr)，封面图固有宽度/长作者名会撑歪列宽 */
 #grid { display: flex; flex-direction: column; gap: var(--sp-3); }
-.grid-page { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--sp-3); }
-@media (min-width: 1360px) { .grid-page { grid-template-columns: repeat(8, 1fr); } }
-.grid-page.list-view { grid-template-columns: 1fr; gap: var(--sp-2); }
+.grid-page { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-3); }
+@media (min-width: 1360px) { .grid-page { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (min-width: 1920px) { .grid-page { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+@media (min-width: 2400px) { .grid-page { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+.grid-page.list-view { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
 .grid-sentinel { height: 1px; }
-.grid.list-view { grid-template-columns: 1fr; gap: var(--sp-2); }
+.grid.list-view { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
 
 .card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card);
-  padding: var(--sp-2); cursor: pointer; box-shadow: var(--shadow-card);
+  padding: var(--sp-2); cursor: pointer; box-shadow: var(--shadow-card); min-width: 0;
   transition: transform var(--dur) ease-out, box-shadow var(--dur) ease-out, border-color var(--dur) ease-out;
 }
 .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); border-color: var(--line-strong); }
 .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .card .cover {
-  aspect-ratio: 2 / 3; border-radius: 6px; background: var(--surface-2);
+  aspect-ratio: 2 / 3; border-radius: 6px; background: var(--surface-2); min-width: 0;
   display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: var(--sp-2);
 }
-.card .cover img { width: 100%; height: 100%; object-fit: cover; }
+.card .cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .card .cover .cover-fallback { font-size: 10px; color: var(--ink-muted); padding: 6px; text-align: center; }
 .card .title { font-weight: 600; font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 32px; }
 .card .author { color: var(--ink-muted); font-size: 11px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

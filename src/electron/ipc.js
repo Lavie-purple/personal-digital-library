@@ -145,7 +145,7 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey, uiTheme: c.uiTheme === 'night' ? 'night' : 'light', uiShowcaseMode: c.uiShowcaseMode || 'wall' };
   });
   handle('app:info', () => {
-    const { version } = require('../package.json');
+    const { version } = require('../../package.json');
     return { version, userDataDir: services.userDataDir, dbPath: services.dbPath };
   });
   handle('search:backfillStatus', () => {
