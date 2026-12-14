@@ -4,14 +4,17 @@
  * 与 showcase.js 的 __uiSmokeModes 同一套路：把「测量事实」暴露成函数，判定阈值全部放在
  * scripts/ui-smoke.js —— 改阈值不必读渲染层代码。
  *
- * 覆盖：书架网格 / 书架列表 / 书目详情抽屉 / 阅读器（TXT、EPUB、PDF）。
- * 为什么用真实几何：这些界面的缺陷（卡片挤出右边界、抽屉超出视口、正文横向溢出）
- * jsdom 里量不出来，只有真实排版才有 clientWidth/scrollWidth。
+ * 覆盖：书架网格 / 书架列表 / 书目详情抽屉 / 阅读器（TXT、EPUB、PDF）
+ *      / 知识视角（作者图谱 + 概念聚合）/ 数据视角（KPI + 趋势 + 分布）。
+ * 为什么用真实几何：这些界面的缺陷（卡片挤出右边界、抽屉超出视口、正文横向溢出、
+ * 聚合卡片把舞台撑出横向滚动条）jsdom 里量不出来，只有真实排版才有 clientWidth/scrollWidth。
  */
 
 import { api } from './api.js';
 import { openDetail } from './detail.js';
 import { openReaderView, closeReader } from './reader.js';
+import { openKnowledgeView, closeKnowledgeView } from './rview.js';
+import { openDataView, closeDataView } from './qview.js';
 import { closeDialog } from './ui.js';
 
 const settle = (ms = 180) => new Promise((r) => setTimeout(r, ms));
@@ -117,8 +120,7 @@ function measureReader(format) {
   };
 }
 
-/** 等当前格式的正文真正落地（占位符/画布未就绪时不算可判定）。 */
-function readerReady(format) {
+/** 等当前格式的正文真正落地（占位符/画布未就绪时不算可判定）。 */function readerReady(format) {
   const content = document.querySelector('#reader-overlay #r-content');
   if (!content) return false;
   if (format === 'pdf') {
@@ -142,6 +144,76 @@ async function openAndMeasureReader(bookId, format) {
   // 阅读器关闭会保存进度（异步），留出收尾时间避免影响下一轮
   await waitFor(() => !document.querySelector('#reader-overlay'), { timeout: 3000 });
   await settle();
+  return row;
+}
+
+function measureKnowledge() {
+  const overlay = document.querySelector('#rview-overlay');
+  const stage = overlay && overlay.querySelector('#rv-stage');
+  if (!stage) return { suite: 'knowledge', missing: true };
+  const box = stage.getBoundingClientRect();
+  const cards = [...stage.querySelectorAll('.rv-author')];
+  const text = (stage.textContent || '').trim();
+  const widths = cards.map((c) => c.getBoundingClientRect().width).filter((w) => w > 0);
+  return {
+    suite: 'knowledge',
+    stageW: Math.round(box.width),
+    stageH: Math.round(box.height),
+    authors: cards.length,
+    concepts: stage.querySelectorAll('.rv-concept').length,
+    works: stage.querySelectorAll('.rv-work').length,
+    anns: stage.querySelectorAll('.rv-ann').length,
+    folds: stage.querySelectorAll('.rv-fold').length,
+    emptyBlocks: stage.querySelectorAll('.rv-empty').length,
+    textLen: text.length,
+    loading: !!stage.querySelector('.sc-loading'),
+    failed: /数据加载失败/.test(text),
+    overflowX: Math.max(0, stage.scrollWidth - stage.clientWidth),
+    outOfBounds: countOutOfBounds(cards, box),
+    maxCardW: widths.length ? Math.round(Math.max(...widths)) : 0,
+  };
+}
+
+function measureData() {
+  const overlay = document.querySelector('#qview-overlay');
+  const stage = overlay && overlay.querySelector('#qv-stage');
+  if (!stage) return { suite: 'data', missing: true };
+  const box = stage.getBoundingClientRect();
+  const cards = [...stage.querySelectorAll('.qv-card')];
+  const text = (stage.textContent || '').trim();
+  const barHeights = [...stage.querySelectorAll('.qv-trend-bar')]
+    .map((el) => Math.round(el.getBoundingClientRect().height));
+  return {
+    suite: 'data',
+    stageW: Math.round(box.width),
+    stageH: Math.round(box.height),
+    kpis: stage.querySelectorAll('.qv-kpi').length,
+    trendCols: stage.querySelectorAll('.qv-trend-col').length,
+    barRows: stage.querySelectorAll('.qv-bar-row').length,
+    topRows: stage.querySelectorAll('.qv-top-row').length,
+    maxTrendH: barHeights.length ? Math.max(...barHeights) : 0,
+    textLen: text.length,
+    loading: !!stage.querySelector('.sc-loading'),
+    failed: /数据加载失败/.test(text),
+    overflowX: Math.max(0, stage.scrollWidth - stage.clientWidth),
+    outOfBounds: countOutOfBounds(cards, box),
+  };
+}
+
+/** 打开某个全屏视角 → 等它渲染完 → 量 → 关闭；关闭后确认 overlay 真的卸载了。 */
+async function openAndMeasureOverlay({ suite, open, close, measure, ready, selector }) {
+  try {
+    await open();
+  } catch (err) {
+    return { suite, missing: true, reason: err.message || String(err) };
+  }
+  const ok = await waitFor(ready);
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+  const row = measure();
+  row.ready = !!ok;
+  close();
+  await waitFor(() => !document.querySelector(selector), { timeout: 3000 });
+  await settle(120);
   return row;
 }
 
@@ -196,6 +268,32 @@ window.__uiSmokeMain = async function () {
     if (!book) { rows.push({ suite: 'reader', format, missing: true, reason: '库内无该格式' }); continue; }
     rows.push(await openAndMeasureReader(book.id, format));
   }
+
+  // 5) 知识视角（作者图谱 + 概念聚合）
+  rows.push(await openAndMeasureOverlay({
+    suite: 'knowledge',
+    open: () => openKnowledgeView(),
+    close: closeKnowledgeView,
+    measure: measureKnowledge,
+    ready: () => {
+      const stage = document.querySelector('#rview-overlay #rv-stage');
+      return !!stage && (stage.querySelector('.rv-author') || stage.querySelector('.sc-loading'));
+    },
+    selector: '#rview-overlay',
+  }));
+
+  // 6) 数据视角（KPI + 趋势 + 分布）
+  rows.push(await openAndMeasureOverlay({
+    suite: 'data',
+    open: () => openDataView(),
+    close: closeDataView,
+    measure: measureData,
+    ready: () => {
+      const stage = document.querySelector('#qview-overlay #qv-stage');
+      return !!stage && (stage.querySelector('.qv-kpi') || stage.querySelector('.sc-loading'));
+    },
+    selector: '#qview-overlay',
+  }));
 
   return rows;
 };

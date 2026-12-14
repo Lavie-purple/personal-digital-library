@@ -2,7 +2,8 @@
 
 /**
  * UI 冒烟测试入口（AGENTS 发布门禁）：真起 Electron，在 3 档窗口尺寸下体检
- * ① 11 个展示模式 ② 书架网格 / 书架列表 / 详情抽屉 / 阅读器（TXT·EPUB·PDF）。
+ * ① 11 个展示模式 ② 书架网格 / 书架列表 / 详情抽屉 / 阅读器（TXT·EPUB·PDF）
+ * ③ 知识视角（作者图谱 + 概念聚合）④ 数据视角（KPI + 趋势 + 分布）。
  * 全部用真实几何断言「没有溢出 / 没有错位 / 没有加载失败」。
  *
  * 为什么不用 jsdom：这些界面依赖真实 clientWidth/Height、ResizeObserver、SVG、flex/grid
@@ -35,6 +36,18 @@ const RULES = {
   minReaderText: 20,
   minReaderH: 200,
   minBarH: 24,
+  // 知识视角（种子：13 位作者 / 5 个概念 + 1 个未打标签分组）
+  minAuthors: 12,
+  minConcepts: 5,
+  minWorks: 10,
+  minAnnCards: 12,
+  minKnowledgeText: 100,
+  // 数据视角（种子：5 天会话 → Top5 有 5 行、趋势柱有真实高度）
+  expectKpis: 6,
+  expectTrendCols: 14,
+  minBarRows: 3,
+  minTopRows: 5,
+  minTrendH: 40,
 };
 
 function seedLibrary(userDataDir, booksDir) {
@@ -60,6 +73,36 @@ function seedLibrary(userDataDir, booksDir) {
     }
   });
   tx();
+  // AUTOINCREMENT 下 DELETE 不会重置序号，外键必须取真实 id
+  const bookIds = db.prepare('SELECT id FROM book ORDER BY id LIMIT 12').all().map((r) => r.id);
+
+  // 知识视角要有标注才测得出聚合排版：5 个概念 + 1 条未打标签
+  const insAnn = db.prepare(
+    'INSERT INTO annotation (book_id, type, content, selected_text, locator, concepts) VALUES (?, ?, ?, ?, ?, ?)'
+  );
+  const conceptSets = [
+    ['方法论', '节奏'], ['方法论'], ['叙事'], ['叙事', '结构'], ['语言'],
+    ['方法论', '语言'], ['结构'], ['叙事'], ['节奏'], [],
+  ];
+  for (let i = 0; i < 12; i += 1) {
+    const set = conceptSets[i % conceptSets.length];
+    insAnn.run(
+      bookIds[i % bookIds.length],
+      i % 3 === 0 ? 'note' : 'highlight',
+      `第 ${i + 1} 条笔记正文，用于检查知识视角的聚合卡片换行与折叠。`,
+      `第 ${i + 1} 条原文引文片段`,
+      JSON.stringify({ offset: i * 10 }),
+      set.length ? JSON.stringify(set) : null
+    );
+  }
+  // 数据视角要有已结束会话：趋势柱高度、Top5 行数才可断言
+  const insSession = db.prepare(
+    "INSERT INTO reading_session (book_id, started_at, ended_at, duration_ms) VALUES (?, datetime('now', ?), datetime('now', ?), ?)"
+  );
+  for (let i = 0; i < 5; i += 1) {
+    const offset = `-${i} days`;
+    insSession.run(bookIds[i % bookIds.length], offset, offset, (i + 1) * 900000);
+  }
 
   // 三本真文件书：阅读器链路必须有用真实文件才能验（TXT / EPUB / PDF 各一）
   fs.mkdirSync(booksDir, { recursive: true });
@@ -207,6 +250,44 @@ function checkReader(size, r, failures, out) {
   }
 }
 
+function checkKnowledge(size, r, failures, out) {
+  out.push({
+    size, suite: '知识', name: '作者+概念',
+    geom: `${r.stageW}x${r.stageH}`,
+    keys: `作者=${r.authors} 概念=${r.concepts} 著作=${r.works} 标注卡=${r.anns} 溢X=${r.overflowX} 越界=${r.outOfBounds}`,
+  });
+  if (r.missing) { failures.push(`${size} 知识视角：未打开${r.reason ? '（' + r.reason + '）' : ''}`); return; }
+  if (r.loading) failures.push(`${size} 知识视角：停在加载占位（未在超时内渲染完）`);
+  if (r.failed) failures.push(`${size} 知识视角：数据加载失败`);
+  if (r.authors < RULES.minAuthors) failures.push(`${size} 知识视角：作者卡片过少 ${r.authors}（种子 13 位）`);
+  if (r.concepts < RULES.minConcepts) failures.push(`${size} 知识视角：概念分组过少 ${r.concepts}（种子 5+1）`);
+  if (r.works < RULES.minWorks) failures.push(`${size} 知识视角：著作按钮过少 ${r.works}`);
+  if (r.anns < RULES.minAnnCards) failures.push(`${size} 知识视角：标注卡过少 ${r.anns}（种子 12 条，多概念会跨组重复渲染）`);
+  if (r.textLen < RULES.minKnowledgeText) failures.push(`${size} 知识视角：内容过短 ${r.textLen}`);
+  if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 知识视角：横向溢出 ${r.overflowX}px`);
+  if (r.outOfBounds > 0) failures.push(`${size} 知识视角：${r.outOfBounds} 张作者卡片越出舞台左右边界`);
+  if (r.maxCardW > r.stageW) failures.push(`${size} 知识视角：单张作者卡片宽 ${r.maxCardW}px 超过舞台 ${r.stageW}px`);
+}
+
+function checkData(size, r, failures, out) {
+  out.push({
+    size, suite: '数据', name: 'KPI+趋势',
+    geom: `${r.stageW}x${r.stageH}`,
+    keys: `KPI=${r.kpis} 柱=${r.trendCols} 条=${r.barRows} Top=${r.topRows} 峰高=${r.maxTrendH} 溢X=${r.overflowX} 越界=${r.outOfBounds}`,
+  });
+  if (r.missing) { failures.push(`${size} 数据视角：未打开${r.reason ? '（' + r.reason + '）' : ''}`); return; }
+  if (r.loading) failures.push(`${size} 数据视角：停在加载占位（未在超时内汇总完）`);
+  if (r.failed) failures.push(`${size} 数据视角：数据加载失败`);
+  if (r.kpis !== RULES.expectKpis) failures.push(`${size} 数据视角：KPI 卡 ${r.kpis} 个（期望 ${RULES.expectKpis}）`);
+  if (r.trendCols !== RULES.expectTrendCols) failures.push(`${size} 数据视角：趋势柱 ${r.trendCols} 根（期望 ${RULES.expectTrendCols}）`);
+  if (r.barRows < RULES.minBarRows) failures.push(`${size} 数据视角：分布条过少 ${r.barRows}`);
+  if (r.topRows < RULES.minTopRows) failures.push(`${size} 数据视角：Top5 只有 ${r.topRows} 行（种子 5 本）`);
+  if (r.maxTrendH < RULES.minTrendH) failures.push(`${size} 数据视角：趋势峰高仅 ${r.maxTrendH}px（有会话数据应为实高）`);
+  if (r.textLen < 60) failures.push(`${size} 数据视角：内容过短 ${r.textLen}`);
+  if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 数据视角：横向溢出 ${r.overflowX}px`);
+  if (r.outOfBounds > 0) failures.push(`${size} 数据视角：${r.outOfBounds} 张卡片越出舞台左右边界`);
+}
+
 function evaluate(payload) {
   const failures = [];
   const out = [];
@@ -216,6 +297,8 @@ function evaluate(payload) {
       if (r.suite === 'library') checkLibrary(group.size, r, failures, out);
       else if (r.suite === 'detail') checkDetail(group.size, r, failures, out);
       else if (r.suite === 'reader') checkReader(group.size, r, failures, out);
+      else if (r.suite === 'knowledge') checkKnowledge(group.size, r, failures, out);
+      else if (r.suite === 'data') checkData(group.size, r, failures, out);
       else failures.push(`${group.size} 未知场景 ${JSON.stringify(r)}`);
     }
   }
