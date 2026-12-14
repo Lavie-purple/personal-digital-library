@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('pdl', {
   appVersion: '0.1.0',
   // dialog
   pickFolder: () => invoke('dialog:pickFolder'),
+  pickFile: () => invoke('dialog:pickFile'),
   // settings
   getSettings: () => invoke('settings:get'),
   // library roots
@@ -25,6 +26,7 @@ contextBridge.exposeInMainWorld('pdl', {
   removeRoot: (dir) => invoke('library:removeRoot', { dir }),
   // scan
   startScan: (roots) => invoke('scan:start', { roots }),
+  reconcileChanges: (roots) => invoke('scan:reconcile', { roots }),
   onScanProgress: (callback) => {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on('scan:progress', listener);
@@ -41,6 +43,7 @@ contextBridge.exposeInMainWorld('pdl', {
   // fs
   moveFile: (fileId, targetDir) => invoke('fs:moveFile', { fileId, targetDir }),
   renameFile: (fileId, newFilename) => invoke('fs:renameFile', { fileId, newFilename }),
+  relinkFile: (fileId, newPath) => invoke('fs:relinkFile', { fileId, newPath }),
   deleteFile: (fileId, mode) => invoke('fs:deleteFile', { fileId, mode }),
   // reader
   openReader: (bookId) => invoke('reader:open', { bookId }),
@@ -83,6 +86,8 @@ contextBridge.exposeInMainWorld('pdl', {
     return () => ipcRenderer.removeListener('ai-batch-progress', listener);
   },
   createBackup: (dir) => invoke('backup:create', { dir }),
+  exportPackage: (dir, mode) => invoke('package:export', { dir, mode }),
+  importPackage: (dir) => invoke('package:import', { dir }),
   getDailySeries: (days) => invoke('stats:daily', { days }),
   getFormatDistribution: () => invoke('stats:formats'),
   exportAnnotations: (dir) => invoke('annotations:exportMarkdown', { dir }),

@@ -200,3 +200,40 @@ test('对账 reconcile：外部删除 → missingOnDisk；新增文件 → missi
     await ws.cleanup();
   }
 });
+
+test('T-10 权限不足：读取被拒 → ERROR 记录 + OS 原文回显，扫描继续', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const root = path.join(ws.root, 'library');
+    await fs.mkdir(root, { recursive: true });
+    const deniedPath = path.join(root, '无权限.txt');
+    await fs.writeFile(deniedPath, 'secret');
+    await fs.writeFile(path.join(root, '正常.txt'), '正常内容');
+    const { scanner } = makeTestContext(ws);
+
+    const origOpen = fs.open;
+    fs.open = async (p, ...args) => {
+      if (String(p).toLowerCase() === deniedPath.toLowerCase()) {
+        const err = new Error(`EACCES: permission denied, open '${deniedPath}'`);
+        err.code = 'EACCES';
+        throw err;
+      }
+      return origOpen.call(fs, p, ...args);
+    };
+    let report;
+    try {
+      report = await scanner.scanRoots([root]);
+    } finally {
+      fs.open = origOpen;
+    }
+
+    const deniedRow = ws.db.prepare('SELECT status, status_detail FROM book_file WHERE filename = ?').get('无权限.txt');
+    assert.equal(deniedRow.status, 'ERROR', '权限不足必须落 ERROR 记录');
+    assert.match(deniedRow.status_detail, /EACCES.*permission denied/, 'status_detail 必须保留 OS 原文');
+    assert.ok(report.errors.some((e) => /EACCES.*permission denied/.test(e.error)), '扫描报告必须回显 OS 原文');
+    const okRow = ws.db.prepare("SELECT status FROM book_file WHERE filename = '正常.txt'").get();
+    assert.equal(okRow.status, 'AVAILABLE', '单个文件权限失败不得中断其余文件入库');
+  } finally {
+    await ws.cleanup();
+  }
+});

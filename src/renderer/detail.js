@@ -9,7 +9,7 @@ export function initDetail(next) {
 
 export async function openDetail(bookId) {
   const book = await api.getBook(bookId);
-  const missingFile = book.files.find((f) => f.status === 'MISSING' || f.status === 'ERROR');
+  const missingFile = book.files.find((f) => f.status === 'MISSING' || f.status === 'MOVED' || f.status === 'ERROR');
   const cover = coverSrc(book);
   const { overlay } = openDialog({
     ariaLabel: `书目详情：${book.title || '未命名'}`,
@@ -29,13 +29,14 @@ export async function openDetail(bookId) {
         <dt>分类</dt><dd>${book.category ? escapeHtml(book.category.name) : '未分类'} <button type="button" class="dd-link" data-change-cat="${book.id}">更改</button></dd>
         <dt>标签</dt><dd>${book.tags.map((t) => `<span class="tag-chip">${escapeHtml(t.name)}<button type="button" class="tag-x" data-tag-x="${t.id}" data-tag-book="${book.id}" aria-label="移除标签 ${escapeHtml(t.name)}" title="移除该标签">✕</button></span>`).join(' ') || ''}<button type="button" class="dd-link" data-add-tag="${book.id}">＋ 打标签</button></dd>
       </dl>
-      ${missingFile ? '<div class="missing-banner">有文件丢失或错误——文件仍在原位置时可用「重新定位」修复。</div>' : ''}
+      ${missingFile ? `<div class="missing-banner">${missingFile.status === 'MOVED' ? '文件疑似被移动到新位置，请到「待人工确认」一键重连或点「重新定位」。' : '有文件丢失或错误——文件仍在原位置时可用「重新定位」修复。'}${missingFile.statusDetail ? `（${escapeHtml(missingFile.statusDetail)}）` : ''}</div>` : ''}
       <div class="section-title">文件（${book.files.length}）</div>
       ${book.files.map((f) => `
         <div class="file-row">
           <div class="f-status st-${f.status}">[${f.status}] ${escapeHtml(f.filename)} · ${escapeHtml(f.format.toUpperCase())} · ${(f.size / 1048576).toFixed(1)} MB</div>
           <div class="f-path">${escapeHtml(f.path)}</div>
           <div class="file-acts">
+            ${f.status !== 'AVAILABLE' ? `<button type="button" class="btn small primary" data-act="relink" data-file="${f.id}">重新定位…</button>` : ''}
             <button type="button" class="btn small" data-act="move" data-file="${f.id}">移动到…</button>
             <button type="button" class="btn small" data-act="rename" data-file="${f.id}">重命名</button>
             <button type="button" class="btn small danger" data-act="delete" data-file="${f.id}">删除</button>
@@ -109,7 +110,15 @@ export async function openDetail(bookId) {
 }
 
 export async function handleFileAction(act, fileId, book) {
-  if (act === 'move') {
+  if (act === 'relink') {
+    try {
+      const newPath = await api.pickFile();
+      if (!newPath) return;
+      await api.relinkFile(fileId, newPath);
+      openDetail(book.id);
+      deps.refreshAll();
+    } catch (err) { alert(`重新定位失败：${err.message}`); }
+  } else if (act === 'move') {
     const dir = await api.pickFolder();
     if (!dir) return;
     if (!confirm(`移动真实文件到：\n${dir}\n\n确认执行（先校验 → 移动 → 校验 → 才写数据库）。`)) return;

@@ -11,7 +11,7 @@ import { api } from './api.js';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const coverSrc = (b) => (!b.cover_path ? null : b.cover_path.startsWith('data:') ? b.cover_path : `pdl-file://${encodeURIComponent(b.cover_path)}`);
 
-const SPINE_PALETTE = ['#1e3a5f', '#4a2338', '#1f4034', '#3a3a52', '#5f4a1e', '#26314a', '#45222c', '#14343d', '#2d2d1e', '#4a1e3a'];
+const SPINE_PALETTE = ['var(--spine-1)', 'var(--spine-2)', 'var(--spine-3)', 'var(--spine-4)', 'var(--spine-5)', 'var(--spine-6)', 'var(--spine-7)', 'var(--spine-8)', 'var(--spine-9)', 'var(--spine-10)'];
 
 export function spineColor(b) {
   let h = 0;
@@ -32,7 +32,7 @@ export function coverBlock(b, cls) {
   const h = Math.round(100 + (String(b.title || '').length % 5) * 18);
   const body = src
     ? `<img src="${src}" alt="" loading="lazy" style="width:100%;height:${h}%;object-fit:cover"/>`
-    : `<div style="width:100%;height:${h}%;background:${spineColor(b)};display:flex;align-items:flex-end;padding:8px 6px;font-size:9px;color:rgba(255,255,255,.75)">${esc(b.title || '')}</div>`;
+    : `<div style="width:100%;height:${h}%;background:${spineColor(b)};display:flex;align-items:flex-end;padding:8px 6px;font-size:9px;color:var(--overlay-white-75)">${esc(b.title || '')}</div>`;
   return `<div class="${cls}" title="${esc(b.title)}">${body}</div>`;
 }
 
@@ -120,7 +120,7 @@ function renderHero(stage, books, ctx) {
   const bg = hasRealCover(b) ? `url('${coverSrc(b)}')` : 'none'; // 内层单引号：双引号会截断 style 属性
   const accent = spineColor(b);
   stage.innerHTML = `
-    <div class="sc-hero-bg" style="background-image:${bg}; ${hasRealCover(b) ? '' : `background: linear-gradient(150deg, ${accent}, #0c1830 75%);`}"></div>
+    <div class="sc-hero-bg" style="background-image:${bg}; ${hasRealCover(b) ? '' : `background: linear-gradient(150deg, ${accent}, var(--sc-hero-deep) 75%);`}"></div>
     <div class="sc-hero-shade"></div>
     <div class="sc-hero-info">
       <div class="sc-hero-k">展 示 · ${heroIdx + 1} / ${books.length}</div>
@@ -213,7 +213,7 @@ async function renderStarmap(stage, books, ctx) {
   const groups = await groupByCategory(books);
   if (ctx && ctx.stale && ctx.stale()) return;
   const wrap = el('div', 'sc-starmap');
-  const palette = ['#f59e0b', '#6aa5ff', '#4ade80', '#f472b6', '#a78bfa', '#e8d9b0'];
+  const palette = ['var(--dk-star-1)', 'var(--dk-star-2)', 'var(--dk-star-3)', 'var(--dk-star-4)', 'var(--dk-star-5)', 'var(--dk-star-6)'];
   const single = groups.length === 1; // 无分类数据时：星星铺满全屏而不是缩在一个星域位
   let html = '';
   const shown = single ? [{ name: groups[0].name, books: groups[0].books.slice(0, 60) }] : groups.slice(0, 6);
@@ -247,7 +247,7 @@ function renderDarkroom(stage, books) {
     for (const b of list) {
       const frame = el('div', 'sc-dk-fr');
       frame.innerHTML = `<div class="sc-dk-holes">${'<i></i>'.repeat(8)}</div>`
-        + `<div class="sc-dk-shot" ${clickableAttrs(b)} style="background:linear-gradient(150deg, ${spineColor(b)}, #d8d8d8)"><span>${esc((b.title || '').slice(0, 8))}</span></div>`
+        + `<div class="sc-dk-shot" ${clickableAttrs(b)} style="background:linear-gradient(150deg, ${spineColor(b)}, var(--sc-film-base))"><span>${esc((b.title || '').slice(0, 8))}</span></div>`
         + `<div class="sc-dk-cap">${esc((b.title || '').slice(0, 12))} · ${zhStatus(b)}</div>`
         + `<div class="sc-dk-holes">${'<i></i>'.repeat(8)}</div>`;
       frames.appendChild(frame);
@@ -275,27 +275,27 @@ async function renderIsometric(stage, books, ctx) {
   wrap.innerHTML = `
     <div class="sc-iso-title"><b>我 的 书 房</b><p>等距视角 · 点击家具走进对应书区</p></div>
     <svg viewBox="0 0 720 470" class="sc-iso-svg">
-      <polygon points="360,120 690,290 360,455 30,290" fill="#161a26" stroke="#262d40"/>
+      <polygon points="360,120 690,290 360,455 30,290" class="sc-iso-floor"/>
       <g ${isoAttrs(anyBook, catLabel)}>
-        <polygon points="150,235 320,325 320,395 150,305" fill="#241d12"/>
-        <polygon points="320,325 410,278 410,348 320,395" fill="#3a2f1e"/>
-        <polygon points="150,235 240,188 410,278 320,325" fill="#4a3b26"/>
+        <polygon points="150,235 320,325 320,395 150,305" class="sc-iso-cab-1"/>
+        <polygon points="320,325 410,278 410,348 320,395" class="sc-iso-cab-2"/>
+        <polygon points="150,235 240,188 410,278 320,325" class="sc-iso-cab-3"/>
         <g transform="translate(168,238) skewY(27) scale(1,.92)">
-          <rect width="13" height="34" fill="#1e3a5f"/><rect x="15" y="2" width="12" height="32" fill="#4a2338"/>
-          <rect x="29" y="0" width="13" height="34" fill="#1f4034"/><rect x="44" y="3" width="12" height="31" fill="#3a3a52"/>
-          <rect x="58" y="1" width="13" height="33" fill="#5f4a1e"/><rect x="73" y="2" width="12" height="32" fill="#26314a"/>
+          <rect width="13" height="34" class="spine-1"/><rect x="15" y="2" width="12" height="32" class="spine-2"/>
+          <rect x="29" y="0" width="13" height="34" class="spine-3"/><rect x="44" y="3" width="12" height="31" class="spine-4"/>
+          <rect x="58" y="1" width="13" height="33" class="spine-5"/><rect x="73" y="2" width="12" height="32" class="spine-6"/>
         </g>
-        <text x="286" y="372" font-size="12" fill="#94a3b8" text-anchor="middle">${esc(catGroup.name)}书柜 · ${catGroup.books.length} 本</text>
+        <text x="286" y="372" font-size="12" class="sc-iso-label" text-anchor="middle">${esc(catGroup.name)}书柜 · ${catGroup.books.length} 本</text>
       </g>
       <g ${isoAttrs(readingBook, readLabel)}>
-        <polygon points="430,300 520,347 520,392 430,345" fill="#1a2436"/>
-        <polygon points="520,347 565,324 565,369 520,392" fill="#233043"/>
-        <polygon points="430,300 475,277 565,324 520,347" fill="#2c3d58"/>
-        <text x="497" y="412" font-size="12" fill="#94a3b8" text-anchor="middle">正在读 ${readingBook ? '· 1 本' : '· 空'}</text>
+        <polygon points="430,300 520,347 520,392 430,345" class="sc-iso-desk-1"/>
+        <polygon points="520,347 565,324 565,369 520,392" class="sc-iso-desk-2"/>
+        <polygon points="430,300 475,277 565,324 520,347" class="sc-iso-desk-3"/>
+        <text x="497" y="412" font-size="12" class="sc-iso-label" text-anchor="middle">正在读 ${readingBook ? '· 1 本' : '· 空'}</text>
       </g>
-      <circle cx="560" cy="205" r="14" fill="#f59e0b"/>
-      <circle cx="560" cy="205" r="70" fill="rgba(245,158,11,.07)"/>
-      <text x="560" y="248" font-size="12" fill="#94a3b8" text-anchor="middle">收藏</text>
+      <circle cx="560" cy="205" r="14" class="sc-iso-lamp"/>
+      <circle cx="560" cy="205" r="70" class="sc-iso-lamp-halo"/>
+      <text x="560" y="248" font-size="12" class="sc-iso-label" text-anchor="middle">收藏</text>
     </svg>`;
   stage.appendChild(wrap);
 }
@@ -335,8 +335,8 @@ async function renderArchipelago(stage, books, ctx) {
     { cx: 1060, cy: 280, path: 'M900,200 Q1030,150 1160,210 Q1260,260 1200,340 Q1120,410 980,370 Q880,330 900,200 Z' },
     { cx: 1245, cy: 600, path: 'M1150,540 Q1250,510 1330,560 Q1390,600 1330,650 Q1240,700 1140,660 Q1090,610 1150,540 Z' },
   ];
-  let svg = `<rect width="1440" height="800" fill="#e8d9b0"/>
-    <g stroke="#c9b586" stroke-width="1" opacity=".5" fill="none">
+  let svg = `<rect width="1440" height="800" class="sc-ar-bg"/>
+    <g class="sc-ar-line" stroke-width="1" opacity=".5" fill="none">
       <path d="M60,120 q20,-8 40,0 q20,8 40,0"/><path d="M1200,620 q20,-8 40,0 q20,8 40,0"/>
       <path d="M200,700 q20,-8 40,0 q20,8 40,0"/><path d="M980,140 q20,-8 40,0 q20,8 40,0"/>
     </g>`;
@@ -345,24 +345,24 @@ async function renderArchipelago(stage, books, ctx) {
     const isl = single
       ? { cx: 720, cy: 380, path: 'M300,300 Q480,180 720,240 Q1000,300 1050,430 Q1080,560 820,620 Q560,670 380,570 Q250,480 300,300 Z' }
       : islands[gi];
-    svg += `<path d="${isl.path}" fill="#d9c48f" stroke="#5c4322" stroke-width="2"/>`;
-    svg += `<text x="${isl.cx}" y="${isl.cy - 70}" font-size="${single ? 30 : 20}" fill="#4a3718" text-anchor="middle" font-weight="bold">${esc(g.name)} · ${g.books.length}</text>`;
+    svg += `<path d="${isl.path}" class="sc-ar-island" stroke-width="2"/>`;
+    svg += `<text x="${isl.cx}" y="${isl.cy - 70}" font-size="${single ? 30 : 20}" class="sc-ar-label" text-anchor="middle" font-weight="bold">${esc(g.name)} · ${g.books.length}</text>`;
     const cap = single ? 24 : 8;
     const spread = single ? 3.2 : 1;
     g.books.slice(0, cap).forEach((b) => {
       const dx = (((b.id * 41) % 160) - 80) * spread;
       const dy = (((b.id * 67) % 90) - 40) * spread;
-      const color = b.reading_status === 'READING' ? '#a33c3c' : '#d4a04a';
+      const colorClass = b.reading_status === 'READING' ? 'sc-ar-dot-reading' : 'sc-ar-dot-default';
       const label = esc(b.title || '未命名');
-      svg += `<circle class="sc-ar-dot" data-id="${Number(b.id)}" role="button" tabindex="0" aria-label="${label}" cx="${isl.cx + dx}" cy="${isl.cy + dy}" r="6" fill="${color}"><title>${label}</title></circle>`;
+      svg += `<circle class="sc-ar-dot ${colorClass}" data-id="${Number(b.id)}" role="button" tabindex="0" aria-label="${label}" cx="${isl.cx + dx}" cy="${isl.cy + dy}" r="6"><title>${label}</title></circle>`;
     });
   });
   // 虚线荒原：仅当「未分类」组存在且未被前三座实心岛展示时才画（防重复渲染）
   const unc = groups.find((g) => g.id == null);
   const uncShown = shown.some((g) => g.name === '未分类');
   if (unc && !uncShown) {
-    svg += `<path d="M420,660 Q580,630 700,680 Q760,710 660,750 Q500,780 430,730 Q400,695 420,660 Z" fill="#cbb987" stroke="#5c4322" stroke-width="2" stroke-dasharray="6 4"/>`;
-    svg += `<text x="570" y="715" font-size="15" fill="#4a3718" text-anchor="middle" font-weight="bold">未分类荒原 · ${unc.books.length} ⚠</text>`;
+    svg += `<path d="M420,660 Q580,630 700,680 Q760,710 660,750 Q500,780 430,730 Q400,695 420,660 Z" class="sc-ar-unc" stroke-width="2" stroke-dasharray="6 4"/>`;
+    svg += `<text x="570" y="715" font-size="15" class="sc-ar-label" text-anchor="middle" font-weight="bold">未分类荒原 · ${unc.books.length} ⚠</text>`;
   }
   const wrap = el('div', 'sc-ar-map');
   wrap.innerHTML = `<svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">${svg}</svg>

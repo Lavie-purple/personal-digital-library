@@ -26,6 +26,13 @@ export async function openSettingsModal({ refreshAll } = {}) {
       <div class="set-note">对缺元数据（作者/出版社/简介为空）的书逐本调用 AI 补全，串行执行、失败不中断。本数越多耗时越长（每本约 10–20 秒）。</div>
       <label class="set-row"><span>本次本数</span><input id="set-batch-limit" type="number" value="20" min="1" max="200" /></label>
       <div class="rv-acts"><button type="button" class="btn" id="btn-set-aibatch">开始批量补全</button><span class="set-note" id="ai-batch-progress" aria-live="polite"></span></div>
+      <div class="section-title">库目录监听（Watcher）</div>
+      <div class="set-note">递归监听全部库根：新文件自动导入、外部重命名/移动自动重连、外部删除标为丢失（不重扫全库）。关闭自动导入后，新文件留待下次手动扫描确认。</div>
+      <label class="set-row"><span>新文件处理</span><select id="set-watch-autoimport">
+        <option value="true" ${cfg.watchAutoImport !== false ? 'selected' : ''}>自动导入</option>
+        <option value="false" ${cfg.watchAutoImport === false ? 'selected' : ''}>待确认导入</option>
+      </select></label>
+      <div class="rv-acts"><button type="button" class="btn" id="btn-set-watch-save">保存监听设置</button></div>
       <div class="section-title">全文索引</div>
       <div class="set-note">EPUB/TXT 已索引 <b>${fts.indexed}</b> / ${fts.total} 本；PDF 打开时自动回填。点击「立即回填」在后台补齐缺口。</div>
       <div class="rv-acts"><button type="button" class="btn" id="btn-set-reindex">立即回填</button></div>
@@ -42,6 +49,13 @@ export async function openSettingsModal({ refreshAll } = {}) {
       <div class="section-title">Open Library 封面补全</div>
       <div class="set-note">对 ISBN 有效且封面缺失/仍为占位图的书，从 covers.openlibrary.org（免密钥）拉取封面。中文书命中率有限，未命中自动跳过。</div>
       <div class="rv-acts"><button type="button" class="btn" id="btn-ol-covers">开始补全（≤50 本）</button><span class="set-note" id="ol-progress" aria-live="polite"></span></div>
+      <div class="section-title">Library Package 导出 / 导入</div>
+      <div class="set-note">导出为 manifest.json + 封面（可选附带 files/ 全部图书文件）。导入按元数据 → 分类标签书架 → 进度 → 标注顺序恢复；文件按 hash+path 匹配，缺失条目进「待人工确认」。</div>
+      <label class="set-row"><span>导出模式</span><select id="set-pkg-mode">
+        <option value="metadata">Export Metadata Only（仅元数据 + 封面）</option>
+        <option value="full">Export Library + Files（含图书文件）</option>
+      </select></label>
+      <div class="rv-acts"><button type="button" class="btn" id="btn-pkg-export">导出 Package…</button><button type="button" class="btn" id="btn-pkg-import">导入 Package…</button></div>
       <div class="section-title">库信息与备份</div>
       <div class="set-note">
         版本 ${escapeHtml(info.version)}<br/>
@@ -79,6 +93,14 @@ export async function openSettingsModal({ refreshAll } = {}) {
     } catch (err) { alert('触发失败：' + (err.message || err)); }
   };
 
+  overlay.querySelector('#btn-set-watch-save').onclick = async () => {
+    const value = overlay.querySelector('#set-watch-autoimport').value;
+    try {
+      await api.setConfig('watchAutoImport', value);
+      alert(value === 'true' ? '库监听已设为「新文件自动导入」。' : '库监听已设为「新文件待确认导入」。');
+    } catch (err) { alert('保存失败：' + (err.message || err)); }
+  };
+
   const progEl = overlay.querySelector('#ai-batch-progress');
   const batchBtn = overlay.querySelector('#btn-set-aibatch');
   if (api.onAiBatchProgress) {
@@ -114,6 +136,26 @@ export async function openSettingsModal({ refreshAll } = {}) {
       const r = await api.createBackup(dir);
       alert(`备份完成：\n${r.file}\n（共 ${r.entries} 个条目：数据库 + 封面）`);
     } catch (err) { alert('备份失败：' + (err.message || err)); }
+  };
+  overlay.querySelector('#btn-pkg-export').onclick = async () => {
+    try {
+      const dir = await api.pickFolder();
+      if (!dir) return;
+      const mode = overlay.querySelector('#set-pkg-mode').value;
+      const r = await api.exportPackage(dir, mode);
+      const c = r.counts || {};
+      alert(`Package 导出完成（${mode === 'full' ? 'Library + Files' : 'Metadata Only'}）：\n${r.dir}\n书目 ${c.books ?? 0} · 文件 ${c.files ?? 0}（含包内 ${c.includedFiles ?? 0}）· 进度 ${c.progress ?? 0} · 标注 ${c.annotations ?? 0}`);
+    } catch (err) { alert('Package 导出失败：' + (err.message || err)); }
+  };
+  overlay.querySelector('#btn-pkg-import').onclick = async () => {
+    try {
+      const dir = await api.pickFolder();
+      if (!dir) return;
+      if (!confirm(`从以下目录导入 Library Package？\n${dir}\n\n已有书目按 ISBN / 书名+作者匹配补空字段；缺失文件进入「待人工确认」。`)) return;
+      const r = await api.importPackage(dir);
+      alert(`Package 导入完成：\n书目 ${r.books}（新建 ${r.createdBooks} / 匹配 ${r.matchedBooks}）\n文件 ${r.files}（匹配 ${r.matchedFiles} / 包内还原 ${r.restoredFiles} / 缺失 ${r.missingFiles}，待确认 ${r.reviewQueued}）\n进度 ${r.progress} · 标注 ${r.annotations}`);
+      await refreshAll({ keepOverlay: true });
+    } catch (err) { alert('Package 导入失败：' + (err.message || err)); }
   };
   overlay.querySelector('#btn-export-ann').onclick = async () => {
     try {

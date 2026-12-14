@@ -9,7 +9,7 @@
  *  - 时间戳口径：全库统一 UTC ISO-8601（strftime '%Y-%m-%dT%H:%M:%SZ'）
  */
 
-const CURRENT_SCHEMA_VERSION = 8;
+const CURRENT_SCHEMA_VERSION = 9;
 
 const MIGRATIONS = [
   {
@@ -349,6 +349,31 @@ const MIGRATIONS = [
         DELETE FROM fts_books;
         INSERT INTO fts_books (book_id, title, author, description)
           SELECT id, cjk_space(title), cjk_space(COALESCE(author,'')), cjk_space(COALESCE(description,'')) FROM book;
+      `);
+    },
+  },
+  {
+    version: 9,
+    name: 'review-queue-missing-file',
+    description: 'review_queue 支持 missing_file（Library Package 导入缺失文件 / 路径失效待重新定位）：incoming_book_id/incoming_file_id 可空 + detail 列 + resolution 增 relinked',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE review_queue_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          existing_book_id INTEGER NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+          incoming_book_id INTEGER REFERENCES book(id) ON DELETE CASCADE,
+          incoming_file_id INTEGER REFERENCES book_file(id) ON DELETE CASCADE,
+          match_type TEXT NOT NULL CHECK (match_type IN ('likely_same_book','possible_same_book','missing_file')),
+          score INTEGER,
+          detail TEXT,
+          created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+          resolved_at TEXT,
+          resolution TEXT CHECK (resolution IN ('merged','rejected','relinked'))
+        );
+        INSERT INTO review_queue_new (id, existing_book_id, incoming_book_id, incoming_file_id, match_type, score, created_at, resolved_at, resolution)
+          SELECT id, existing_book_id, incoming_book_id, incoming_file_id, match_type, score, created_at, resolved_at, resolution FROM review_queue;
+        DROP TABLE review_queue;
+        ALTER TABLE review_queue_new RENAME TO review_queue;
       `);
     },
   },

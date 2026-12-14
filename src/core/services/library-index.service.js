@@ -142,27 +142,35 @@ class LibraryIndexService {
     return results;
   }
 
-  /** Needs Review 入队（likely/possible 不自动合并，等用户确认——SPEC §13）。 */
-  enqueueReview({ existingBookId, incomingBookId, incomingFileId, matchType, score = null }) {
+  /** Needs Review 入队（likely/possible 不自动合并，等用户确认；missing_file 用于缺失文件待重新定位——SPEC §20/§11）。 */
+  enqueueReview({ existingBookId, incomingBookId = null, incomingFileId = null, matchType, score = null, detail = null }) {
     const result = this.db
       .prepare(
-        'INSERT INTO review_queue (existing_book_id, incoming_book_id, incoming_file_id, match_type, score) VALUES (?, ?, ?, ?, ?)'
+        'INSERT INTO review_queue (existing_book_id, incoming_book_id, incoming_file_id, match_type, score, detail) VALUES (?, ?, ?, ?, ?, ?)'
       )
-      .run(existingBookId, incomingBookId, incomingFileId, matchType, score);
+      .run(
+        existingBookId,
+        incomingBookId,
+        incomingFileId,
+        matchType,
+        score,
+        detail == null ? null : typeof detail === 'string' ? detail : JSON.stringify(detail)
+      );
     return Number(result.lastInsertRowid);
   }
 
   listPendingReviews() {
     return this.db
       .prepare(
-        `SELECT rq.id, rq.match_type, rq.score,
-                rq.existing_book_id, rq.incoming_book_id,
+        `SELECT rq.id, rq.match_type, rq.score, rq.detail,
+                rq.existing_book_id, rq.incoming_book_id, rq.incoming_file_id,
                 eb.title AS existing_title, eb.author AS existing_author, eb.cover_path AS existing_cover,
                 ib.title AS incoming_title, ib.author AS incoming_author, ib.cover_path AS incoming_cover,
-                bf.path AS incoming_path, bf.format AS incoming_format
+                bf.path AS incoming_path, bf.filename AS incoming_filename, bf.format AS incoming_format,
+                bf.size AS incoming_size, bf.status AS incoming_status
          FROM review_queue rq
          JOIN book eb ON eb.id = rq.existing_book_id
-         JOIN book ib ON ib.id = rq.incoming_book_id
+         LEFT JOIN book ib ON ib.id = rq.incoming_book_id
          LEFT JOIN book_file bf ON bf.id = rq.incoming_file_id
          WHERE rq.resolved_at IS NULL
          ORDER BY rq.score DESC, rq.id`
@@ -180,9 +188,12 @@ class LibraryIndexService {
       throw new Error(`未知处置：${resolution}`);
     }
     const review = this.db
-      .prepare('SELECT existing_book_id, incoming_book_id FROM review_queue WHERE id = ? AND resolved_at IS NULL')
+      .prepare('SELECT existing_book_id, incoming_book_id, match_type FROM review_queue WHERE id = ? AND resolved_at IS NULL')
       .get(reviewId);
     if (!review) throw new Error(`review 项不存在或已处置：id=${reviewId}`);
+    if (review.match_type === 'missing_file' && resolution === 'merged') {
+      throw new Error('缺失文件项不支持合并；请重新定位文件或忽略');
+    }
 
     const run = this.db.transaction(() => {
       // 先落处置状态再合并：合并会级联删除涉及被并书的 review 行，顺序反了处置记录会丢

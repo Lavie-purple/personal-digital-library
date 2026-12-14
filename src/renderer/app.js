@@ -247,6 +247,8 @@ function renderShell() {
   disconnectGridObservers();
   if (state.total === 0) {
     const isQuery = !!state.query;
+    const stat = $('#stat-books');
+    if (stat) stat.textContent = '藏书 0 / 0（口径：Book 数，不含重复文件）';
     content.innerHTML = `<div class="empty">
       <div class="empty-title">${isQuery ? '无匹配书籍' : '图书馆还是空的'}</div>
       <div>${isQuery ? '换个关键词，或点下方「清除筛选」。' : '点右上角「导入 / 扫描」，把散落的 PDF / EPUB / MOBI / TXT 收进来。'}</div>
@@ -684,6 +686,7 @@ async function renderHealth() {
     box.innerHTML = `
       <div class="h-row"><span>藏书</span><span>${Number(h.totalBooks) || 0}</span></div>
       <div class="h-row"><span>文件丢失</span><span class="${h.missing ? 'h-danger' : ''}">${Number(h.missing) || 0}</span></div>
+      <div class="h-row"><span>移动待确认</span><span class="${h.moved ? 'h-warn' : ''}">${Number(h.moved) || 0}</span></div>
       <div class="h-row"><span>疑似重复</span><span class="${h.duplicates ? 'h-warn' : ''}">${Number(h.duplicates) || 0}</span></div>
       <div class="h-row"><span>待人工确认</span><span class="${h.reviewPending ? 'h-warn' : ''}">${Number(h.reviewPending) || 0}</span></div>
       <div class="h-row"><span>未分类</span><span>${Number(h.uncategorized) || 0}</span></div>

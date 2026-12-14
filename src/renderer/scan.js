@@ -28,6 +28,7 @@ export async function openScanModal({ refreshAll } = {}) {
         <div class="progress-track"><div class="progress-bar" id="scan-bar" style="width:0%"></div></div>
         <div class="scan-log" id="scan-log" aria-live="polite"></div>
         <div class="modal-acts">
+          <button type="button" class="btn" id="btn-reconcile">检查外部变动</button>
           <button type="button" class="btn primary" id="btn-start-scan">开始扫描</button>
           <button type="button" class="btn" id="btn-scan-close">关闭</button>
         </div>
@@ -57,6 +58,27 @@ export async function openScanModal({ refreshAll } = {}) {
     const dir = await api.pickFolder();
     if (dir) renderRoots(await api.addRoot(dir));
   };
+  el('#btn-reconcile').onclick = async () => {
+    const current = await api.listRoots();
+    if (!current.length) { alert('先添加至少一个文件夹'); return; }
+    const btn = el('#btn-reconcile');
+    if (btn) btn.disabled = true;
+    try {
+      const r = await api.reconcileChanges(current);
+      const l = el('#scan-log');
+      if (l) {
+        l.textContent =
+          `检查完成：自动重连 ${r.reconnected} · 缺失 ${r.missing} · 待确认移动 ${r.moved}` +
+          (r.errors && r.errors.length ? `\n${r.errors.slice(0, 5).map((e) => `${e.path}: ${e.error}`).join('\n')}` : '');
+      }
+      await refreshAll({ keepOverlay: true });
+    } catch (err) {
+      const l = el('#scan-log');
+      if (l) l.textContent = `检查失败：${err.message || err}`;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
   el('#btn-start-scan').onclick = async () => {
     const current = await api.listRoots();
     if (!current.length) { alert('先添加至少一个文件夹'); return; }
@@ -71,6 +93,7 @@ export async function openScanModal({ refreshAll } = {}) {
       if (l) {
         l.textContent =
           `发现 ${report.discovered} · 新入库 ${report.imported} · 归并 ${report.attached} · 重复 ${report.duplicates} · 待确认 ${report.review} · 无变化 ${report.unchanged} · 跳过 ${report.skipped} · 错误 ${report.errors.length}` +
+          `\n外部变动：自动重连 ${report.reconnected || 0} · 缺失 ${report.missing || 0} · 待确认移动 ${report.moved || 0}` +
           (report.errors.length ? `\n${report.errors.slice(0, 5).map((e) => `${e.path}: ${e.error}`).join('\n')}` : '');
       }
       await refreshAll({ keepOverlay: true });

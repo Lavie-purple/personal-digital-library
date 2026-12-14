@@ -85,7 +85,7 @@ export async function openDataView() {
     ? cats.slice(0, 8).map((c) => barRow(c.name, (c.count / maxCat) * 100, c.count + ' 本')).join('')
     : '<div class="qv-empty">还没有任何分类 —— 去管理视角归类后这里会展开</div>';
 
-  const fmtColors = { pdf: '#e05252', epub: '#3b82f6', mobi: '#a855f7', txt: '#8a8a8a' };
+  const fmtColors = { pdf: 'var(--dk-format-pdf)', epub: 'var(--dk-format-epub)', mobi: 'var(--dk-format-mobi)', txt: 'var(--dk-format-txt)' };
   const maxFmt = Math.max(1, ...formats.map((f) => f.n));
   const fmtBars = formats.map((f) => barRow(String(f.format || '').toUpperCase(), (f.n / maxFmt) * 100, f.n + ' 个文件', fmtColors[f.format] || 'var(--accent)')).join('');
 

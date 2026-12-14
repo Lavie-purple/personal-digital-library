@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { escapeHtml, prepareDialog, trapFocus } from './ui.js';
+import { enqueueRetry, clearRetry, getRetry, describePayload } from './progress-retry.js';
 
 // ── 标注系统（EPUB 选中文本 → 浮出菜单 → 保存 → 高亮渲染）──
 
@@ -172,6 +173,13 @@ function renderReaderOverlay(data) {
         <span id="r-pct">${data.progress ? (data.progress / 100).toFixed(1) + '%' : '0%'}</span>
       </div>
     </div>
+    <div class="r-retry" id="r-retry" role="status" aria-live="polite" hidden>
+      <span class="r-retry-msg" id="r-retry-msg"></span>
+      <span class="r-retry-acts" id="r-retry-acts" hidden>
+        <button type="button" class="r-btn" id="r-retry-restore">恢复进度</button>
+        <button type="button" class="r-btn" id="r-retry-discard">丢弃</button>
+      </span>
+    </div>
     <div class="r-search" id="r-search">
       <input type="text" placeholder="文内搜索…" aria-label="文内搜索" />
       <span class="rs-count" aria-live="polite"></span>
@@ -201,22 +209,153 @@ function renderReaderOverlay(data) {
   const barEl = overlay.querySelector('#r-bar');
   const pctEl = overlay.querySelector('#r-pct');
   const locEl = overlay.querySelector('#r-loc');
+  const retryEl = overlay.querySelector('#r-retry');
+  const retryMsg = overlay.querySelector('#r-retry-msg');
+  const retryActs = overlay.querySelector('#r-retry-acts');
+  const retryRestoreBtn = overlay.querySelector('#r-retry-restore');
+  const retryDiscardBtn = overlay.querySelector('#r-retry-discard');
+
+  let pendingRestorePayload = null;
+
+  function showRetryBanner(message, { prompt = false } = {}) {
+    retryMsg.textContent = message;
+    retryActs.hidden = !prompt;
+    retryEl.hidden = false;
+    retryEl.dataset.retryState = prompt ? 'prompt' : 'queued';
+  }
+
+  function hideRetryBanner() {
+    retryEl.hidden = true;
+    retryActs.hidden = true;
+    delete retryEl.dataset.retryState;
+  }
+
+  function updateProgressUi(progress) {
+    if (progress == null) return;
+    barEl.style.width = (progress / 100) + '%';
+    pctEl.textContent = (progress / 100).toFixed(1) + '%';
+  }
+
+  function queueProgressFailure(payload, err) {
+    const msg = (err && err.message) || String(err || '未知错误');
+    enqueueRetry(retryStorage(), { bookId: data.bookId, format: data.format, payload, error: msg });
+    showRetryBanner(`进度保存失败，已加入本地重试队列：${msg}`);
+    console.error('[reader] 进度保存失败，已入重试队列：', msg);
+  }
+
+  function saveProgress(payload) {
+    return api.saveReaderProgress(data.handle, payload).then((r) => {
+      if (r && r.progress != null) updateProgressUi(r.progress);
+      return r;
+    }).catch((err) => {
+      if (!overlay.isConnected) return null;
+      queueProgressFailure(payload, err);
+      return null;
+    });
+  }
+  overlay._saveProgress = saveProgress;
+
+  function applyRestoreLocator(payload) {
+    if (!payload) return;
+    if (typeof overlay._applyLocator === 'function') overlay._applyLocator(payload);
+    else pendingRestorePayload = payload;
+  }
+
+  const queuedOnOpen = getRetry(retryStorage(), data.bookId);
+  if (queuedOnOpen) {
+    showRetryBanner(`上次阅读进度保存失败（${describePayload(queuedOnOpen.payload)}），是否恢复？`, { prompt: true });
+    console.warn('[reader] 发现上次未保存的阅读进度，等待用户确认恢复：book#' + data.bookId);
+  }
+  retryRestoreBtn.onclick = async () => {
+    const entry = getRetry(retryStorage(), data.bookId) || queuedOnOpen;
+    if (!entry) { hideRetryBanner(); return; }
+    retryRestoreBtn.disabled = true;
+    try {
+      const r = await api.saveReaderProgress(data.handle, entry.payload);
+      clearRetry(retryStorage(), data.bookId);
+      if (r && r.progress != null) updateProgressUi(r.progress);
+      applyRestoreLocator(entry.payload);
+      hideRetryBanner();
+      locEl.textContent = `已恢复失败前进度（${describePayload(entry.payload)}）`;
+    } catch (err) {
+      const msg = (err && err.message) || String(err || '未知错误');
+      enqueueRetry(retryStorage(), { bookId: data.bookId, format: data.format, payload: entry.payload, error: msg });
+      showRetryBanner(`恢复进度失败，仍在本地重试队列：${msg}`, { prompt: true });
+      locEl.textContent = '进度恢复失败';
+      console.error('[reader] 恢复排队进度失败：', msg);
+    } finally {
+      retryRestoreBtn.disabled = false;
+    }
+  };
+  retryDiscardBtn.onclick = () => {
+    clearRetry(retryStorage(), data.bookId);
+    hideRetryBanner();
+    locEl.textContent = '已丢弃未保存的进度';
+  };
+
+  overlay._retryTimer = setInterval(() => {
+    if (!overlay.isConnected || retryEl.dataset.retryState === 'prompt') return;
+    const queued = getRetry(retryStorage(), data.bookId);
+    if (!queued) return;
+    api.saveReaderProgress(data.handle, queued.payload).then((r) => {
+      clearRetry(retryStorage(), data.bookId);
+      if (r && r.progress != null) updateProgressUi(r.progress);
+      hideRetryBanner();
+      locEl.textContent = '已补存上次失败进度';
+    }).catch((err) => {
+      const msg = (err && err.message) || String(err || '未知错误');
+      enqueueRetry(retryStorage(), { bookId: data.bookId, format: data.format, payload: queued.payload, error: msg });
+      showRetryBanner(`进度保存失败，仍在本地重试队列：${msg}`);
+      console.error('[reader] 重试保存进度失败：', msg);
+    });
+  }, 5000);
 
   if (data.format === 'epub' && data.sections) {
     overlay._annCleanup = setupAnnotationMenu(overlay, content, data);
-    content.innerHTML = `<div class="r-inner">${data.sections.map(s => s.html).join('<hr class="r-sep">')}</div>`;
+    content.innerHTML = `<div class="r-inner">${data.sections.map((s, i) => `<section class="r-sec" data-sec="${i}">${s.html}</section>`).join('<hr class="r-sep">')}</div>`;
     applyAnnotationHighlights(content, data.bookId);
-  } else if (data.format === 'txt') {
-    content.innerHTML = `<div class="r-inner"><pre class="r-pre">正在加载文本…</pre></div>`;
-    // TXT 文本经 IPC 读取（白名单校验在主进程）
-    api.readTextFile(data.filePath).then((text) => {
-      const pre = content.querySelector('pre');
+    overlay._applyLocator = (payload) => {
+      if (payload.sectionIndex != null) {
+        applySectionLocator(content, payload.sectionIndex, payload.ratio ?? 0);
+      } else if (payload.ratio != null) {
+        scrollToRatio(payload.ratio);
+      }
+    };
+    if (pendingRestorePayload) {
+      const p = pendingRestorePayload;
+      pendingRestorePayload = null;
+      overlay._applyLocator(p);
+    } else if (data.resume && data.position) {
+      const sec = data.position.sectionIndex || 0;
+      const secLen = (data.sections[sec] && data.sections[sec].textLength) || 1;
+      const secRatio = (data.position.charOffset || 0) / secLen;
+      requestAnimationFrame(() => applySectionLocator(content, sec, secRatio));
+    }
+  } else if (data.format === 'txt' || data.format === 'mobi') {
+    const isMobi = data.format === 'mobi';
+    content.innerHTML = `<div class="r-inner"><pre class="r-pre">${isMobi ? '' : '正在加载文本…'}</pre></div>`;
+    const pre = content.querySelector('pre');
+    const finalizeText = (text) => {
       if (pre) pre.textContent = text;
-      if (data.resume && data.position) scrollToRatio(data.position.charOffset / (data.position.totalChars || 1));
-    }).catch((err) => {
-      const pre = content.querySelector('pre');
-      if (pre) pre.textContent = `文本加载失败：${err.message || err}\n路径：${data.filePath}`;
-    });
+      overlay._applyLocator = (payload) => {
+        if (payload.ratio != null) scrollToRatio(payload.ratio);
+      };
+      if (pendingRestorePayload) {
+        const p = pendingRestorePayload;
+        pendingRestorePayload = null;
+        overlay._applyLocator(p);
+      } else if (data.resume && data.position) {
+        scrollToRatio((data.position.charOffset || 0) / ((data.info && data.info.total) || 1));
+      }
+    };
+    if (isMobi) {
+      finalizeText(data.text || '');
+    } else {
+      // TXT 文本经 IPC 读取（白名单校验在主进程）
+      api.readTextFile(data.filePath).then(finalizeText).catch((err) => {
+        if (pre) pre.textContent = `文本加载失败：${err.message || err}\n路径：${data.filePath}`;
+      });
+    }
   } else if (data.format === 'pdf') {
     content.innerHTML = `<div class="r-loading">正在加载 PDF…</div>`;
     import('./vendor/pdf.mjs').then(async (pdfjsLib) => {
@@ -297,6 +436,7 @@ function renderReaderOverlay(data) {
       async function showPage(num, { silent = false } = {}) {
         if (num < 1 || num > totalPages) return;
         currentPage = num;
+        overlay._lastPdfPage = num;
         const seq = ++viewSeq;
         const base = await renderTo(canvas, num, seq);
         if (!base || seq !== viewSeq) return;
@@ -314,7 +454,7 @@ function renderReaderOverlay(data) {
             window.pdl.saveCover(data.bookId, b64).catch(() => {});
           } catch { /* 封面截取失败不阻断阅读 */ }
         }
-        api.saveReaderProgress(data.handle, { page: num }).catch(() => {});
+        saveProgress({ page: num });
       }
 
       const spreadCount = 1 + Math.ceil((totalPages - 1) / 2);
@@ -346,10 +486,11 @@ function renderReaderOverlay(data) {
           canvas2.style.width = canvas.style.width;
           canvas2.style.height = canvas.style.height;
           canvas2.style.display = '';
-          canvas2.style.background = '#ffffff';
+          canvas2.style.background = 'var(--surface)';
           canvas2.getContext('2d').clearRect(0, 0, canvas2.width, canvas2.height);
         }
         currentPage = left ?? right;
+        overlay._lastPdfPage = currentPage;
         pageEl.textContent = left ? `${left}–${right ?? left} / ${totalPages}` : `${right} / ${totalPages}`;
         const progressPage = right ?? left;
         barEl.style.width = ((progressPage / totalPages) * 100) + '%';
@@ -365,14 +506,17 @@ function renderReaderOverlay(data) {
             window.pdl.saveCover(data.bookId, b64).catch(() => {});
           } catch { /* 封面截取失败不阻断阅读 */ }
         }
-        api.saveReaderProgress(data.handle, { page: currentPage }).catch(() => {});
+        saveProgress({ page: currentPage });
       }
 
       const navPrev = () => (dual ? showSpread(curSpread - 1) : showPage(currentPage - 1));
       const navNext = () => (dual ? showSpread(curSpread + 1) : showPage(currentPage + 1));
       content.querySelector('#pdf-prev').onclick = navPrev;
       content.querySelector('#pdf-next').onclick = navNext;
-      overlay._pdfShowPage = (n) => (dual ? showSpread(spreadIndexFor(n)) : showPage(n));
+        overlay._pdfShowPage = (n) => (dual ? showSpread(spreadIndexFor(n)) : showPage(n));
+      overlay._applyLocator = (payload) => {
+        if (payload && payload.page != null) return overlay._pdfShowPage(payload.page);
+      };
       overlay._pdfKey = (e) => {
         if (e.key === 'ArrowLeft') navPrev();
         if (e.key === 'ArrowRight') navNext();
@@ -390,7 +534,12 @@ function renderReaderOverlay(data) {
       };
       window.addEventListener('resize', overlay._resizeHandler);
 
-      if (dual) {
+      if (pendingRestorePayload && pendingRestorePayload.page != null) {
+        const p = pendingRestorePayload;
+        pendingRestorePayload = null;
+        if (dual) await showSpread(spreadIndexFor(Math.max(1, Math.min(totalPages, p.page))));
+        else await showPage(Math.max(1, Math.min(totalPages, p.page)));
+      } else if (dual) {
         await showSpread(curSpread);
       } else {
         await showPage(currentPage);
@@ -401,7 +550,7 @@ function renderReaderOverlay(data) {
       content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">PDF 加载失败</div><div class="hint">${escapeHtml(err.message || err)}</div></div></div>`;
     });
   } else {
-    content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">${escapeHtml(data.format.toUpperCase())} 格式暂不支持</div><div class="hint">当前版本支持 TXT · EPUB · PDF</div></div></div>`;
+    content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">${escapeHtml(data.format.toUpperCase())} 格式暂不支持</div><div class="hint">当前版本支持 TXT · EPUB · PDF · MOBI</div></div></div>`;
   }
 
   setupReaderSearch(overlay, content, data);
@@ -414,29 +563,15 @@ function renderReaderOverlay(data) {
   };
   document.addEventListener('keydown', overlay._searchKey);
 
-  if (data.format === 'epub' && data.resume && data.position) {
-    requestAnimationFrame(() => {
-      const sec = data.position.sectionIndex || 0;
-      const target = content.querySelectorAll('.r-inner > *')[sec] || content;
-      if (target) target.scrollIntoView({ block: 'start' });
-    });
-  }
-
   let saveTimer = null;
   content.addEventListener('scroll', () => {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      const ratio = content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight);
-      if (data.format === 'pdf') return;
+      if (!overlay.isConnected || data.format === 'pdf') return;
       const payload = data.format === 'epub'
-        ? { ratio, sectionIndex: getVisibleSection(content) }
-        : { ratio };
-      api.saveReaderProgress(data.handle, payload).then((r) => {
-        if (r && r.progress != null) {
-          barEl.style.width = (r.progress / 100) + '%';
-          pctEl.textContent = (r.progress / 100).toFixed(1) + '%';
-        }
-      }).catch(() => {});
+        ? (() => { const sec = getVisibleSection(content); return { ratio: sectionLocalRatio(content, sec), sectionIndex: sec }; })()
+        : { ratio: content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight) };
+      saveProgress(payload);
     }, 3000);
   });
 
@@ -453,7 +588,7 @@ function renderReaderOverlay(data) {
     tocPanel.querySelectorAll('.r-toc-item').forEach((item) => {
       item.onclick = () => {
         const sec = Number(item.dataset.sec);
-        const target = content.querySelectorAll('.r-inner > *')[sec];
+        const target = getSectionEls(content)[sec];
         if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
         tocPanel.classList.remove('open');
         tocToggle.setAttribute('aria-expanded', 'false');
@@ -598,12 +733,37 @@ function setupReaderSearch(overlay, content, data) {
   overlay._searchClose = closeSearch;
 }
 
+function getSectionEls(content) {
+  return content.querySelectorAll('.r-inner > .r-sec');
+}
+
 function getVisibleSection(content) {
-  const children = content.querySelectorAll('.r-inner > *');
+  const children = getSectionEls(content);
   for (let i = children.length - 1; i >= 0; i--) {
     if (children[i].getBoundingClientRect().top < window.innerHeight / 2) return i;
   }
   return 0;
+}
+
+function sectionOffsetTop(content, el) {
+  return content.scrollTop + el.getBoundingClientRect().top - content.getBoundingClientRect().top;
+}
+
+function sectionLocalRatio(content, index) {
+  const el = getSectionEls(content)[index];
+  if (!el) return 0;
+  const top = sectionOffsetTop(content, el);
+  const h = el.scrollHeight || el.offsetHeight || 1;
+  return Math.max(0, Math.min(1, (content.scrollTop - top) / h));
+}
+
+function applySectionLocator(content, sectionIndex, ratio) {
+  const els = getSectionEls(content);
+  const el = els[sectionIndex] || els[0];
+  if (!el) return;
+  const top = sectionOffsetTop(content, el);
+  const h = el.scrollHeight || el.offsetHeight || 1;
+  content.scrollTop = Math.max(0, top + Math.max(0, Math.min(1, ratio)) * h);
 }
 
 function scrollToRatio(ratio) {
@@ -611,13 +771,25 @@ function scrollToRatio(ratio) {
   if (content) content.scrollTop = ratio * (content.scrollHeight - content.clientHeight);
 }
 
+function retryStorage() {
+  try { return window.localStorage; } catch { return null; }
+}
+
 function closeReaderView(data) {
   const overlay = document.getElementById('reader-overlay');
   if (!overlay) return;
   const content = overlay.querySelector('#r-content');
-  const ratio = content ? content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight) : 0;
-  const payload = data.format === 'pdf' ? null : data.format === 'epub' ? { ratio, sectionIndex: getVisibleSection(content) } : { ratio };
-  api.closeReader(data.handle, data.sessionId, payload).catch(() => {});
+  const payload = data.format === 'pdf'
+    ? (overlay._lastPdfPage ? { page: overlay._lastPdfPage } : null)
+    : data.format === 'epub'
+      ? (() => { const sec = getVisibleSection(content); return { ratio: sectionLocalRatio(content, sec), sectionIndex: sec }; })()
+      : { ratio: content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight) };
+  api.closeReader(data.handle, data.sessionId, payload).catch((err) => {
+    const msg = (err && err.message) || String(err || '未知错误');
+    if (payload) enqueueRetry(retryStorage(), { bookId: data.bookId, format: data.format, payload, error: msg });
+    console.error('[reader] 关闭阅读器失败：', msg);
+  });
+  clearInterval(overlay._retryTimer);
   document.removeEventListener('keydown', overlay._searchKey);
   if (overlay._pdfKey) document.removeEventListener('keydown', overlay._pdfKey);
   if (overlay._resizeHandler) window.removeEventListener('resize', overlay._resizeHandler);

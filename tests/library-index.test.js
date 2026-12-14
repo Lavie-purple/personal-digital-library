@@ -338,6 +338,107 @@ test('MetadataAiService.completeBatch：串行逐本 / 单本失败不中断 / �
   }
 });
 
+test('T-14 元数据服务失败：服务端原文回显 + 降级不覆盖 + 可重试成功', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const { MetadataAiService } = require('../src/core/services/metadata-ai.service');
+    const entry = await makeEntry(ws.root, '降级书.epub', 'd');
+    const { bookId } = libraryIndex.createBookWithFile({
+      fields: { title: { value: '降级书', source: 'import' }, author: { value: '原作家', source: 'import' } },
+      entry, format: 'epub',
+    });
+    let attempt = 0;
+    const svc = new MetadataAiService({
+      libraryIndex, db: ws.db,
+      getConfig: () => ({ aiApiKey: 'k', aiModel: 'm', aiApiBase: 'https://fake.local' }),
+      fetchImpl: async () => {
+        attempt += 1;
+        if (attempt === 1) return { ok: false, status: 503, text: async () => '{"error":"upstream unavailable"}' };
+        if (attempt === 2) throw new Error('socket hang up');
+        return { ok: true, json: async () => ({ choices: [{ message: { content: '{"author":"AI作者","description":"重试成功的简介","publisher":"重试出版社"}' } }] }) };
+      },
+    });
+    await assert.rejects(() => svc.completeBook(bookId), /503.*upstream unavailable/, '非 2xx 必须回显服务端原文');
+    await assert.rejects(() => svc.completeBook(bookId), /请求失败.*socket hang up/, '网络错误必须降级为可读错误');
+    const afterFail = ws.db.prepare('SELECT author, publisher, description FROM book WHERE id = ?').get(bookId);
+    assert.equal(afterFail.author, '原作家');
+    assert.equal(afterFail.publisher, null, '失败不得写入编造字段');
+    assert.equal(afterFail.description, null);
+
+    const retried = await svc.completeBook(bookId);
+    assert.ok(retried.updated.includes('description'), '重试成功后必须补全缺失字段');
+    assert.ok(retried.kept.includes('author'), '已有作者不得被覆盖');
+    const afterRetry = ws.db.prepare('SELECT author, publisher, description FROM book WHERE id = ?').get(bookId);
+    assert.equal(afterRetry.author, '原作家');
+    assert.equal(afterRetry.description, '重试成功的简介');
+    assert.equal(afterRetry.publisher, '重试出版社');
+    assert.equal(attempt, 3);
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('T-16 批量移动中途失败：部分成功报告 + 失败项可重试 + DB 与磁盘对账一致', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const { libraryIndex } = makeTestContext(ws);
+    const { OrganizerService } = require('../src/core/services/organizer.service');
+    const { makeFakeTrash } = require('./helpers');
+    const FileSystemService = require('../src/core/services/file-system.service');
+    const fileSystem = new FileSystemService({ db: ws.db, trashAdapter: makeFakeTrash(ws.root).adapter });
+    const organizer = new OrganizerService({ db: ws.db, fileSystem });
+    const catId = libraryIndex.createCategory('失败测试');
+    const created = [];
+    for (let i = 0; i < 2; i++) {
+      const entry = await makeEntry(ws.root, `部分书${i}.pdf`, 'content-' + i);
+      const r = libraryIndex.createBookWithFile({
+        fields: { title: { value: `部分书${i}`, source: 'import' }, author: { value: '作者X', source: 'import' } },
+        entry, format: 'pdf',
+      });
+      libraryIndex.assignCategory(r.bookId, catId);
+      created.push({ ...r, entryPath: entry.path });
+    }
+    const targetRoot = path.join(ws.root, 'organized');
+    fsSync.mkdirSync(targetRoot, { recursive: true });
+    const plan = organizer.plan(targetRoot, '{CategoryPath}/{Author}/{Title}');
+    const realMoveTo = fileSystem.moveTo.bind(fileSystem);
+    let moveCalls = 0;
+    fileSystem.moveTo = async (fileId, dir, name) => {
+      moveCalls += 1;
+      if (moveCalls === 2) throw new Error('EBUSY: resource busy or locked，目标文件被占用');
+      return realMoveTo(fileId, dir, name);
+    };
+
+    const partial = await organizer.apply(plan);
+    assert.equal(partial.moved, 1, '失败前的项必须保留为已完成');
+    assert.equal(partial.failed, 1);
+    assert.match(partial.errors[0], /EBUSY.*目标文件被占用/, '失败报告必须带原文');
+
+    const first = ws.db.prepare('SELECT path FROM book_file WHERE id = ?').get(created[0].fileId);
+    const second = ws.db.prepare('SELECT path FROM book_file WHERE id = ?').get(created[1].fileId);
+    assert.notEqual(first.path, created[0].entryPath, '成功项 DB 必须指向新路径');
+    assert.ok(fsSync.existsSync(first.path), '成功项新路径必须真实存在');
+    assert.ok(!fsSync.existsSync(created[0].entryPath), '成功项旧路径必须已移走');
+    assert.equal(second.path, created[1].entryPath, '失败项 DB 必须保持原路径不变');
+    assert.ok(fsSync.existsSync(second.path), '失败项物理文件必须原地保留');
+    assert.equal(moveCalls, 2);
+
+    // 重试：重新预览（部分成功后计划已变）→ 只移动剩余失败项
+    fileSystem.moveTo = realMoveTo;
+    const plan2 = organizer.plan(targetRoot, '{CategoryPath}/{Author}/{Title}');
+    assert.notEqual(plan2.planId, plan.planId, '部分成功后必须重新预览生成新指纹');
+    const retry = await organizer.apply(plan2);
+    assert.equal(retry.moved, 1);
+    assert.equal(retry.failed, 0);
+    const finalRows = ws.db.prepare('SELECT path FROM book_file ORDER BY id').all();
+    assert.ok(finalRows.every((r) => fsSync.existsSync(r.path)), '最终 DB 全部指向磁盘真实文件');
+    assert.ok(!fsSync.existsSync(created[1].entryPath), '重试后失败项旧路径也必须已移走');
+  } finally {
+    await ws.cleanup();
+  }
+});
+
 test('Organizer：预览只读 / TOCTOU 指纹门禁 / 真实移动 roundtrip / 冲突跳过', async () => {
   const ws = await makeTempWorkspace();
   try {

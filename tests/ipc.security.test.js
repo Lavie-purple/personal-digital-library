@@ -28,7 +28,11 @@ async function makeEnv(t) {
   const dailyArgs = [];
   const conceptArgs = [];
   const shelfCalls = [];
+  const reconcileCalls = [];
   const sent = [];
+  const relinkCalls = [];
+  const pkgCalls = [];
+  const dialogCalls = [];
   const services = {
     db: ws.db,
     userDataDir: ws.root,
@@ -40,6 +44,17 @@ async function makeEnv(t) {
       deleteFile: async (id, opts) => { deleted.push({ id, opts }); return { ok: true }; },
       move: async () => ({}),
       rename: async () => ({}),
+      relink: async (id, newPath) => { relinkCalls.push({ id, newPath }); return { ok: true }; },
+    },
+    packageService: {
+      exportPackage: async (dir, opts) => { pkgCalls.push({ fn: 'export', dir, opts }); return { dir, counts: {} }; },
+      importPackage: async (dir) => { pkgCalls.push({ fn: 'import', dir }); return { books: 0 }; },
+    },
+    legacySearch: {
+      search: async () => ({ bookHits: [], textHits: [] }),
+    },
+    scanner: {
+      reconcileChanges: async (roots) => { reconcileCalls.push(roots); return { discovered: 0, reconnected: 0, missing: 0, moved: 0, errors: [] }; },
     },
     search: {
       search: async () => ({ bookHits: [], textHits: [] }),
@@ -63,19 +78,39 @@ async function makeEnv(t) {
   registerIpcHandlers(
     { handle: (ch, fn) => handlers.set(ch, fn) },
     services,
-    { dialog: {}, shell: {}, getWebContents: () => ({ send: (ch, payload) => sent.push({ ch, payload }) }) }
+    {
+      dialog: {
+        showOpenDialog: async (opts) => {
+          dialogCalls.push(opts);
+          return { canceled: false, filePaths: [path.join(ws.root, 'picked.txt')] };
+        },
+      },
+      shell: {},
+      getWebContents: () => ({ send: (ch, payload) => sent.push({ ch, payload }) }),
+    }
   );
   const invoke = (channel, payload) => {
     assert.ok(handlers.has(channel), `未注册的 channel: ${channel}`);
     return handlers.get(channel)(null, payload);
   };
   t.after(async () => { await ws.cleanup(); });
-  return { ws, seeded, services, handlers, invoke, deleted, indexed, batchArgs, dailyArgs, conceptArgs, shelfCalls, sent };
+  return { ws, seeded, services, handlers, invoke, deleted, indexed, batchArgs, dailyArgs, conceptArgs, shelfCalls, sent, relinkCalls, pkgCalls, dialogCalls, reconcileCalls };
 }
 
 test('IPC：旧通道 search:query_legacy 不得注册', async (t) => {
   const { handlers } = await makeEnv(t);
   assert.equal(handlers.has('search:query_legacy'), false);
+});
+
+test('IPC scan:reconcile：复用已登记库根，参数校验', async (t) => {
+  const { invoke, reconcileCalls, ws } = await makeEnv(t);
+  const r = await invoke('scan:reconcile', {});
+  assert.equal(r.ok, true);
+  assert.equal(reconcileCalls.length, 1);
+  assert.deepEqual(reconcileCalls[0], [ws.root], '未传 roots 时必须使用已登记库根');
+  const r2 = await invoke('scan:reconcile', { roots: ['X:\\custom'] });
+  assert.equal(r2.ok, true);
+  assert.deepEqual(reconcileCalls[1], ['X:\\custom']);
 });
 
 test('IPC fs:deleteFile：mode 必须是字符串 trash/permanent，拒绝对象与未知值', async (t) => {
@@ -271,4 +306,54 @@ test('IPC 失败必须写日志并回显服务端原文', async (t) => {
   assert.equal(r.ok, false);
   assert.match(r.error, /不支持的删除模式：shred/);
   assert.ok(ipcLogs.some((l) => l.includes('[ipc] fs:deleteFile 失败') && l.includes('shred')));
+});
+
+test('IPC package:export / package:import：目录与模式校验，合法请求转发到 PackageService', async (t) => {
+  const { invoke, pkgCalls, ws } = await makeEnv(t);
+  let r = await invoke('package:export', { dir: '' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /导出目录为空/);
+  r = await invoke('package:export', { dir: ws.root, mode: 'everything' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /未知导出模式/);
+  r = await invoke('package:import', { dir: 123 });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /导入目录为空/);
+  assert.equal(pkgCalls.length, 0);
+
+  r = await invoke('package:export', { dir: ws.root });
+  assert.equal(r.ok, true);
+  assert.deepEqual(pkgCalls[0], { fn: 'export', dir: ws.root, opts: { mode: 'metadata' } });
+  r = await invoke('package:export', { dir: ws.root, mode: 'full' });
+  assert.equal(r.ok, true);
+  assert.deepEqual(pkgCalls[1], { fn: 'export', dir: ws.root, opts: { mode: 'full' } });
+  r = await invoke('package:import', { dir: ws.root });
+  assert.equal(r.ok, true);
+  assert.deepEqual(pkgCalls[2], { fn: 'import', dir: ws.root });
+});
+
+test('IPC fs:relinkFile 与 dialog:pickFile：路径必须在库根内，参数校验', async (t) => {
+  const { invoke, relinkCalls, seeded, ws, dialogCalls } = await makeEnv(t);
+  const inside = path.join(ws.root, 'moved.txt');
+  let r = await invoke('fs:relinkFile', { fileId: seeded.fileId, newPath: inside });
+  assert.equal(r.ok, true);
+  assert.deepEqual(relinkCalls[0], { id: seeded.fileId, newPath: inside });
+
+  r = await invoke('fs:relinkFile', { fileId: 0, newPath: inside });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /正整数/);
+  r = await invoke('fs:relinkFile', { fileId: seeded.fileId, newPath: '  ' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /非空字符串/);
+  const outside = await fsp.mkdtemp(path.join(os.tmpdir(), 'pdl-relink-out-'));
+  t.after(async () => { await fsp.rm(outside, { recursive: true, force: true }); });
+  r = await invoke('fs:relinkFile', { fileId: seeded.fileId, newPath: path.join(outside, 'x.txt') });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /超出允许范围/);
+  assert.equal(relinkCalls.length, 1, '非法请求不得触达文件服务');
+
+  r = await invoke('dialog:pickFile');
+  assert.equal(r.ok, true);
+  assert.equal(r.data, path.join(ws.root, 'picked.txt'));
+  assert.deepEqual(dialogCalls[0], { properties: ['openFile'] });
 });

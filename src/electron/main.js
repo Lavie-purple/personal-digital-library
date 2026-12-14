@@ -113,16 +113,19 @@ function setupChineseMenu() {
 }
 
 function createWindow() {
+  // PDL_WINDOW_SIZE 仅测试用：按内容尺寸开指定视口（多断点几何/截图验证），不影响正常启动
+  const sizeMatch = /^(\d+)x(\d+)$/.exec(process.env.PDL_WINDOW_SIZE || '');
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: sizeMatch ? Number(sizeMatch[1]) : 1280,
+    height: sizeMatch ? Number(sizeMatch[2]) : 800,
+    useContentSize: !!sizeMatch,
     minWidth: services.config.minWindowWidth,
     minHeight: services.config.minWindowHeight,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false, // ES modules 在 sandbox:true 下不加载——个人工具可接受，后续用打包器后再开
+      sandbox: true,
     },
   });
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
@@ -155,6 +158,7 @@ app.whenReady().then(async () => {
   });
   setupChineseMenu();
   createWindow();
+  services.startWatcher().catch(() => {});
 
   // 自动化测试钩子：PDL_SHOWCASE_TEST 逐个断言 11 个展示模式；PDL_UI_EVAL 执行指定脚本并回传结果
   if (process.env.PDL_SHOWCASE_TEST || process.env.PDL_UI_EVAL) {
@@ -184,6 +188,16 @@ app.whenReady().then(async () => {
         const code = await fsp.readFile(process.env.PDL_UI_EVAL, 'utf8');
         const result = await mainWindow.webContents.executeJavaScript(code, true);
         console.log('UI-EVAL: ' + JSON.stringify(result));
+        if (process.env.PDL_SHOT_PATH) {
+          try {
+            await new Promise((resolve) => setTimeout(resolve, 350));
+            const image = await mainWindow.webContents.capturePage();
+            await fsp.writeFile(process.env.PDL_SHOT_PATH, image.toPNG());
+            console.log('UI-SHOT: ' + process.env.PDL_SHOT_PATH + ' ' + image.getSize().width + 'x' + image.getSize().height);
+          } catch (err) {
+            console.log('UI-SHOT: FAILED ' + (err && err.message ? err.message : err));
+          }
+        }
       } catch (err) {
         console.log('UI-EVAL: RUN-FAILED ' + err.message);
       } finally {
@@ -205,6 +219,10 @@ app.on('second-instance', () => {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   }
+});
+
+app.on('before-quit', () => {
+  if (services && services.watcher) services.watcher.stop().catch(() => {});
 });
 
 app.on('window-all-closed', () => {

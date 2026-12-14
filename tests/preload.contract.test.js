@@ -70,6 +70,16 @@ test('preload：固定方法集转发参数到正确通道，不暴露通用 inv
   assert.equal(s.invokes[2].channel, 'annotations:listAll');
   await s.api.search('心理学', 10);
   assert.deepEqual(s.invokes[3], { channel: 'search:query', payload: { query: '心理学', limit: 10 } });
+  await s.api.exportPackage('C:\\pkg', 'full');
+  assert.deepEqual(s.invokes[4], { channel: 'package:export', payload: { dir: 'C:\\pkg', mode: 'full' } });
+  await s.api.importPackage('C:\\pkg');
+  assert.deepEqual(s.invokes[5], { channel: 'package:import', payload: { dir: 'C:\\pkg' } });
+  await s.api.relinkFile(9, 'C:\\books\\三体.epub');
+  assert.deepEqual(s.invokes[6], { channel: 'fs:relinkFile', payload: { fileId: 9, newPath: 'C:\\books\\三体.epub' } });
+  await s.api.pickFile();
+  assert.equal(s.invokes[7].channel, 'dialog:pickFile');
+  await s.api.reconcileChanges(['C:\\books']);
+  assert.deepEqual(s.invokes[8], { channel: 'scan:reconcile', payload: { roots: ['C:\\books'] } });
 });
 
 test('preload：进度订阅剥离 event 参数并可取消监听', () => {

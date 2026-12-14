@@ -9,11 +9,13 @@ const LibraryIndexService = require('../core/services/library-index.service');
 const DedupService = require('../core/services/dedup.service');
 const ImportService = require('../core/services/import.service');
 const ScannerService = require('../core/services/scanner.service');
+const { WatcherService } = require('../core/services/watcher.service');
 const FileSystemService = require('../core/services/file-system.service');
 const ReadingProgressService = require('../core/services/reading-progress.service');
 const AnnotationService = require('../core/services/annotation.service');
 const { MetadataAiService } = require('../core/services/metadata-ai.service');
 const { OrganizerService } = require('../core/services/organizer.service');
+const { PackageService } = require('../core/services/package.service');
 const { createReader } = require('../core/reader');
 const SearchService = require('../core/services/search.service.js');
 
@@ -38,12 +40,23 @@ class AppServices {
     this.dedup = new DedupService({ db });
     this.importService = new ImportService({ db, libraryIndex: this.libraryIndex, dedup: this.dedup, coversDir: this.coversDir });
     this.scanner = new ScannerService({ db, importService: this.importService, batchSize: config.scanBatchSize });
+    this.watcher = new WatcherService({
+      scanner: this.scanner,
+      debounceMs: 500,
+      getAutoImport: () => this.config.watchAutoImport !== false,
+    });
     this.fileSystem = new FileSystemService({ db, trashAdapter: null }); // trashAdapter 由 main.js 注入 shell.trashItem
     this.readingProgress = new ReadingProgressService({ db });
     this.annotations = new AnnotationService({ db });
     this.search = new SearchService({ db });
     this.metadataAi = new MetadataAiService({ libraryIndex: this.libraryIndex, db, getConfig: () => this.config, coversDir: this.coversDir });
     this.organizer = new OrganizerService({ db, fileSystem: this.fileSystem });
+    this.packageService = new PackageService({
+      db,
+      libraryIndex: this.libraryIndex,
+      coversDir: this.coversDir,
+      getRoots: () => this.getRoots(),
+    });
 
     this.readerHandles = new Map(); // handle → { adapter }
     this.nextHandle = 1;
@@ -62,6 +75,15 @@ class AppServices {
     return row ? JSON.parse(row.value) : [];
   }
 
+  async startWatcher() {
+    try {
+      await this.watcher.start(this.getRoots());
+      console.log(`[watcher] 已启动：监听 ${this.watcher.roots.length} 个库根`);
+    } catch (err) {
+      console.error('[watcher] 启动失败:', err && err.message ? err.message : err);
+    }
+  }
+
   async addRoot(dir) {
     const stat = await fsp.stat(dir).catch(() => null);
     if (!stat || !stat.isDirectory()) throw new Error(`目录不存在或不可访问：${dir}`);
@@ -71,6 +93,7 @@ class AppServices {
       this.db
         .prepare("INSERT INTO kv (key, value) VALUES ('library.roots', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
         .run(JSON.stringify(roots));
+      if (this.watcher.running) await this.watcher.setRoots(roots).catch((err) => console.error('[watcher] 更新库根失败:', err.message));
     }
     return roots;
   }
@@ -80,6 +103,7 @@ class AppServices {
     this.db
       .prepare("INSERT INTO kv (key, value) VALUES ('library.roots', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
       .run(JSON.stringify(roots));
+    if (this.watcher.running) await this.watcher.setRoots(roots).catch((err) => console.error('[watcher] 更新库根失败:', err.message));
     return roots;
   }
 
@@ -163,6 +187,7 @@ class AppServices {
     const count = (sql, ...params) => this.db.prepare(sql).get(...params).n;
     return {
       missing: count("SELECT COUNT(*) AS n FROM book_file WHERE status = 'MISSING'"),
+      moved: count("SELECT COUNT(*) AS n FROM book_file WHERE status = 'MOVED'"),
       duplicates: count("SELECT COUNT(*) AS n FROM book_file WHERE status = 'DUPLICATE'"),
       errors: count("SELECT COUNT(*) AS n FROM book_file WHERE status = 'ERROR'"),
       uncategorized: count('SELECT COUNT(*) AS n FROM book WHERE category_id IS NULL'),
@@ -207,6 +232,7 @@ class AppServices {
         : null;
     return {
       handle,
+      bookId,
       sessionId: session.sessionId,
       fileId: file.id,
       format: file.format,
@@ -218,6 +244,7 @@ class AppServices {
       position: session.position,
       progress: session.progress,
       title: this.db.prepare('SELECT title FROM book WHERE id = ?').get(bookId).title,
+      ...(file.format === 'mobi' ? { text: adapter.text } : {}),
     };
   }
 
@@ -245,14 +272,24 @@ class AppServices {
   async closeReader(handle, { sessionId, payload = null }) {
     const entry = this.readerHandles.get(handle);
     let last = null;
+    let saveError = null;
     if (entry && payload) {
-      last = await this.saveReaderProgress(handle, payload).catch(() => null);
+      try {
+        last = await this.saveReaderProgress(handle, payload);
+      } catch (err) {
+        saveError = err;
+      }
     }
     if (entry) {
-      await entry.adapter.close().catch(() => {});
+      try {
+        await entry.adapter.close();
+      } catch (err) {
+        console.error('[reader] 关闭阅读适配器失败:', err);
+      }
       this.readerHandles.delete(handle);
     }
     if (sessionId != null) this.readingProgress.closeBook(sessionId, { locator: last ? last.locator : null, progress: last ? last.progress : null });
+    if (saveError) throw new Error(`关闭前保存阅读进度失败：${saveError.message || saveError}`);
     return { ok: true };
   }
 

@@ -64,23 +64,23 @@ class ImportService {
     try {
       head = await readHead(entry.path, 72);
     } catch (err) {
-      throw new Error(`读取文件头失败：${err && err.message ? err.message : err}`);
+      // 权限不足/瞬时不可读（T-10）：落 ERROR 记录并回显 OS 原文，扫描继续
+      this.#recordFileError(entry, format, report, `读取文件失败：${err && err.message ? err.message : err}`);
+      return;
     }
     if (!verifyMagic(head, format)) {
       // 扩展名受支持但内容不符 = 损坏/改名文件（T-12）：落 ERROR 记录，扫描继续
-      const fields = this.#composeFields({}, parseFilename(entry.filename));
-      this.libraryIndex.createBookWithFile({
-        fields,
-        entry,
-        format,
-        status: 'ERROR',
-        statusDetail: '魔数校验失败：文件内容与扩展名不符（损坏或被改名）',
-      });
-      report.errors.push({ path: entry.path, error: '魔数校验失败：文件内容与扩展名不符' });
+      this.#recordFileError(entry, format, report, '魔数校验失败：文件内容与扩展名不符（损坏或被改名）');
       return;
     }
 
-    const hash = await hashFile(entry.path);
+    let hash;
+    try {
+      hash = await hashFile(entry.path);
+    } catch (err) {
+      this.#recordFileError(entry, format, report, `计算文件哈希失败：${err && err.message ? err.message : err}`);
+      return;
+    }
     const extracted = await extractMetadata(entry.path, format);
     if (extracted.error) {
       // 魔数通过但内容解析失败（T-12 损坏文件）：落 ERROR 记录，扫描继续
@@ -145,6 +145,19 @@ class ImportService {
       return;
     }
     report.imported += 1;
+  }
+
+  /** 文件不可读/损坏（T-10/T-12）：落 ERROR 记录并汇报原文，不中断整批。 */
+  #recordFileError(entry, format, report, detail) {
+    const fields = this.#composeFields({}, parseFilename(entry.filename));
+    this.libraryIndex.createBookWithFile({
+      fields,
+      entry,
+      format,
+      status: 'ERROR',
+      statusDetail: detail,
+    });
+    report.errors.push({ path: entry.path, error: detail });
   }
 
   /** 字段合成：文件内元数据（import）优先，缺失回退文件名解析（filename）——两级来源逐字段落账。 */

@@ -2,6 +2,18 @@
 
 const path = require('node:path');
 const fsp = require('node:fs/promises');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+
+function hashFile(filePath) {
+  return new Promise((resolve, reject) => {
+    const h = crypto.createHash('sha256');
+    const rs = fs.createReadStream(filePath);
+    rs.on('data', (chunk) => h.update(chunk));
+    rs.on('error', reject);
+    rs.on('end', () => resolve(h.digest('hex')));
+  });
+}
 
 const WINDOWS_ILLEGAL_FILENAME = /[<>:"/\\|?*\u0000-\u001F]/;
 
@@ -187,8 +199,56 @@ class FileSystemService {
     }
   }
 
-  /** 新建目录（父目录允许连带创建；目录本身必须不存在）。 */
-  async mkdir(dirPath) {
+  /**
+   * 重新定位（T-06/T-09）：把 book_file 指向用户选定的新路径。
+   * hash 必须与原记录一致；更新路径与状态 AVAILABLE、journal 记 relink，并自动结案 missing_file review。
+   */
+  async relink(fileId, newPath) {
+    const row = this.#getBookFile(fileId);
+    const source = row.path;
+    try {
+      if (typeof newPath !== 'string' || !newPath.trim()) {
+        throw new FileOpError('PATH_INVALID', '新路径必须为非空字符串');
+      }
+      const stat = await fsp.stat(newPath).catch(() => null);
+      if (!stat || !stat.isFile()) {
+        throw new FileOpError('SOURCE_MISSING', `目标文件不存在：${newPath}`);
+      }
+      const conflict = this.db.prepare('SELECT id FROM book_file WHERE path = ? AND id != ?').get(newPath, fileId);
+      if (conflict) {
+        throw new FileOpError('NAME_CONFLICT', `该路径已登记在另一条文件记录：${newPath}`);
+      }
+      const actualHash = await hashFile(newPath);
+      if (row.hash && actualHash !== row.hash) {
+        throw new FileOpError(
+          'HASH_MISMATCH',
+          `文件内容与原记录不一致（hash 不匹配）：期望 ${row.hash}，实际 ${actualHash}`
+        );
+      }
+      const run = this.db.transaction(() => {
+        this.db
+          .prepare(
+            `UPDATE book_file SET path = ?, filename = ?, size = ?, hash = ?, file_modified_at = ?,
+               last_scanned_at = strftime('%Y-%m-%dT%H:%M:%SZ','now'), status = 'AVAILABLE', status_detail = NULL
+             WHERE id = ?`
+          )
+          .run(newPath, path.basename(newPath), stat.size, actualHash, stat.mtime.toISOString(), fileId);
+        this.db
+          .prepare(
+            "UPDATE review_queue SET resolved_at = strftime('%Y-%m-%dT%H:%M:%SZ','now'), resolution = 'relinked' WHERE incoming_file_id = ? AND match_type = 'missing_file' AND resolved_at IS NULL"
+          )
+          .run(fileId);
+        this.#journal('relink', newPath, source, newPath, 'OK', { hash: actualHash });
+      });
+      run();
+      return { from: source, to: newPath, hash: actualHash };
+    } catch (err) {
+      this.#journal('relink', newPath, source, newPath, 'ERROR', { error: toErrText(err) });
+      throw err;
+    }
+  }
+
+  /** 新建目录（父目录允许连带创建；目录本身必须不存在）。 */  async mkdir(dirPath) {
     try {
       if (await this.#exists(dirPath)) {
         throw new FileOpError('ALREADY_EXISTS', `目录已存在：${dirPath}`);

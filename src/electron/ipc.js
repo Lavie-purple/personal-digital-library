@@ -59,6 +59,11 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     if (result.canceled || !result.filePaths.length) return null;
     return result.filePaths[0];
   });
+  handle('dialog:pickFile', async () => {
+    const result = await dialog.showOpenDialog({ properties: ['openFile'] });
+    if (result.canceled || !result.filePaths.length) return null;
+    return result.filePaths[0];
+  });
 
   handle('settings:get', () => {
     const { aiApiKey, ...safeConfig } = services.config;
@@ -86,6 +91,12 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return report;
   });
 
+  handle('scan:reconcile', async ({ roots } = {}) => {
+    const targets = roots && roots.length ? roots : services.getRoots();
+    if (!targets.length) throw new Error('尚未登记任何图书馆目录，请先添加');
+    return services.scanner.reconcileChanges(targets);
+  });
+
   handle('library:listBooks', ({ view, query, sort, format, categoryId, offset, limit }) =>
     services.listBooks({ view, query, sort, format, categoryId, offset, limit }));
   handle('library:countBooks', ({ view, query, format, categoryId }) => services.countBooks({ view, query, format, categoryId }));
@@ -109,6 +120,15 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
     return result;
   });
   handle('fs:renameFile', ({ fileId, newFilename }) => services.fileSystem.rename(fileId, newFilename));
+  handle('fs:relinkFile', async ({ fileId, newPath }) => {
+    const id = positiveInt(fileId, 'fileId');
+    if (typeof newPath !== 'string' || !newPath.trim()) throw new Error('newPath 必须为非空字符串');
+    const abs = path.resolve(newPath);
+    if (!isInsideAny(abs, allowedRoots())) {
+      throw new Error(`重新定位目标超出允许范围（数据目录/库根）：${abs}（请先把所在目录添加为图书馆目录）`);
+    }
+    return services.fileSystem.relink(id, abs);
+  });
   handle('fs:deleteFile', ({ fileId, mode }) => {
     if (mode !== undefined && typeof mode !== 'string') {
       throw new Error(`删除模式必须为字符串 'trash' 或 'permanent'，收到：${typeof mode}`);
@@ -158,14 +178,16 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
 
   // AI 元数据补全（SPEC v1.2）：config 受控写入（键白名单）+ 单书补全
   handle('config:set', ({ key, value }) => {
-    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase', 'uiTheme', 'uiShowcaseMode']);
+    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase', 'uiTheme', 'uiShowcaseMode', 'watchAutoImport']);
     if (!ALLOWED.has(key)) throw new Error(`不允许写入的配置项：${key}`);
     const raw = value == null ? '' : String(value).trim();
     if (key === 'aiApiBase' && raw && !/^https?:\/\//i.test(raw)) throw new Error(`aiApiBase 必须为 http(s) URL：${raw}`);
     if (key === 'uiTheme' && !['night', 'light', ''].includes(raw)) throw new Error(`uiTheme 只允许 night / light / 留空：${raw}`);
     if (key === 'uiShowcaseMode' && raw && !/^[a-z]{1,32}$/.test(raw)) throw new Error(`uiShowcaseMode 格式非法：${raw}`);
+    if (key === 'watchAutoImport' && !['true', 'false'].includes(raw)) throw new Error(`watchAutoImport 只允许 true / false：${raw}`);
     const { saveConfigOverride } = require('../core/config');
-    const stored = raw === '' ? undefined : raw; // 留空 = 删除覆盖，回落默认值
+    let stored = raw === '' ? undefined : raw; // 留空 = 删除覆盖，回落默认值
+    if (key === 'watchAutoImport') stored = raw === 'true';
     const { values } = saveConfigOverride(services.userDataDir, { [key]: stored });
     services.config = values; // 进程内即时生效
     return { ok: true };
@@ -186,6 +208,17 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   });
   // 库备份
   handle('backup:create', ({ dir }) => services.createBackup(dir));
+  // Library Package 导出 / 导入（SPEC §20）
+  handle('package:export', ({ dir, mode }) => {
+    if (typeof dir !== 'string' || !dir.trim()) throw new Error('导出目录为空');
+    const m = mode === undefined ? 'metadata' : mode;
+    if (m !== 'metadata' && m !== 'full') throw new Error(`未知导出模式：${m}（仅支持 metadata / full）`);
+    return services.packageService.exportPackage(dir, { mode: m });
+  });
+  handle('package:import', ({ dir }) => {
+    if (typeof dir !== 'string' || !dir.trim()) throw new Error('导入目录为空');
+    return services.packageService.importPackage(dir);
+  });
   // 数据视角（Q）+ 标注导出
   handle('stats:daily', ({ days }) => {
     const n = Number(days);
@@ -207,7 +240,7 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
   // 设置页：配置读取（密钥只回 whether-set，不回明文）+ 应用信息 + 索引状态
   handle('config:get', () => {
     const c = services.config;
-    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey, uiTheme: c.uiTheme === 'night' ? 'night' : 'light', uiShowcaseMode: c.uiShowcaseMode || 'wall' };
+    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey, uiTheme: c.uiTheme === 'night' ? 'night' : 'light', uiShowcaseMode: c.uiShowcaseMode || 'wall', watchAutoImport: c.watchAutoImport !== false };
   });
   handle('app:info', () => {
     const { version } = require('../../package.json');

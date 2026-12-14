@@ -15,8 +15,9 @@ const DEFAULTS = Object.freeze({
   minWindowWidth: 1024,       // SPEC §4 默认值 2
   minWindowHeight: 640,
   orphanSessionCapMinutes: 30, // 幽灵会话计时封顶（reading-progress.service）
+  watchAutoImport: true,     // Watcher 新文件落入库根自动导入；false = 待确认导入（下次手动扫描）
   aiApiBase: 'https://openrouter.ai/api/v1', // AI 元数据补全信源（SPEC v1.2）
-  aiModel: 'stealth/space-bunny-alpha',
+  aiModel: 'nvidia/nemotron-3.5-super-vl:free',
   aiApiKey: '',               // 密钥只存本机 config.json，禁止入源码/构建产物/日志
 });
 

@@ -25,7 +25,7 @@ const BOOKS = [
 ];
 
 const health = {
-  missing: 1, duplicates: 3, errors: 0, uncategorized: 12,
+  missing: 1, moved: 1, duplicates: 3, errors: 0, uncategorized: 12,
   metadataMissing: 5, reviewPending: 2, totalBooks: 8, totalFiles: 11,
 };
 
@@ -48,11 +48,13 @@ export default {
   IS_MOCK: true,
   STATUS_ZH,
   pickFolder: async () => 'D:\\My Library（mock）',
+  pickFile: async () => 'D:\\My Library\\三体.epub（mock）',
   getSettings: async () => ({ userDataDir: '%APPDATA%\\PersonalDigitalLibrary（mock）', coversDir: '…', config: {}, configPath: '…' }),
   listRoots: async () => ['D:\\My Library（mock）', 'E:\\Research（mock）'],
   addRoot: async () => [],
   removeRoot: async () => [],
-  startScan: async () => ({ discovered: 0, imported: 0, duplicates: 0, attached: 0, review: 0, unchanged: 0, skipped: 0, errors: [] }),
+  startScan: async () => ({ discovered: 0, imported: 0, duplicates: 0, attached: 0, review: 0, unchanged: 0, skipped: 0, reconnected: 0, missing: 0, moved: 0, errors: [] }),
+  reconcileChanges: async () => ({ discovered: 0, reconnected: 0, missing: 0, moved: 0, errors: [] }),
   onScanProgress: () => () => {},
   listBooks: async (params) => filtered(params).slice(params.offset || 0, (params.offset || 0) + (params.limit || 60))
     .map((b) => ({ ...b, cover_path: b.cover, last_read_at: null })),
@@ -66,6 +68,7 @@ export default {
   resolveReview: async () => ({}),
   moveFile: async () => ({}),
   renameFile: async () => ({}),
+  relinkFile: async () => ({}),
   deleteFile: async () => ({}),
   openReader: async () => { throw new Error('阅读器在阶段 4 后半接入（先锁视觉基线）'); },
   saveReaderProgress: async () => ({}),
@@ -93,6 +96,8 @@ export default {
   startAiBatch: async () => ({ kicked: false, reason: 'mock' }),
   onAiBatchProgress: () => () => {},
   createBackup: async () => ({}),
+  exportPackage: async () => ({ dir: '', counts: {} }),
+  importPackage: async () => ({}),
   getDailySeries: async () => [],
   getFormatDistribution: async () => [],
   exportAnnotations: async () => ({}),

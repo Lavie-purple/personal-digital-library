@@ -13,11 +13,13 @@ let overlay = null;
 let trapCleanup = null;
 let triggerEl = null;
 
-const AVATAR_COLORS = ['#1e3a5f', '#4a2338', '#1f4034', '#3a3a52', '#5f4a1e', '#45222c'];
+const AVATAR_COLORS = ['var(--rv-av-0)', 'var(--rv-av-1)', 'var(--rv-av-2)', 'var(--rv-av-3)', 'var(--rv-av-4)', 'var(--rv-av-5)'];
 const PAGE = 200;
 const AUTHORS_LIMIT = 24;
 const CONCEPTS_LIMIT = 8;
 const UNTAGGED_LIMIT = 12;
+const AUTHOR_WORKS_LIMIT = 6;
+const CONCEPT_ANN_LIMIT = 8;
 
 export function closeKnowledgeView() {
   if (!overlay) return;
@@ -84,15 +86,34 @@ async function renderKnowledgeView(stage) {
   }
   const concepts = [...byConcept.entries()].sort((a, b) => b[1].length - a[1].length);
 
+  const renderWork = (b) =>
+    `<li><button type="button" class="rv-work" data-id="${Number(b.id)}" title="查看详情"><b>${escapeHtml(b.title)}</b> · ${Math.round((b.progress || 0) / 100)}%</button></li>`;
+  const renderAnn = (a, label) => `
+    <div class="rv-ann">
+      <div class="rv-ann-q">${escapeHtml(a.selected_text || a.content || '')}</div>
+      <div class="rv-ann-meta">${escapeHtml(a.book)} · ${escapeHtml((a.created_at || '').slice(0, 10))}
+        <button type="button" class="rv-retag" data-ann="${Number(a.id)}" data-cur="${escapeHtml((Array.isArray(a.concepts) ? a.concepts : []).join(','))}">${label}</button>
+      </div>
+    </div>`;
+  const foldBlock = (items, limit, summary, renderItem) => {
+    const head = items.slice(0, limit).map(renderItem).join('');
+    const rest = items.slice(limit);
+    if (!rest.length) return head;
+    return `${head}<details class="rv-fold"><summary>${summary(rest.length)}</summary>${rest.map(renderItem).join('')}</details>`;
+  };
+
   const authorCards = authors.slice(0, AUTHORS_LIMIT).map((a) => {
     const color = AVATAR_COLORS[a.name.length % AVATAR_COLORS.length];
-    const works = a.books.map((b) =>
-      `<li><button type="button" class="rv-work" data-id="${Number(b.id)}" title="查看详情"><b>${escapeHtml(b.title)}</b> · ${Math.round((b.progress || 0) / 100)}%</button></li>`).join('');
+    const works = a.books.slice(0, AUTHOR_WORKS_LIMIT).map(renderWork).join('');
+    const restWorks = a.books.slice(AUTHOR_WORKS_LIMIT);
+    const fold = restWorks.length
+      ? `<details class="rv-fold"><summary>展开其余 ${restWorks.length} 本著作</summary><ul>${restWorks.map(renderWork).join('')}</ul></details>`
+      : '';
     return `<div class="rv-author">
       <div class="rv-avatar" style="background:${color}">${escapeHtml(a.name.slice(0, 1))}</div>
       <h3>${escapeHtml(a.name)}</h3>
       <div class="rv-works">${a.books.length} 本著作</div>
-      <ul>${works}</ul>
+      <ul>${works}</ul>${fold}
     </div>`;
   }).join('');
 
@@ -100,26 +121,13 @@ async function renderKnowledgeView(stage) {
     ? concepts.slice(0, CONCEPTS_LIMIT).map(([concept, list]) => `
         <section class="rv-concept">
           <h3>#${escapeHtml(concept)} <span>${list.length} 条</span></h3>
-          ${list.map((a) => `
-            <div class="rv-ann">
-              <div class="rv-ann-q">${escapeHtml(a.selected_text || a.content || '')}</div>
-              <div class="rv-ann-meta">${escapeHtml(a.book)} · ${escapeHtml((a.created_at || '').slice(0, 10))}
-                <button type="button" class="rv-retag" data-ann="${Number(a.id)}" data-cur="${escapeHtml((Array.isArray(a.concepts) ? a.concepts : []).join(','))}">改标签</button>
-              </div>
-            </div>`).join('')}
+          ${foldBlock(list, CONCEPT_ANN_LIMIT, (n) => `展开其余 ${n} 条标注`, (a) => renderAnn(a, '改标签'))}
         </section>`).join('')
     : '<div class="rv-empty">还没有概念标签 —— 在下方给标注打上 #概念，它们会自动聚到这里</div>';
 
   const untaggedBlock = untagged.length
     ? `<section class="rv-concept"><h3>未打标签 <span>${untagged.length} 条</span></h3>
-        ${untagged.slice(0, UNTAGGED_LIMIT).map((a) => `
-          <div class="rv-ann">
-            <div class="rv-ann-q">${escapeHtml(a.selected_text || a.content || '')}</div>
-            <div class="rv-ann-meta">${escapeHtml(a.book)} · ${escapeHtml((a.created_at || '').slice(0, 10))}
-              <button type="button" class="rv-retag" data-ann="${Number(a.id)}" data-cur="">+ 打标签</button>
-            </div>
-          </div>`).join('')}
-        ${moreNote(UNTAGGED_LIMIT, untagged.length, '条')}
+        ${foldBlock(untagged, UNTAGGED_LIMIT, (n) => `展开其余 ${n} 条`, (a) => renderAnn(a, '+ 打标签'))}
       </section>`
     : '';
 
