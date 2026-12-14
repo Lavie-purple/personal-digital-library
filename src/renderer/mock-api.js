@@ -73,6 +73,8 @@ export default {
   searchInReader: async () => [],
   addAnnotation: async () => 1,
   listAnnotations: async () => [],
+  listAllAnnotations: async () => [],
+  setAnnotationConcepts: async () => ({}),
   listCategories: async () => [],
   createCategory: async () => 1,
   renameCategory: async () => ({}),

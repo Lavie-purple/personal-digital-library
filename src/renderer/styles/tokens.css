@@ -9,20 +9,18 @@
   --surface: #ffffff;
   --surface-2: #f1f5f9;
   --ink: #0f172a;
-  --ink-muted: #64748b;
+  --ink-muted: #475569;
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
   --accent-ink: #ffffff;
-  --ok: #16a34a;
-  --warn: #d97706;
-  --danger: #dc2626;
+  --ok: #15803d;
+  --warn: #b45309;
+  --danger: #b91c1c;
   --radius-card: 10px;
   --radius-ctl: 6px;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / .06), 0 4px 14px rgb(0 0 0 / .05);
-  --shadow-pop: 0 6px 24px rgb(0 0 0 / .14);
-  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px;
   --dur: 120ms;
 
   /* ══ 管理视角（深海军金）══ */
@@ -71,6 +69,7 @@
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-fast: 120ms;
   --dur-normal: 200ms;
 
@@ -89,6 +88,7 @@
   --line-strong: #474747;
   --accent: #6aa5ff;
   --accent-hover: #8cbaff;
+  --accent-soft: #1b2a44;
   --accent-ink: #0b1220;
   --ok: #4ade80;
   --warn: #fbbf24;

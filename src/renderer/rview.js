@@ -7,55 +7,62 @@
  */
 
 import { api } from './api.js';
+import { escapeHtml, prepareDialog, trapFocus } from './ui.js';
 
 let overlay = null;
-let keyHandler = null;
-
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
+let trapCleanup = null;
+let triggerEl = null;
 
 const AVATAR_COLORS = ['#1e3a5f', '#4a2338', '#1f4034', '#3a3a52', '#5f4a1e', '#45222c'];
+const PAGE = 200;
+const AUTHORS_LIMIT = 24;
+const CONCEPTS_LIMIT = 8;
+const UNTAGGED_LIMIT = 12;
 
 export function closeKnowledgeView() {
   if (!overlay) return;
-  document.removeEventListener('keydown', keyHandler);
+  if (trapCleanup) {
+    try { trapCleanup(); } catch { /* 已清理 */ }
+    trapCleanup = null;
+  }
   overlay.remove();
   overlay = null;
+  if (triggerEl && triggerEl.isConnected) triggerEl.focus({ preventScroll: true });
+  triggerEl = null;
 }
 
-export async function openKnowledgeView() {
-  if (overlay) return;
-  overlay = document.createElement('div');
-  overlay.id = 'rview-overlay';
-  overlay.innerHTML = `
-    <div class="show-topbar">
-      <span id="rv-close">← 返回书架</span>
-      <span class="show-title">知 识 视 角</span>
-      <span style="width:120px"></span>
-    </div>
-    <div id="rv-stage"><div class="sc-loading">正在编织知识网络…</div></div>`;
-  document.body.appendChild(overlay);
-  overlay.querySelector('#rv-close').addEventListener('click', closeKnowledgeView);
-  keyHandler = (e) => { if (e.key === 'Escape') closeKnowledgeView(); };
-  document.addEventListener('keydown', keyHandler);
+async function fetchAllBooks() {
+  const all = [];
+  let offset = 0;
+  for (let guard = 0; guard < 1000; guard += 1) {
+    const page = await api.listBooks({ view: 'all', offset, limit: PAGE });
+    if (!Array.isArray(page) || !page.length) break;
+    all.push(...page);
+    offset += page.length;
+    if (page.length < PAGE) break;
+  }
+  return all;
+}
 
-  const stage = overlay.querySelector('#rv-stage');
+function moreNote(shown, total, unit) {
+  if (total <= shown) return '';
+  return `<div class="rv-note">仅显示前 ${shown} ${unit}，共 ${total} ${unit}（可在搜索框缩小范围查看）</div>`;
+}
+
+async function renderKnowledgeView(stage) {
   let books, annotations;
   try {
-    [books, annotations] = await Promise.all([
-      api.listBooks({ view: 'all', offset: 0, limit: 400 }),
-      api.listAllAnnotations(),
-    ]);
+    [books, annotations] = await Promise.all([fetchAllBooks(), api.listAllAnnotations()]);
   } catch (err) {
-    stage.innerHTML = `<div class="sc-loading">数据加载失败：${esc(err.message || err)}</div>`;
+    stage.innerHTML = `<div class="sc-loading">数据加载失败：${escapeHtml(err.message || err)}</div>`;
     return;
   }
+  if (!Array.isArray(annotations)) annotations = [];
 
   // ── 作者图谱 ──
   const byAuthor = new Map();
   for (const b of books) {
-    const key = (b.author || '佚名').trim();
+    const key = (b.author || '佚名').trim() || '佚名';
     if (!byAuthor.has(key)) byAuthor.set(key, { name: key, books: [] });
     byAuthor.get(key).books.push(b);
   }
@@ -65,8 +72,9 @@ export async function openKnowledgeView() {
   const byConcept = new Map();
   const untagged = [];
   for (const a of annotations) {
-    if (a.concepts.length) {
-      for (const c of a.concepts) {
+    const cons = Array.isArray(a.concepts) ? a.concepts : [];
+    if (cons.length) {
+      for (const c of cons) {
         if (!byConcept.has(c)) byConcept.set(c, []);
         byConcept.get(c).push(a);
       }
@@ -76,27 +84,27 @@ export async function openKnowledgeView() {
   }
   const concepts = [...byConcept.entries()].sort((a, b) => b[1].length - a[1].length);
 
-  const authorCards = authors.slice(0, 24).map((a) => {
+  const authorCards = authors.slice(0, AUTHORS_LIMIT).map((a) => {
     const color = AVATAR_COLORS[a.name.length % AVATAR_COLORS.length];
     const works = a.books.map((b) =>
-      `<li data-id="${b.id}" title="查看详情"><b>${esc(b.title)}</b> · ${Math.round((b.progress || 0) / 100)}%</li>`).join('');
+      `<li><button type="button" class="rv-work" data-id="${Number(b.id)}" title="查看详情"><b>${escapeHtml(b.title)}</b> · ${Math.round((b.progress || 0) / 100)}%</button></li>`).join('');
     return `<div class="rv-author">
-      <div class="rv-avatar" style="background:${color}">${esc(a.name.slice(0, 1))}</div>
-      <h3>${esc(a.name)}</h3>
+      <div class="rv-avatar" style="background:${color}">${escapeHtml(a.name.slice(0, 1))}</div>
+      <h3>${escapeHtml(a.name)}</h3>
       <div class="rv-works">${a.books.length} 本著作</div>
       <ul>${works}</ul>
     </div>`;
   }).join('');
 
   const conceptSections = concepts.length
-    ? concepts.slice(0, 8).map(([concept, list]) => `
+    ? concepts.slice(0, CONCEPTS_LIMIT).map(([concept, list]) => `
         <section class="rv-concept">
-          <h3>#${esc(concept)} <span>${list.length} 条</span></h3>
+          <h3>#${escapeHtml(concept)} <span>${list.length} 条</span></h3>
           ${list.map((a) => `
             <div class="rv-ann">
-              <div class="rv-ann-q">${esc(a.selected_text || a.content || '')}</div>
-              <div class="rv-ann-meta">${esc(a.book)} · ${esc((a.created_at || '').slice(0, 10))}
-                <span class="rv-retag" data-ann="${a.id}" data-cur="${esc(a.concepts.join(','))}">改标签</span>
+              <div class="rv-ann-q">${escapeHtml(a.selected_text || a.content || '')}</div>
+              <div class="rv-ann-meta">${escapeHtml(a.book)} · ${escapeHtml((a.created_at || '').slice(0, 10))}
+                <button type="button" class="rv-retag" data-ann="${Number(a.id)}" data-cur="${escapeHtml((Array.isArray(a.concepts) ? a.concepts : []).join(','))}">改标签</button>
               </div>
             </div>`).join('')}
         </section>`).join('')
@@ -104,13 +112,14 @@ export async function openKnowledgeView() {
 
   const untaggedBlock = untagged.length
     ? `<section class="rv-concept"><h3>未打标签 <span>${untagged.length} 条</span></h3>
-        ${untagged.slice(0, 12).map((a) => `
+        ${untagged.slice(0, UNTAGGED_LIMIT).map((a) => `
           <div class="rv-ann">
-            <div class="rv-ann-q">${esc(a.selected_text || a.content || '')}</div>
-            <div class="rv-ann-meta">${esc(a.book)} · ${esc((a.created_at || '').slice(0, 10))}
-              <span class="rv-retag" data-ann="${a.id}" data-cur="">+ 打标签</span>
+            <div class="rv-ann-q">${escapeHtml(a.selected_text || a.content || '')}</div>
+            <div class="rv-ann-meta">${escapeHtml(a.book)} · ${escapeHtml((a.created_at || '').slice(0, 10))}
+              <button type="button" class="rv-retag" data-ann="${Number(a.id)}" data-cur="">+ 打标签</button>
             </div>
           </div>`).join('')}
+        ${moreNote(UNTAGGED_LIMIT, untagged.length, '条')}
       </section>`
     : '';
 
@@ -118,25 +127,50 @@ export async function openKnowledgeView() {
     <div class="rv-body">
       <div class="rv-section-title">作 者 图 谱 <span>${authors.length} 位作者 · ${books.length} 本</span></div>
       <div class="rv-authors">${authorCards}</div>
+      ${moreNote(AUTHORS_LIMIT, authors.length, '位作者')}
       <div class="rv-section-title" style="margin-top:34px">概 念 聚 合 <span>${concepts.length} 个概念 · 来自 ${annotations.length} 条标注</span></div>
       <div class="rv-concepts">${conceptSections}${untaggedBlock}</div>
+      ${moreNote(CONCEPTS_LIMIT, concepts.length, '个概念')}
     </div>`;
 
   // 点书 → 统一出口
-  stage.querySelectorAll('.rv-author li').forEach((li) => li.addEventListener('click', () => {
+  stage.querySelectorAll('.rv-work').forEach((btn) => btn.addEventListener('click', () => {
+    const bookId = Number(btn.dataset.id);
     closeKnowledgeView();
-    window.dispatchEvent(new CustomEvent('pdl-open-book', { detail: Number(li.dataset.id) }));
+    window.dispatchEvent(new CustomEvent('pdl-open-book', { detail: bookId }));
   }));
   // 打/改标签
-  stage.querySelectorAll('.rv-retag').forEach((s) => s.addEventListener('click', async () => {
-    const id = Number(s.dataset.ann);
-    const cur = s.dataset.cur || '';
+  stage.querySelectorAll('.rv-retag').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = Number(btn.dataset.ann);
+    const cur = btn.dataset.cur || '';
     const input = prompt('概念标签（多个用逗号分隔，留空清除）：', cur);
     if (input == null) return;
     const list = input.split(/[,，]/).map((c) => c.trim()).filter(Boolean);
     try {
       await api.setAnnotationConcepts(id, list);
-      await openKnowledgeView(); // 重开刷新
+      await renderKnowledgeView(stage);
     } catch (err) { alert('保存失败：' + (err.message || err)); }
   }));
+}
+
+export async function openKnowledgeView() {
+  if (overlay) return;
+  triggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  overlay = document.createElement('div');
+  overlay.id = 'rview-overlay';
+  overlay.tabIndex = -1;
+  prepareDialog(overlay, '知识视角');
+  overlay.innerHTML = `
+    <div class="show-topbar">
+      <button type="button" class="show-back" id="rv-close">← 返回书架</button>
+      <span class="show-title">知 识 视 角</span>
+      <span class="show-topbar-spacer"></span>
+    </div>
+    <div id="rv-stage"><div class="sc-loading">正在编织知识网络…</div></div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#rv-close').addEventListener('click', closeKnowledgeView);
+  trapCleanup = trapFocus(overlay, { onEscape: closeKnowledgeView });
+  overlay.focus({ preventScroll: true });
+  const stage = overlay.querySelector('#rv-stage');
+  await renderKnowledgeView(stage);
 }

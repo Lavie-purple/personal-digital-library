@@ -16,7 +16,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "better-sqlite3": "^13.0.3",
-    "fast-xml-parser": "^5.11.1",
+    "fast-xml-parser": "^5.12.1",
     "pdfjs-dist": "^6.3.289"
   },
   "devDependencies": {

@@ -1,0 +1,632 @@
+import { api } from './api.js';
+import { escapeHtml, prepareDialog, trapFocus } from './ui.js';
+
+// ── 标注系统（EPUB 选中文本 → 浮出菜单 → 保存 → 高亮渲染）──
+
+/** 收集根内可见文本节点（已在 mark 内的跳过，防止重复包裹）。 */
+function collectTextNodes(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest('mark')
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  return nodes;
+}
+
+/**
+ * 跨节点文本匹配包裹：把 needle 在 root 文本流中的每处命中（可跨元素边界）包上 <mark>。
+ * 流程：拼流定位 → 映射回节点区间 → 同节点区间按起点倒序包裹（拆分不影响更早偏移）。
+ * 跨元素命中的后续段带 data-hid 同组标记；返回每处命中的首个 mark（锚点，DOM 顺序）。
+ */
+function wrapTextMatches(root, needle, { className = 'pdl-hit', caseInsensitive = false, maxHits = 500 } = {}) {
+  if (!needle) return [];
+  const nodes = collectTextNodes(root);
+  const spans = [];
+  let stream = '';
+  for (const n of nodes) {
+    spans.push({ node: n, start: stream.length });
+    stream += n.nodeValue;
+  }
+  const hay = caseInsensitive ? stream.toLowerCase() : stream;
+  const ned = caseInsensitive ? needle.toLowerCase() : needle;
+  const ranges = [];
+  let from = 0;
+  while (ranges.length < maxHits) {
+    const idx = hay.indexOf(ned, from);
+    if (idx < 0) break;
+    ranges.push([idx, idx + ned.length]);
+    from = idx + ned.length;
+  }
+  const jobs = new Map();
+  ranges.forEach(([rs, re], hid) => {
+    for (const span of spans) {
+      const s = Math.max(rs, span.start);
+      const e = Math.min(re, span.start + span.node.nodeValue.length);
+      if (s >= e) continue;
+      if (!jobs.has(span.node)) jobs.set(span.node, []);
+      jobs.get(span.node).push({ s: s - span.start, e: e - span.start, hid });
+    }
+  });
+  for (const [node, segs] of jobs) {
+    segs.sort((a, b) => b.s - a.s);
+    for (const seg of segs) {
+      try {
+        const r = document.createRange();
+        r.setStart(node, seg.s);
+        r.setEnd(node, seg.e);
+        const m = document.createElement('mark');
+        m.className = className;
+        m.dataset.hid = seg.hid;
+        r.surroundContents(m);
+      } catch { /* 包裹失败的段跳过 */ }
+    }
+  }
+  const firstClass = className.split(' ')[0];
+  return ranges.map((_, hid) => root.querySelector(`mark.${firstClass}[data-hid="${hid}"]`)).filter(Boolean);
+}
+
+/** 把已保存的高亮/笔记标注渲染到正文（支持跨元素选区）；同一文本多处出现时取首处。 */
+async function applyAnnotationHighlights(content, bookId) {
+  let annotations;
+  try { annotations = (await api.listAnnotations(bookId)) || []; } catch { return; }
+  const marks = annotations.filter((a) => (a.type === 'highlight' || a.type === 'note') && a.selected_text);
+  for (const ann of marks) {
+    const anchor = wrapTextMatches(content, ann.selected_text, {
+      className: ann.type === 'note' ? 'pdl-hl pdl-hl-note' : 'pdl-hl',
+      maxHits: 1,
+    })[0];
+    if (anchor) {
+      anchor.dataset.annId = ann.id;
+      if (ann.content) anchor.title = `笔记：${ann.content}`;
+    }
+  }
+}
+
+function setupAnnotationMenu(overlay, content, data) {
+  const menu = document.createElement('div');
+  menu.id = 'ann-menu';
+  menu.className = 'ann-menu';
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', '标注操作');
+  menu.innerHTML = ['复制', '高亮', '笔记', '书签']
+    .map((a) => `<button type="button" class="ann-act" role="menuitem" data-a="${a}">${a}</button>`).join('');
+  document.body.appendChild(menu);
+
+  let selData = null;
+  content.addEventListener('mouseup', () => {
+    setTimeout(() => {
+      const sel = window.getSelection();
+      const text = sel.toString().trim();
+      if (!text || text.length < 2) { menu.style.display = 'none'; return; }
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      menu.style.left = Math.max(10, rect.left + rect.width / 2 - 60) + 'px';
+      menu.style.top = (rect.top - 42) + 'px';
+      menu.style.display = 'flex';
+      selData = { text, sectionIndex: getVisibleSection(content) };
+    }, 50);
+  });
+  const onDocMouseDown = (e) => {
+    if (!menu.contains(e.target)) menu.style.display = 'none';
+  };
+  document.addEventListener('mousedown', onDocMouseDown);
+
+  menu.addEventListener('click', async (e) => {
+    const act = e.target.closest('[data-a]')?.dataset.a;
+    if (!act || !selData) return;
+    const locator = { kind: 'epub', sectionIndex: selData.sectionIndex, charOffset: 0, anchorText: selData.text.slice(0, 32) };
+    if (act === '复制') {
+      navigator.clipboard.writeText(selData.text);
+    } else if (act === '高亮') {
+      await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'highlight', selectedText: selData.text, locator, color: 'yellow' });
+      await applyAnnotationHighlights(content, data.bookId);
+    } else if (act === '笔记') {
+      const note = prompt('笔记内容：');
+      if (note) {
+        await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'note', content: note, selectedText: selData.text, locator });
+        await applyAnnotationHighlights(content, data.bookId);
+      }
+    } else if (act === '书签') {
+      await api.addAnnotation({ bookId: data.bookId, fileId: data.fileId, type: 'bookmark', locator });
+    }
+    menu.style.display = 'none';
+    window.getSelection().removeAllRanges();
+  });
+
+  return () => {
+    document.removeEventListener('mousedown', onDocMouseDown);
+    menu.remove();
+  };
+}
+
+// ── 阅读器 ──
+let readerSession = null;
+
+export function openReaderView(bookId, { onClosed } = {}) {
+  api.openReader(bookId).then((data) => {
+    readerSession = { handle: data.handle, sessionId: data.sessionId, format: data.format };
+    renderReaderOverlay({ ...data, onClosed });
+  }).catch((err) => {
+    alert(`打开阅读器失败：${err.message || err}`);
+  });
+}
+
+function renderReaderOverlay(data) {
+  const appNight = document.documentElement.dataset.theme === 'night';
+  const dark = data.format === 'pdf' ? true : appNight;
+  const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const overlay = document.createElement('div');
+  overlay.id = 'reader-overlay';
+  overlay.className = `reader-overlay ${dark ? 'r-theme-dark' : 'r-theme-light'}`;
+  overlay.tabIndex = -1;
+  prepareDialog(overlay, `阅读：${data.title || '未命名'}`);
+  overlay.innerHTML = `
+    <div class="r-bar">
+      <button type="button" class="r-btn" id="r-back">← 返回书架</button>
+      <span class="r-title">${escapeHtml(data.title)}</span>
+      <div class="r-acts">
+        <button type="button" class="r-btn" id="r-search-toggle">搜索</button>
+        ${data.toc && data.toc.length ? '<button type="button" class="r-btn" id="r-toc-toggle">目录</button>' : ''}
+        <button type="button" class="r-btn" id="r-theme-toggle" aria-label="切换阅读主题">${dark ? '☀' : '☾'}</button>
+        <span id="r-pct">${data.progress ? (data.progress / 100).toFixed(1) + '%' : '0%'}</span>
+      </div>
+    </div>
+    <div class="r-search" id="r-search">
+      <input type="text" placeholder="文内搜索…" aria-label="文内搜索" />
+      <span class="rs-count" aria-live="polite"></span>
+      <button type="button" class="rs-prev" title="上一处（Shift+Enter）" aria-label="上一处">↑</button>
+      <button type="button" class="rs-next" title="下一处（Enter）" aria-label="下一处">↓</button>
+      <button type="button" class="rs-close" title="关闭（Esc）" aria-label="关闭搜索">✕</button>
+      <div class="rs-list"></div>
+    </div>
+    <div class="r-body-row">
+      ${data.toc && data.toc.length ? `<div class="r-toc" id="r-toc">${data.toc.map((t, i) =>
+        `<button type="button" class="r-toc-item" data-sec="${t.locator.sectionIndex ?? 0}" style="padding-left:${8 + t.level * 16}px">${escapeHtml(t.title || '第' + (i + 1) + '节')}</button>`
+      ).join('')}</div>` : ''}
+      <div class="r-content" id="r-content">
+        <div class="r-loading">正在加载…</div>
+      </div>
+    </div>
+    <div class="r-bot">
+      <span>${escapeHtml(data.format.toUpperCase())}</span>
+      <div class="bar"><i id="r-bar" style="width:${data.progress / 100}%"></i></div>
+      <span id="r-loc">${data.resume ? '已恢复 ' + (data.progress / 100).toFixed(1) + '%' : '新读'}</span>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay._trigger = trigger;
+  overlay._onClosed = typeof data.onClosed === 'function' ? data.onClosed : null;
+
+  const content = overlay.querySelector('#r-content');
+  const barEl = overlay.querySelector('#r-bar');
+  const pctEl = overlay.querySelector('#r-pct');
+  const locEl = overlay.querySelector('#r-loc');
+
+  if (data.format === 'epub' && data.sections) {
+    overlay._annCleanup = setupAnnotationMenu(overlay, content, data);
+    content.innerHTML = `<div class="r-inner">${data.sections.map(s => s.html).join('<hr class="r-sep">')}</div>`;
+    applyAnnotationHighlights(content, data.bookId);
+  } else if (data.format === 'txt') {
+    content.innerHTML = `<div class="r-inner"><pre class="r-pre">正在加载文本…</pre></div>`;
+    // TXT 文本经 IPC 读取（白名单校验在主进程）
+    api.readTextFile(data.filePath).then((text) => {
+      const pre = content.querySelector('pre');
+      if (pre) pre.textContent = text;
+      if (data.resume && data.position) scrollToRatio(data.position.charOffset / (data.position.totalChars || 1));
+    }).catch((err) => {
+      const pre = content.querySelector('pre');
+      if (pre) pre.textContent = `文本加载失败：${err.message || err}\n路径：${data.filePath}`;
+    });
+  } else if (data.format === 'pdf') {
+    content.innerHTML = `<div class="r-loading">正在加载 PDF…</div>`;
+    import('./vendor/pdf.mjs').then(async (pdfjsLib) => {
+      try {
+        const workerUrl = new URL('./vendor/pdf.worker.mjs', window.location.href).href;
+        const worker = new Worker(workerUrl, { type: 'module' });
+        pdfjsLib.GlobalWorkerOptions.workerPort = worker;
+      } catch (wErr) {
+        console.warn('Worker setup failed, using main thread:', wErr.message);
+      }
+      const url = `pdl-file://${encodeURIComponent(data.filePath)}`;
+      let pdfDoc;
+      try {
+        const pdfData = await window.pdl.readPdfFile(data.filePath);
+        pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(pdfData) }).promise;
+      } catch (loadErr) {
+        content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">PDF 加载失败</div><div class="hint">${escapeHtml(loadErr.message || loadErr)}<br>路径: ${escapeHtml(data.filePath)}<br>URL: ${escapeHtml(url.slice(0, 80))}…</div></div></div>`;
+        return;
+      }
+      const totalPages = pdfDoc.numPages;
+      let currentPage = data.resume && data.position ? Math.max(1, Math.min(totalPages, data.position.page || 1)) : 1;
+      console.log('[PDF restore] resume:', data.resume, '| position:', JSON.stringify(data.position), '| → page', currentPage, '/', totalPages);
+
+      const dual = window.innerWidth >= 1440;
+      content.innerHTML = `
+        <div class="pdf-stage">
+          <div class="pdf-spread">
+            ${dual ? '<canvas id="pdf-canvas2" class="pdf-canvas"></canvas>' : ''}
+            <canvas id="pdf-canvas" class="pdf-canvas"></canvas>
+          </div>
+        </div>
+        <div class="pdf-pager">
+          <button type="button" class="pdf-nav" id="pdf-prev">← 上一页</button>
+          <span id="pdf-page" class="pdf-page"></span>
+          <button type="button" class="pdf-nav" id="pdf-next">下一页 →</button>
+        </div>`;
+
+      const canvas = content.querySelector('#pdf-canvas');
+      const canvas2 = content.querySelector('#pdf-canvas2');
+      const pageEl = content.querySelector('#pdf-page');
+
+      const renderTasks = new WeakMap();
+      let viewSeq = 0;
+      function fitScale(base) {
+        const box = content.getBoundingClientRect();
+        const availW = dual ? (box.width - 40 - 16) / 2 : box.width - 40;
+        const availH = box.height - 10 - 70;
+        return Math.max(0.2, Math.min(availW / base.width, availH / base.height));
+      }
+
+      async function renderTo(cv, pageNum, seq) {
+        const page = await pdfDoc.getPage(pageNum);
+        if (seq !== undefined && seq !== viewSeq) return null;
+        const base = page.getViewport({ scale: 1 });
+        const fit = fitScale(base);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const vp = page.getViewport({ scale: fit * dpr });
+        const prevTask = renderTasks.get(cv);
+        if (prevTask) { try { prevTask.cancel(); } catch { /* 已结束 */ } }
+        cv.width = Math.max(1, Math.round(vp.width));
+        cv.height = Math.max(1, Math.round(vp.height));
+        cv.style.width = Math.round(base.width * fit) + 'px';
+        cv.style.height = Math.round(base.height * fit) + 'px';
+        cv.style.display = '';
+        const task = page.render({ canvasContext: cv.getContext('2d'), viewport: vp });
+        renderTasks.set(cv, task);
+        try {
+          await task.promise;
+        } catch (err) {
+          if (err && err.name === 'RenderingCancelledException') return null;
+          throw err;
+        } finally {
+          if (renderTasks.get(cv) === task) renderTasks.delete(cv);
+        }
+        return base;
+      }
+
+      async function showPage(num, { silent = false } = {}) {
+        if (num < 1 || num > totalPages) return;
+        currentPage = num;
+        const seq = ++viewSeq;
+        const base = await renderTo(canvas, num, seq);
+        if (!base || seq !== viewSeq) return;
+        pageEl.textContent = `${num} / ${totalPages}`;
+        barEl.style.width = ((num / totalPages) * 100) + '%';
+        pctEl.textContent = Math.round((num / totalPages) * 100) + '%';
+        if (silent) return;
+        if (num === 1 && data.bookId && window.pdl?.saveCover) {
+          try {
+            const tc = document.createElement('canvas');
+            tc.width = 256;
+            tc.height = Math.round(256 * base.height / base.width);
+            tc.getContext('2d').drawImage(canvas, 0, 0, tc.width, tc.height);
+            const b64 = tc.toDataURL('image/jpeg', 0.75);
+            window.pdl.saveCover(data.bookId, b64).catch(() => {});
+          } catch { /* 封面截取失败不阻断阅读 */ }
+        }
+        api.saveReaderProgress(data.handle, { page: num }).catch(() => {});
+      }
+
+      const spreadCount = 1 + Math.ceil((totalPages - 1) / 2);
+      const spreadIndexFor = (p) => (p <= 1 ? 0 : Math.floor(p / 2));
+      let curSpread = 0;
+      if (data.resume && data.position && data.position.page) {
+        curSpread = spreadIndexFor(Math.max(1, Math.min(totalPages, data.position.page)));
+      }
+
+      async function showSpread(i, { silent = false } = {}) {
+        i = Math.max(0, Math.min(spreadCount - 1, i));
+        curSpread = i;
+        const left = i === 0 ? null : 2 * i;
+        const right = i === 0 ? 1 : (2 * i + 1 <= totalPages ? 2 * i + 1 : null);
+        const seq = ++viewSeq;
+        let baseRight = null;
+        if (right) {
+          baseRight = await renderTo(canvas, right, seq);
+          if (!baseRight || seq !== viewSeq) return;
+        } else {
+          canvas.style.display = 'none';
+        }
+        if (left) {
+          const baseLeft = await renderTo(canvas2, left, seq);
+          if (!baseLeft || seq !== viewSeq) return;
+        } else if (canvas2) {
+          canvas2.width = canvas.width;
+          canvas2.height = canvas.height;
+          canvas2.style.width = canvas.style.width;
+          canvas2.style.height = canvas.style.height;
+          canvas2.style.display = '';
+          canvas2.style.background = '#ffffff';
+          canvas2.getContext('2d').clearRect(0, 0, canvas2.width, canvas2.height);
+        }
+        currentPage = left ?? right;
+        pageEl.textContent = left ? `${left}–${right ?? left} / ${totalPages}` : `${right} / ${totalPages}`;
+        const progressPage = right ?? left;
+        barEl.style.width = ((progressPage / totalPages) * 100) + '%';
+        pctEl.textContent = Math.round((progressPage / totalPages) * 100) + '%';
+        if (silent) return;
+        if (i === 0 && data.bookId && baseRight && window.pdl?.saveCover) {
+          try {
+            const tc = document.createElement('canvas');
+            tc.width = 256;
+            tc.height = Math.round(256 * baseRight.height / baseRight.width);
+            tc.getContext('2d').drawImage(canvas, 0, 0, tc.width, tc.height);
+            const b64 = tc.toDataURL('image/jpeg', 0.75);
+            window.pdl.saveCover(data.bookId, b64).catch(() => {});
+          } catch { /* 封面截取失败不阻断阅读 */ }
+        }
+        api.saveReaderProgress(data.handle, { page: currentPage }).catch(() => {});
+      }
+
+      const navPrev = () => (dual ? showSpread(curSpread - 1) : showPage(currentPage - 1));
+      const navNext = () => (dual ? showSpread(curSpread + 1) : showPage(currentPage + 1));
+      content.querySelector('#pdf-prev').onclick = navPrev;
+      content.querySelector('#pdf-next').onclick = navNext;
+      overlay._pdfShowPage = (n) => (dual ? showSpread(spreadIndexFor(n)) : showPage(n));
+      overlay._pdfKey = (e) => {
+        if (e.key === 'ArrowLeft') navPrev();
+        if (e.key === 'ArrowRight') navNext();
+      };
+      document.addEventListener('keydown', overlay._pdfKey);
+
+      let resizeTimer = null;
+      overlay._resizeHandler = () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (!overlay.isConnected) return;
+          if (dual) showSpread(curSpread, { silent: true });
+          else showPage(currentPage, { silent: true });
+        }, 150);
+      };
+      window.addEventListener('resize', overlay._resizeHandler);
+
+      if (dual) {
+        await showSpread(curSpread);
+      } else {
+        await showPage(currentPage);
+      }
+
+      indexPdfFullText(data, pdfDoc);
+    }).catch((err) => {
+      content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">PDF 加载失败</div><div class="hint">${escapeHtml(err.message || err)}</div></div></div>`;
+    });
+  } else {
+    content.innerHTML = `<div class="r-inner"><div class="r-error"><div class="msg">${escapeHtml(data.format.toUpperCase())} 格式暂不支持</div><div class="hint">当前版本支持 TXT · EPUB · PDF</div></div></div>`;
+  }
+
+  setupReaderSearch(overlay, content, data);
+  overlay.querySelector('#r-search-toggle').onclick = () => overlay._searchOpen();
+  overlay._searchKey = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      e.preventDefault();
+      overlay._searchOpen();
+    }
+  };
+  document.addEventListener('keydown', overlay._searchKey);
+
+  if (data.format === 'epub' && data.resume && data.position) {
+    requestAnimationFrame(() => {
+      const sec = data.position.sectionIndex || 0;
+      const target = content.querySelectorAll('.r-inner > *')[sec] || content;
+      if (target) target.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  let saveTimer = null;
+  content.addEventListener('scroll', () => {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      const ratio = content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight);
+      if (data.format === 'pdf') return;
+      const payload = data.format === 'epub'
+        ? { ratio, sectionIndex: getVisibleSection(content) }
+        : { ratio };
+      api.saveReaderProgress(data.handle, payload).then((r) => {
+        if (r && r.progress != null) {
+          barEl.style.width = (r.progress / 100) + '%';
+          pctEl.textContent = (r.progress / 100).toFixed(1) + '%';
+        }
+      }).catch(() => {});
+    }, 3000);
+  });
+
+  overlay.querySelector('#r-back').onclick = () => closeReaderView(data);
+
+  const tocToggle = overlay.querySelector('#r-toc-toggle');
+  const tocPanel = overlay.querySelector('#r-toc');
+  if (tocToggle && tocPanel) {
+    tocToggle.setAttribute('aria-expanded', 'false');
+    tocToggle.onclick = () => {
+      const open = tocPanel.classList.toggle('open');
+      tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    tocPanel.querySelectorAll('.r-toc-item').forEach((item) => {
+      item.onclick = () => {
+        const sec = Number(item.dataset.sec);
+        const target = content.querySelectorAll('.r-inner > *')[sec];
+        if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        tocPanel.classList.remove('open');
+        tocToggle.setAttribute('aria-expanded', 'false');
+      };
+    });
+  }
+
+  const themeToggle = overlay.querySelector('#r-theme-toggle');
+  if (themeToggle) {
+    themeToggle.onclick = () => {
+      overlay.classList.toggle('r-theme-dark');
+      overlay.classList.toggle('r-theme-light');
+      const isDark = overlay.classList.contains('r-theme-dark');
+      themeToggle.textContent = isDark ? '☀' : '☾';
+      themeToggle.setAttribute('aria-label', isDark ? '切换为浅色阅读主题' : '切换为深色阅读主题');
+    };
+  }
+
+  overlay._trapCleanup = trapFocus(overlay, {
+    onEscape: () => {
+      if (overlay._searchState && overlay._searchState.open) overlay._searchClose();
+      else closeReaderView(data);
+    },
+  });
+  overlay.focus({ preventScroll: true });
+}
+
+/** PDF 全文回填：逐页 getTextContent 后经 IPC 入 fts_fulltext；已索引/提取中则跳过。 */
+const _pdfIndexing = new Set();
+async function indexPdfFullText(data, pdfDoc) {
+  if (!data.fileId || _pdfIndexing.has(data.fileId)) return;
+  _pdfIndexing.add(data.fileId);
+  try {
+    if (await window.pdl.hasFullText(data.fileId)) return;
+    let text = '';
+    for (let i = 1; i <= pdfDoc.numPages; i++) {
+      try {
+        const page = await pdfDoc.getPage(i);
+        const tc = await page.getTextContent();
+        text += tc.items.map((it) => it.str).join(' ') + '\n';
+      } catch { /* 单页提取失败跳过 */ }
+      if (text.length > 2000000) break;
+    }
+    if (text.trim()) await window.pdl.indexFullText({ bookId: data.bookId, fileId: data.fileId, text });
+  } catch { /* 回填失败不阻断阅读 */ }
+  finally { _pdfIndexing.delete(data.fileId); }
+}
+
+// ── 阅读器文内搜索（文本格式 DOM 直搜高亮；PDF 走主进程检索 + 页跳转）──
+
+function setupReaderSearch(overlay, content, data) {
+  const bar = overlay.querySelector('#r-search');
+  if (!bar) return;
+  const input = bar.querySelector('input');
+  const countEl = bar.querySelector('.rs-count');
+  const listEl = bar.querySelector('.rs-list');
+  const state2 = { hits: [], idx: -1, open: false };
+  const isPdf = data.format === 'pdf';
+  overlay._searchState = state2;
+
+  function clearTextHits() {
+    content.querySelectorAll('mark.pdl-hit').forEach((m) => {
+      const parent = m.parentNode;
+      if (!parent) return;
+      parent.replaceChild(document.createTextNode(m.textContent), m);
+      parent.normalize();
+    });
+    state2.hits = [];
+    state2.idx = -1;
+  }
+
+  function focusHit(i) {
+    if (!state2.hits.length) return;
+    state2.idx = (i + state2.hits.length) % state2.hits.length;
+    content.querySelectorAll('mark.pdl-hit.on').forEach((m) => m.classList.remove('on'));
+    content.querySelectorAll(`mark.pdl-hit[data-hid="${state2.idx}"]`).forEach((m) => m.classList.add('on'));
+    const anchor = state2.hits[state2.idx];
+    if (anchor) anchor.scrollIntoView({ block: 'center' });
+    countEl.textContent = `${state2.idx + 1} / ${state2.hits.length}`;
+  }
+
+  async function runSearch() {
+    const q = input.value.trim();
+    clearTextHits();
+    countEl.textContent = '';
+    listEl.innerHTML = '';
+    if (!q) return;
+    if (isPdf) {
+      const results = await api.searchInReader(data.handle, q, 100).catch(() => []);
+      countEl.textContent = `${results.length} 处`;
+      listEl.innerHTML = results.length
+        ? results.slice(0, 20).map((r) =>
+            `<button type="button" class="rs-item" data-page="${r.locator.page}"><b>第 ${r.locator.page} 页</b> ${escapeHtml(r.snippet)}</button>`).join('')
+        : '<div class="rs-item rs-empty">无命中</div>';
+      listEl.querySelectorAll('[data-page]').forEach((item) => {
+        item.onclick = () => {
+          overlay._pdfShowPage?.(Number(item.dataset.page));
+          countEl.textContent = `第 ${item.dataset.page} 页`;
+        };
+      });
+    } else {
+      state2.hits = wrapTextMatches(content, q, { className: 'pdl-hit', caseInsensitive: true, maxHits: 500 });
+      countEl.textContent = state2.hits.length ? `${state2.hits.length} 处` : '无命中';
+      if (state2.hits.length) focusHit(0);
+    }
+  }
+
+  function openSearch() {
+    state2.open = true;
+    bar.classList.add('open');
+    input.focus();
+    input.select();
+  }
+
+  function closeSearch() {
+    state2.open = false;
+    bar.classList.remove('open');
+    clearTextHits();
+    input.value = '';
+    countEl.textContent = '';
+    listEl.innerHTML = '';
+  }
+
+  bar.querySelector('.rs-close').onclick = closeSearch;
+  bar.querySelector('.rs-next').onclick = () => state2.hits.length && focusHit(state2.idx + 1);
+  bar.querySelector('.rs-prev').onclick = () => state2.hits.length && focusHit(state2.idx - 1);
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') closeSearch();
+    else if (e.key === 'Enter') {
+      if (e.shiftKey) focusHit(state2.idx - 1);
+      else if (state2.hits.length) focusHit(state2.idx + 1);
+      else runSearch();
+    }
+  });
+  let debounce = null;
+  input.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(runSearch, 350);
+  });
+  overlay._searchOpen = openSearch;
+  overlay._searchClose = closeSearch;
+}
+
+function getVisibleSection(content) {
+  const children = content.querySelectorAll('.r-inner > *');
+  for (let i = children.length - 1; i >= 0; i--) {
+    if (children[i].getBoundingClientRect().top < window.innerHeight / 2) return i;
+  }
+  return 0;
+}
+
+function scrollToRatio(ratio) {
+  const content = document.querySelector('#r-content');
+  if (content) content.scrollTop = ratio * (content.scrollHeight - content.clientHeight);
+}
+
+function closeReaderView(data) {
+  const overlay = document.getElementById('reader-overlay');
+  if (!overlay) return;
+  const content = overlay.querySelector('#r-content');
+  const ratio = content ? content.scrollTop / Math.max(1, content.scrollHeight - content.clientHeight) : 0;
+  const payload = data.format === 'pdf' ? null : data.format === 'epub' ? { ratio, sectionIndex: getVisibleSection(content) } : { ratio };
+  api.closeReader(data.handle, data.sessionId, payload).catch(() => {});
+  document.removeEventListener('keydown', overlay._searchKey);
+  if (overlay._pdfKey) document.removeEventListener('keydown', overlay._pdfKey);
+  if (overlay._resizeHandler) window.removeEventListener('resize', overlay._resizeHandler);
+  if (typeof overlay._trapCleanup === 'function') overlay._trapCleanup();
+  if (typeof overlay._annCleanup === 'function') overlay._annCleanup();
+  const trigger = overlay._trigger;
+  const onClosed = overlay._onClosed;
+  overlay.remove();
+  readerSession = null;
+  if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
+  if (typeof onClosed === 'function') onClosed();
+}

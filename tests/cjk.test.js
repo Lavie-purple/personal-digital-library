@@ -34,5 +34,7 @@ test('CJK 搜索端到端：unicode61 下中文部分词从未生效 → 现在�
   assert.equal(svc.searchBooks('金圣荣').length, 1);
   assert.equal(svc.searchBooks('不存在词ZZZ').length, 0);
   assert.equal(svc.searchFullText('滤镜').length, 1, '全文中文部分词必须命中');
+  const hit = svc.searchFullText('滤镜')[0];
+  assert.equal(hit.title, '心理学掌控世界', '全文命中必须带书名（JOIN book）');
   db.close();
 });

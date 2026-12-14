@@ -6,51 +6,57 @@
  * 数据源：libraryStats / dailySeries / formatDistribution / listCategories / health（全部已有服务）。
  */
 
-import { api, STATUS_ZH } from './api.js';
+import { api } from './api.js';
+import { escapeHtml, prepareDialog, trapFocus } from './ui.js';
 
 let overlay = null;
-let keyHandler = null;
+let trapCleanup = null;
+let triggerEl = null;
 
 const fmtMin = (ms) => (ms >= 3600000 ? (ms / 3600000).toFixed(1) + ' 小时' : Math.round(ms / 60000) + ' 分钟');
 
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
 function kpi(label, value, warn) {
-  return `<div class="qv-kpi${warn ? ' qv-warn' : ''}"><b>${esc(String(value))}</b><span>${esc(label)}</span></div>`;
+  return `<div class="qv-kpi${warn ? ' qv-warn' : ''}"><b>${escapeHtml(String(value))}</b><span>${escapeHtml(label)}</span></div>`;
 }
 
 function barRow(label, pct, valueText, color) {
   return `<div class="qv-bar-row">
-    <span class="qv-bar-label">${esc(label)}</span>
+    <span class="qv-bar-label">${escapeHtml(label)}</span>
     <div class="qv-bar-track"><i style="width:${Math.max(2, Math.min(100, pct))}%; background:${color || 'var(--accent)'}"></i></div>
-    <span class="qv-bar-val">${esc(valueText)}</span>
+    <span class="qv-bar-val">${escapeHtml(valueText)}</span>
   </div>`;
 }
 
 export function closeDataView() {
   if (!overlay) return;
-  document.removeEventListener('keydown', keyHandler);
+  if (trapCleanup) {
+    try { trapCleanup(); } catch { /* 已清理 */ }
+    trapCleanup = null;
+  }
   overlay.remove();
   overlay = null;
+  if (triggerEl && triggerEl.isConnected) triggerEl.focus({ preventScroll: true });
+  triggerEl = null;
 }
 
 export async function openDataView() {
   if (overlay) return;
+  triggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   overlay = document.createElement('div');
   overlay.id = 'qview-overlay';
+  overlay.tabIndex = -1;
+  prepareDialog(overlay, '数据视角');
   overlay.innerHTML = `
     <div class="show-topbar">
-      <span id="qv-close">← 返回书架</span>
+      <button type="button" class="show-back" id="qv-close">← 返回书架</button>
       <span class="show-title">数 据 视 角</span>
-      <span style="width:120px"></span>
+      <span class="show-topbar-spacer"></span>
     </div>
     <div id="qv-stage"><div class="sc-loading">正在汇总…</div></div>`;
   document.body.appendChild(overlay);
   overlay.querySelector('#qv-close').addEventListener('click', closeDataView);
-  keyHandler = (e) => { if (e.key === 'Escape') closeDataView(); };
-  document.addEventListener('keydown', keyHandler);
+  trapCleanup = trapFocus(overlay, { onEscape: closeDataView });
+  overlay.focus({ preventScroll: true });
 
   const stage = overlay.querySelector('#qv-stage');
   let stats, daily, formats, cats, health;
@@ -63,15 +69,15 @@ export async function openDataView() {
       api.getHealth(),
     ]);
   } catch (err) {
-    stage.innerHTML = `<div class="sc-loading">数据加载失败：${esc(err.message || err)}</div>`;
+    stage.innerHTML = `<div class="sc-loading">数据加载失败：${escapeHtml(err.message || err)}</div>`;
     return;
   }
 
   const maxDaily = Math.max(1, ...daily.map((d) => d.ms));
   const trend = daily.map((d) => {
     const h = Math.max(2, Math.round((d.ms / maxDaily) * 120));
-    const label = d.date.slice(5);
-    return `<div class="qv-trend-col" title="${label} · ${fmtMin(d.ms)}"><div class="qv-trend-bar" style="height:${h}px"></div><span>${label.slice(3)}</span></div>`;
+    const label = String(d.date || '').slice(5);
+    return `<div class="qv-trend-col" title="${escapeHtml(label)} · ${escapeHtml(fmtMin(d.ms))}"><div class="qv-trend-bar" style="height:${h}px"></div><span>${escapeHtml(label.slice(3))}</span></div>`;
   }).join('');
 
   const maxCat = Math.max(1, ...cats.map((c) => c.count));
@@ -81,10 +87,10 @@ export async function openDataView() {
 
   const fmtColors = { pdf: '#e05252', epub: '#3b82f6', mobi: '#a855f7', txt: '#8a8a8a' };
   const maxFmt = Math.max(1, ...formats.map((f) => f.n));
-  const fmtBars = formats.map((f) => barRow(f.format.toUpperCase(), (f.n / maxFmt) * 100, f.n + ' 个文件', fmtColors[f.format] || 'var(--accent)')).join('');
+  const fmtBars = formats.map((f) => barRow(String(f.format || '').toUpperCase(), (f.n / maxFmt) * 100, f.n + ' 个文件', fmtColors[f.format] || 'var(--accent)')).join('');
 
   const top5 = stats.topBooks.length
-    ? stats.topBooks.map((b, i) => `<div class="qv-top-row"><span class="qv-top-no">${i + 1}</span><span class="qv-top-t">${esc(b.title)}</span><span>${fmtMin(b.ms)}</span></div>`).join('')
+    ? stats.topBooks.map((b, i) => `<div class="qv-top-row"><span class="qv-top-no">${i + 1}</span><span class="qv-top-t">${escapeHtml(b.title)}</span><span>${escapeHtml(fmtMin(b.ms))}</span></div>`).join('')
     : '<div class="qv-empty">还没有阅读记录</div>';
 
   stage.innerHTML = `

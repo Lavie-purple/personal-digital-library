@@ -33,7 +33,12 @@ export function coverBlock(b, cls) {
   const body = src
     ? `<img src="${src}" alt="" loading="lazy" style="width:100%;height:${h}%;object-fit:cover"/>`
     : `<div style="width:100%;height:${h}%;background:${spineColor(b)};display:flex;align-items:flex-end;padding:8px 6px;font-size:9px;color:rgba(255,255,255,.75)">${esc(b.title || '')}</div>`;
-  return `<div class="${cls}" data-id="${b.id}" title="${esc(b.title)}">${body}</div>`;
+  return `<div class="${cls}" title="${esc(b.title)}">${body}</div>`;
+}
+
+function clickableAttrs(b) {
+  const label = esc(b && b.title ? b.title : '未命名');
+  return `data-id="${b ? Number(b.id) : ''}" role="button" tabindex="0" title="${label}" aria-label="${label}"`;
 }
 
 function zhStatus(b) {
@@ -73,7 +78,11 @@ function renderWall(stage, books) {
     for (const b of books.slice(i, i + perShelf)) {
       const spine = el('div', 'sc-spine', `<i>${esc(b.title || '未命名')}</i>`);
       spine.style.background = spineColor(b);
-      spine.dataset.id = b.id;
+      spine.dataset.id = String(b.id);
+      spine.setAttribute('role', 'button');
+      spine.setAttribute('tabindex', '0');
+      spine.setAttribute('title', b.title || '未命名');
+      spine.setAttribute('aria-label', b.title || '未命名');
       shelf.appendChild(spine);
     }
     wall.appendChild(shelf);
@@ -86,8 +95,8 @@ function renderCoverWall(stage, books) {
   const wall = el('div', 'sc-coverwall');
   stage.appendChild(wall);
   const cell = (b) => {
-    const meta = `<div class="sc-cw-meta"><b>${esc(b.title)}</b><span>${esc(b.author || '佚名')} · ${Math.round((b.progress || 0) / 100)}%</span></div>`;
-    return `<div class="sc-cw-cell" data-id="${b.id}">${coverBlock(b, 'sc-cw-im')}${meta}</div>`;
+    const meta = `<div class="sc-cw-meta"><b>${esc(b.title || '未命名')}</b><span>${esc(b.author || '佚名')} · ${Math.round((b.progress || 0) / 100)}%</span></div>`;
+    return `<div class="sc-cw-cell" ${clickableAttrs(b)}>${coverBlock(b, 'sc-cw-im')}${meta}</div>`;
   };
   // 分批渲染：首批 120 立即上墙，其余每批 120 张延后插入（切换不卡顿）
   const BATCH = 120;
@@ -117,16 +126,25 @@ function renderHero(stage, books, ctx) {
       <div class="sc-hero-k">展 示 · ${heroIdx + 1} / ${books.length}</div>
       <h2>${esc(b.title)}</h2>
       <div class="sc-hero-meta">${esc(b.author || '佚名')} · ${esc(zhStatus(b))} · 已读 ${Math.round((b.progress || 0) / 100)}%</div>
-      <div class="sc-hero-acts"><span class="pri" data-reader="1">打开阅读</span><span data-detail="1">查看详情</span></div>
+      <div class="sc-hero-acts"><button type="button" class="sc-act pri" data-reader="1">打开阅读</button><button type="button" class="sc-act" data-detail="1">查看详情</button></div>
     </div>
     <div class="sc-hero-thumbs">${books.slice(0, 60).map((t, i) =>
-      `<div class="sc-hero-th${i === heroIdx ? ' on' : ''}" data-idx="${i}" data-id="${t.id}">${coverBlock(t, 'sc-th-im')}</div>`).join('')}</div>`;
+      `<div class="sc-hero-th${i === heroIdx ? ' on' : ''}" role="button" tabindex="0" data-idx="${i}" data-id="${Number(t.id)}" aria-label="切换到 ${esc(t.title || '未命名')}" aria-current="${i === heroIdx ? 'true' : 'false'}">${coverBlock(t, 'sc-th-im')}</div>`).join('')}</div>`;
   stage.querySelector('[data-reader]').addEventListener('click', () => ctx.openReader(b.id));
   stage.querySelector('[data-detail]').addEventListener('click', () => ctx.selectBook(b.id));
-  stage.querySelectorAll('.sc-hero-th').forEach((th) => th.addEventListener('click', () => {
-    heroIdx = Number(th.dataset.idx);
-    renderHero(stage, books, ctx);
-  }));
+  stage.querySelectorAll('.sc-hero-th').forEach((th) => {
+    const go = () => {
+      heroIdx = Number(th.dataset.idx);
+      renderHero(stage, books, ctx);
+    };
+    th.addEventListener('click', go);
+    th.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      e.stopPropagation();
+      go();
+    });
+  });
 }
 
 // ── N1 陈列馆 ──
@@ -138,30 +156,29 @@ function renderGallery(stage, books, ctx) {
   stage.innerHTML = `
     <div class="sc-gal">
       <div class="sc-gal-row">${slice.map((b) => `
-        <div class="sc-gal-p" data-id="${b.id}">
+        <div class="sc-gal-p" ${clickableAttrs(b)}>
           <div class="sc-gal-spot"></div>
           ${coverBlock(b, 'sc-gal-b')}
           <div class="sc-gal-ped"></div>
-          <div class="sc-gal-t">${esc(b.title)}</div>
+          <div class="sc-gal-t">${esc(b.title || '未命名')}</div>
           <div class="sc-gal-a">${esc(b.author || '佚名')}</div>
         </div>`).join('')}</div>
-      <div class="sc-gal-nav"><span data-prev="1">‹</span>${slice.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('')}<span data-next="1">›</span></div>
+      <div class="sc-gal-nav"><button type="button" class="sc-gal-btn" data-prev="1" aria-label="上一组">‹</button>${slice.map((_, i) => `<i class="${i === 0 ? 'on' : ''}" aria-hidden="true"></i>`).join('')}<button type="button" class="sc-gal-btn" data-next="1" aria-label="下一组">›</button></div>
     </div>`;
   stage.querySelector('[data-prev]').addEventListener('click', () => { galIdx = Math.max(0, galIdx - 1); renderGallery(stage, books, ctx); });
   stage.querySelector('[data-next]').addEventListener('click', () => { galIdx = Math.min(Math.ceil(books.length / perPage) - 1, galIdx + 1); renderGallery(stage, books, ctx); });
 }
 
 // ── N5 陈列柜 ──
-async function renderCabinet(stage, books) {
+async function renderCabinet(stage, books, ctx) {
   const groups = await groupByCategory(books);
+  if (ctx && ctx.stale && ctx.stale()) return;
   const cabinet = el('div', 'sc-cabinet');
   for (const g of groups) {
     const box = el('div', 'sc-cab-case');
     const spines = g.books.slice(0, 12).map((b) => {
-      const sp = el('div', 'sc-spine', `<i>${esc(b.title || '未命名')}</i>`);
-      sp.style.background = spineColor(b);
-      sp.dataset.id = b.id;
-      return sp.outerHTML;
+      const label = esc(b.title || '未命名');
+      return `<div class="sc-spine" ${clickableAttrs(b)} style="background:${spineColor(b)}"><i>${label}</i></div>`;
     }).join('');
     const more = g.books.length > 12 ? `<span class="sc-cab-more">…其余 ${g.books.length - 12} 本</span>` : '';
     box.appendChild(el('div', 'sc-cab-label', `${esc(g.name)} · ${g.books.length} 本`));
@@ -183,7 +200,7 @@ function renderCarousel(stage, books) {
     const strip = el('div', 'sc-car-strip');
     strip.innerHTML = r.list.slice(0, 10).map((b) => {
       const src = coverSrc(b);
-      return `<div class="sc-car-p" data-id="${b.id}" title="${esc(b.title)}">${src
+      return `<div class="sc-car-p" ${clickableAttrs(b)}>${src
         ? `<img src="${src}" alt="" loading="lazy"/>`
         : `<div style="width:100%;height:100%;background:${spineColor(b)}"></div>`}</div>`;
     }).join('');
@@ -192,8 +209,9 @@ function renderCarousel(stage, books) {
 }
 
 // ── N9 星图 ──
-async function renderStarmap(stage, books) {
+async function renderStarmap(stage, books, ctx) {
   const groups = await groupByCategory(books);
+  if (ctx && ctx.stale && ctx.stale()) return;
   const wrap = el('div', 'sc-starmap');
   const palette = ['#f59e0b', '#6aa5ff', '#4ade80', '#f472b6', '#a78bfa', '#e8d9b0'];
   const single = groups.length === 1; // 无分类数据时：星星铺满全屏而不是缩在一个星域位
@@ -208,7 +226,7 @@ async function renderStarmap(stage, books) {
       const dx = single ? 8 + ((b.id * 37) % 80) : ((b.id * 37) % 14) - 7;
       const dy = single ? 16 + ((b.id * 53) % 58) : ((b.id * 53) % 10) - 5;
       const size = single ? 5 + (b.id % 4) * 3 : 6 + (b.id % 3) * 3;
-      html += `<div class="sc-sm-star" data-id="${b.id}" title="${esc(b.title)}" style="left:${dx}%; top:${dy}%; width:${size}px; height:${size}px; background:${palette[gi % palette.length]}"></div>`;
+      html += `<div class="sc-sm-star" ${clickableAttrs(b)} style="left:${dx}%; top:${dy}%; width:${size}px; height:${size}px; background:${palette[gi % palette.length]}"></div>`;
     });
   });
   const hint = single
@@ -229,7 +247,7 @@ function renderDarkroom(stage, books) {
     for (const b of list) {
       const frame = el('div', 'sc-dk-fr');
       frame.innerHTML = `<div class="sc-dk-holes">${'<i></i>'.repeat(8)}</div>`
-        + `<div class="sc-dk-shot" data-id="${b.id}" style="background:linear-gradient(150deg, ${spineColor(b)}, #d8d8d8)"><span>${esc((b.title || '').slice(0, 8))}</span></div>`
+        + `<div class="sc-dk-shot" ${clickableAttrs(b)} style="background:linear-gradient(150deg, ${spineColor(b)}, #d8d8d8)"><span>${esc((b.title || '').slice(0, 8))}</span></div>`
         + `<div class="sc-dk-cap">${esc((b.title || '').slice(0, 12))} · ${zhStatus(b)}</div>`
         + `<div class="sc-dk-holes">${'<i></i>'.repeat(8)}</div>`;
       frames.appendChild(frame);
@@ -242,17 +260,23 @@ function renderDarkroom(stage, books) {
 }
 
 // ── N15 等距书房（SVG）──
-async function renderIsometric(stage, books) {
+async function renderIsometric(stage, books, ctx) {
   const groups = await groupByCategory(books);
+  if (ctx && ctx.stale && ctx.stale()) return;
   const catGroup = groups.find((g) => g.id != null) || groups[0] || { name: '书柜', books: [] };
   const readingBook = books.find((b) => b.reading_status === 'READING');
   const anyBook = books[0];
   const wrap = el('div', 'sc-iso');
+  const catLabel = `${catGroup.name}书柜 · ${catGroup.books.length} 本`;
+  const readLabel = `正在读 ${readingBook ? '· 1 本' : '· 空'}`;
+  const isoAttrs = (book, label) => (book
+    ? `class="sc-iso-click" data-id="${Number(book.id)}" role="button" tabindex="0" title="${esc(label)}" aria-label="${esc(label)}"`
+    : '');
   wrap.innerHTML = `
     <div class="sc-iso-title"><b>我 的 书 房</b><p>等距视角 · 点击家具走进对应书区</p></div>
     <svg viewBox="0 0 720 470" class="sc-iso-svg">
       <polygon points="360,120 690,290 360,455 30,290" fill="#161a26" stroke="#262d40"/>
-      <g class="sc-iso-click" data-book="${anyBook ? anyBook.id : ''}">
+      <g ${isoAttrs(anyBook, catLabel)}>
         <polygon points="150,235 320,325 320,395 150,305" fill="#241d12"/>
         <polygon points="320,325 410,278 410,348 320,395" fill="#3a2f1e"/>
         <polygon points="150,235 240,188 410,278 320,325" fill="#4a3b26"/>
@@ -263,7 +287,7 @@ async function renderIsometric(stage, books) {
         </g>
         <text x="286" y="372" font-size="12" fill="#94a3b8" text-anchor="middle">${esc(catGroup.name)}书柜 · ${catGroup.books.length} 本</text>
       </g>
-      <g class="sc-iso-click" data-book="${readingBook ? readingBook.id : ''}">
+      <g ${isoAttrs(readingBook, readLabel)}>
         <polygon points="430,300 520,347 520,392 430,345" fill="#1a2436"/>
         <polygon points="520,347 565,324 565,369 520,392" fill="#233043"/>
         <polygon points="430,300 475,277 565,324 520,347" fill="#2c3d58"/>
@@ -273,22 +297,26 @@ async function renderIsometric(stage, books) {
       <circle cx="560" cy="205" r="70" fill="rgba(245,158,11,.07)"/>
       <text x="560" y="248" font-size="12" fill="#94a3b8" text-anchor="middle">收藏</text>
     </svg>`;
-  wrap.querySelectorAll('.sc-iso-click').forEach((g) => g.addEventListener('click', () => {
-    const id = Number(g.dataset.book);
-    if (id) ctx.selectBook(id);
-  }));
   stage.appendChild(wrap);
 }
 
 // ── N16 书塔天际线 ──
-async function renderSkyline(stage, books) {
+async function renderSkyline(stage, books, ctx) {
   const groups = await groupByCategory(books);
+  if (ctx && ctx.stale && ctx.stale()) return;
   const sky = el('div', 'sc-sky');
   for (const g of groups.slice(0, 6)) {
     const tower = el('div', 'sc-sky-tower');
     const bricks = Math.min(g.books.length, 14);
     for (let i = 0; i < bricks; i++) {
-      tower.appendChild(el('div', 'sc-sky-brick', `<span title="${esc(g.books[i].title)}">${esc((g.books[i].title || '').slice(0, 6))}</span>`));
+      const b = g.books[i];
+      const brick = el('div', 'sc-sky-brick', `<span>${esc((b.title || '').slice(0, 6))}</span>`);
+      brick.dataset.id = String(b.id);
+      brick.setAttribute('role', 'button');
+      brick.setAttribute('tabindex', '0');
+      brick.setAttribute('title', b.title || '未命名');
+      brick.setAttribute('aria-label', b.title || '未命名');
+      tower.appendChild(brick);
     }
     tower.appendChild(el('div', 'sc-sky-cap', `<b>${esc(g.name)}</b><span>${g.books.length} 本${g.books.length > bricks ? `（展示前 ${bricks} 层）` : ''}</span>`));
     sky.appendChild(tower);
@@ -298,8 +326,9 @@ async function renderSkyline(stage, books) {
 }
 
 // ── N22 群岛地图 ──
-async function renderArchipelago(stage, books) {
+async function renderArchipelago(stage, books, ctx) {
   const groups = await groupByCategory(books);
+  if (ctx && ctx.stale && ctx.stale()) return;
   const single = groups.length === 1;
   const islands = [
     { cx: 450, cy: 430, path: 'M280,420 Q360,300 520,330 Q650,355 620,480 Q580,590 420,570 Q290,550 280,420 Z' },
@@ -316,29 +345,29 @@ async function renderArchipelago(stage, books) {
     const isl = single
       ? { cx: 720, cy: 380, path: 'M300,300 Q480,180 720,240 Q1000,300 1050,430 Q1080,560 820,620 Q560,670 380,570 Q250,480 300,300 Z' }
       : islands[gi];
-    svg += `<path d="${isl.path}" fill="#d9c48f" stroke="#8c6f3e" stroke-width="2"/>`;
-    svg += `<text x="${isl.cx}" y="${isl.cy - 70}" font-size="${single ? 30 : 20}" fill="#7a5c2e" text-anchor="middle" font-weight="bold">${esc(g.name)} · ${g.books.length}</text>`;
+    svg += `<path d="${isl.path}" fill="#d9c48f" stroke="#5c4322" stroke-width="2"/>`;
+    svg += `<text x="${isl.cx}" y="${isl.cy - 70}" font-size="${single ? 30 : 20}" fill="#4a3718" text-anchor="middle" font-weight="bold">${esc(g.name)} · ${g.books.length}</text>`;
     const cap = single ? 24 : 8;
     const spread = single ? 3.2 : 1;
     g.books.slice(0, cap).forEach((b) => {
       const dx = (((b.id * 41) % 160) - 80) * spread;
       const dy = (((b.id * 67) % 90) - 40) * spread;
       const color = b.reading_status === 'READING' ? '#a33c3c' : '#d4a04a';
-      svg += `<circle class="sc-ar-dot" data-id="${b.id}" cx="${isl.cx + dx}" cy="${isl.cy + dy}" r="6" fill="${color}" style="cursor:pointer"><title>${esc(b.title)}</title></circle>`;
+      const label = esc(b.title || '未命名');
+      svg += `<circle class="sc-ar-dot" data-id="${Number(b.id)}" role="button" tabindex="0" aria-label="${label}" cx="${isl.cx + dx}" cy="${isl.cy + dy}" r="6" fill="${color}"><title>${label}</title></circle>`;
     });
   });
   // 虚线荒原：仅当「未分类」组存在且未被前三座实心岛展示时才画（防重复渲染）
   const unc = groups.find((g) => g.id == null);
   const uncShown = shown.some((g) => g.name === '未分类');
   if (unc && !uncShown) {
-    svg += `<path d="M420,660 Q580,630 700,680 Q760,710 660,750 Q500,780 430,730 Q400,695 420,660 Z" fill="#cbb987" stroke="#8c6f3e" stroke-width="2" stroke-dasharray="6 4"/>`;
-    svg += `<text x="570" y="715" font-size="15" fill="#8c6f3e" text-anchor="middle" font-weight="bold">未分类荒原 · ${unc.books.length} ⚠</text>`;
+    svg += `<path d="M420,660 Q580,630 700,680 Q760,710 660,750 Q500,780 430,730 Q400,695 420,660 Z" fill="#cbb987" stroke="#5c4322" stroke-width="2" stroke-dasharray="6 4"/>`;
+    svg += `<text x="570" y="715" font-size="15" fill="#4a3718" text-anchor="middle" font-weight="bold">未分类荒原 · ${unc.books.length} ⚠</text>`;
   }
   const wrap = el('div', 'sc-ar-map');
   wrap.innerHTML = `<svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">${svg}</svg>
     <div class="sc-ar-title">我的藏书疆域<small>ARCHIPELAGO OF BOOKS · 比例尺 1 : ${books.length || 338}</small></div>
     <div class="sc-ar-hint">点宝藏点开书 · 红点 = 在读${single ? " · 提示：先给书分类，地图会展开成群岛" : " · 虚线岛 = 未分类"}</div>`;
-  wrap.querySelectorAll('.sc-ar-dot').forEach((dot) => dot.addEventListener('click', () => ctx.selectBook(Number(dot.dataset.id))));
   stage.appendChild(wrap);
 }
 

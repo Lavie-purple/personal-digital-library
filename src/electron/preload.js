@@ -14,7 +14,7 @@ const invoke = (channel, payload) =>
   });
 
 contextBridge.exposeInMainWorld('pdl', {
-  appVersion: '0.1.0-stage4',
+  appVersion: '0.1.0',
   // dialog
   pickFolder: () => invoke('dialog:pickFolder'),
   // settings
@@ -77,7 +77,8 @@ contextBridge.exposeInMainWorld('pdl', {
   getBackfillStatus: () => invoke('search:backfillStatus'),
   reindexFullText: () => invoke('search:reindex'),
   startAiBatch: (limit) => invoke('metadata:aiBatch', { limit }),
-  onAiBatchProgress: (listener) => {
+  onAiBatchProgress: (callback) => {
+    const listener = (_event, data) => callback(data);
     ipcRenderer.on('ai-batch-progress', listener);
     return () => ipcRenderer.removeListener('ai-batch-progress', listener);
   },

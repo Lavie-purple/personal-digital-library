@@ -54,9 +54,10 @@ class SearchService {
     if (!match) return [];
     try {
       return this.db.prepare(`
-        SELECT book_id, file_id,
+        SELECT fts_fulltext.book_id, fts_fulltext.file_id, b.title,
                snippet(fts_fulltext, 2, '<mark>', '</mark>', '…', 18) AS snippet
         FROM fts_fulltext
+        JOIN book b ON b.id = fts_fulltext.book_id
         WHERE fts_fulltext MATCH ?
         ORDER BY rank
         LIMIT ?
@@ -96,15 +97,18 @@ class SearchService {
 
   /** 批量回填 EPUB/TXT 全文索引（已有书但未索引的） */
   backfillFullText(libraryIndex) {
-    // 找到 fts_fulltext 中没有的 EPUB/TXT 文件
-    const missing = this.db.prepare(`
+    // fts_fulltext 是 FTS5 虚表，file_id 无索引；LEFT JOIN 会退化成 O(n²) 全表配对（2 万档压测卡死）。
+    // 口径：可用文件与已索引 file_id 各取一次，在内存里做差集（万级内存可忽略）。
+    const available = this.db.prepare(`
       SELECT bf.id AS file_id, bf.book_id, bf.path, bf.format
       FROM book_file bf
-      LEFT JOIN fts_fulltext ft ON ft.file_id = bf.id
       WHERE bf.format IN ('epub', 'txt') AND bf.status = 'AVAILABLE'
-        AND ft.file_id IS NULL
     `).all();
-    return missing; // 由调用方异步提取文本并调用 indexFile
+    if (!available.length) return [];
+    const indexed = new Set(
+      this.db.prepare('SELECT DISTINCT file_id FROM fts_fulltext WHERE file_id IS NOT NULL').all().map((r) => r.file_id)
+    );
+    return available.filter((r) => !indexed.has(r.file_id)); // 由调用方异步提取文本并调用 indexFile
   }
 }
 

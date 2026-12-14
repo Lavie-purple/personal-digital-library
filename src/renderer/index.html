@@ -12,10 +12,10 @@
 <body>
   <div class="app">
     <aside class="sidebar" id="sidebar">
-      <div class="search"><input id="search-input" type="search" placeholder="搜索书名 / 作者…" /></div>
-      <nav class="nav-group" id="view-nav"></nav>
+      <div class="search"><input id="search-input" type="search" placeholder="搜索书名 / 作者…" aria-label="搜索书名或作者" /></div>
+      <nav class="nav-group" id="view-nav" aria-label="书架视图"></nav>
       <div class="nav-group">
-        <div class="group-title">分类 <span class="cat-add" id="cat-add" title="新建分类">＋</span></div>
+        <div class="group-title">分类 <button type="button" class="cat-add" id="cat-add" title="新建分类" aria-label="新建分类">＋</button></div>
         <div id="category-nav"></div>
         <button class="nav-item" data-view="uncategorized">未分类 <span class="count" id="count-uncategorized"></span></button>
       </div>
@@ -36,14 +36,14 @@
           <option value="formatAsc">格式</option>
           <option value="sizeDesc">文件大小（大→小）</option>
         </select>
-        <div class="seg" id="view-toggle">
-          <button data-mode="grid" class="active">网格</button>
-          <button data-mode="list">列表</button>
+        <div class="seg" id="view-toggle" role="group" aria-label="视图模式">
+          <button type="button" data-mode="grid" class="active" aria-pressed="true">网格</button>
+          <button type="button" data-mode="list" aria-pressed="false">列表</button>
         </div>
-        <span id="btn-rview" title="知识视角" style="cursor:pointer;font-size:12.5px;color:var(--ink-muted);">知 识</span>
-        <span id="btn-qview" title="数据视角" style="cursor:pointer;font-size:12.5px;color:var(--ink-muted);">数 据</span>
-        <span id="btn-showcase" title="展示视角" style="cursor:pointer;font-size:12.5px;color:var(--ink-muted);">展 示</span>
-        <span id="theme-toggle" title="夜间 / 日间主题">☾</span>
+        <button type="button" class="top-link" id="btn-rview" title="知识视角" aria-label="打开知识视角">知 识</button>
+        <button type="button" class="top-link" id="btn-qview" title="数据视角" aria-label="打开数据视角">数 据</button>
+        <button type="button" class="top-link" id="btn-showcase" title="展示视角" aria-label="打开展示视角">展 示</button>
+        <button type="button" class="top-link icon" id="theme-toggle" title="夜间 / 日间主题" aria-label="切换到夜间主题">☾</button>
         <button class="btn" id="btn-settings">设置</button>
         <button class="btn primary" id="btn-scan">导入 / 扫描</button>
       </div>
@@ -57,14 +57,7 @@
   </div>
 
   <div id="overlay-root"></div>
-  <script>
-    window.onerror = function (msg, src, line, col, err) {
-      var d = document.createElement('div');
-      d.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:#dc2626;color:#fff;padding:12px 20px;font-size:13px;z-index:99999;font-family:monospace;max-height:200px;overflow-y:auto;';
-      d.textContent = 'JS ERROR: ' + msg + ' | ' + (src || '').split('/').pop() + ':' + line;
-      document.body.appendChild(d);
-    };
-  </script>
+  <script src="./error-banner.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>

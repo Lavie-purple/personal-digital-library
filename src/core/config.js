@@ -48,10 +48,17 @@ function loadConfig(dataDir) {
   return { values: merged, configPath };
 }
 
-/** 受控写入：合并既有覆盖项，原子落盘；返回合并后的生效值（不打印，密钥不回显）。 */
+/**
+ * 受控写入：合并既有覆盖项，原子落盘；返回合并后的生效值（不打印，密钥不回显）。
+ * patch 中值为 undefined 表示删除该项覆盖（回落到默认值）——设置页「留空恢复默认」走这里。
+ */
 function saveConfigOverride(dataDir, patch) {
   const configPath = path.join(dataDir, 'config.json');
-  const next = { ...readOverrides(configPath), ...patch };
+  const next = { ...readOverrides(configPath) };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) delete next[key];
+    else next[key] = value;
+  }
   const tmp = `${configPath}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(next, null, 2));
   fs.renameSync(tmp, configPath);

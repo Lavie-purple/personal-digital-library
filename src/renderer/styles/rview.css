@@ -3,30 +3,38 @@
 #rv-stage { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
 .rv-body { max-width: 1060px; margin: 0 auto; padding: 34px 4vw 60px; }
 .rv-section-title { font-size: 13px; letter-spacing: 4px; color: #f59e0b; margin: 6px 0 16px; }
-.rv-section-title span { font-size: 10.5px; color: #475569; letter-spacing: 1px; margin-left: 10px; }
+.rv-section-title span { font-size: 10.5px; color: #94a3b8; letter-spacing: 1px; margin-left: 10px; }
+.rv-note { font-size: 11px; color: #94a3b8; margin: 0 0 12px; }
 
 /* 作者图谱 */
-.rv-authors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-@media (max-width: 1000px) { .rv-authors { grid-template-columns: repeat(2, 1fr); } }
-.rv-author { background: #141824; border: 1px solid #232c42; border-radius: 10px; padding: 16px 16px 14px; transition: border-color .2s, transform .2s; }
-.rv-author:hover { border-color: #7aa5ff; transform: translateY(-3px); }
+.rv-authors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1000px) { .rv-authors { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rv-author { background: #141824; border: 1px solid #232c42; border-radius: 10px; padding: 16px 16px 14px; min-width: 0; transition: border-color .2s, transform .2s; }
+.rv-author:hover, .rv-author:focus-within { border-color: #7aa5ff; transform: translateY(-3px); }
 .rv-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; margin-bottom: 10px; color: #fff; }
 .rv-author h3 { font-size: 13px; color: #f1f5f9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-works { font-size: 10px; color: #64748b; margin: 3px 0 8px; }
+.rv-works { font-size: 10px; color: #94a3b8; margin: 3px 0 8px; }
 .rv-author ul { list-style: none; padding: 0; margin: 0; }
-.rv-author li { font-size: 11px; color: #94a3b8; line-height: 1.9; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-author li:hover { color: #f59e0b; }
+.rv-work {
+  display: block; width: 100%; text-align: left; border: none; background: transparent;
+  padding: 1px 0; font-size: 11px; color: #cbd5e1; line-height: 1.9; cursor: pointer; font-family: inherit;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rv-work:hover { color: #f59e0b; }
+.rv-work:focus-visible { outline: 2px solid #f59e0b; outline-offset: 1px; }
+.rv-work b { color: #e2e8f0; font-weight: 600; }
 
 /* 概念聚合 */
-.rv-concepts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
-@media (max-width: 1000px) { .rv-concepts { grid-template-columns: 1fr; } }
-.rv-concept { background: #141824; border: 1px solid #232c42; border-radius: 10px; padding: 14px 16px; }
+.rv-concepts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .rv-concepts { grid-template-columns: minmax(0, 1fr); } }
+.rv-concept { background: #141824; border: 1px solid #232c42; border-radius: 10px; padding: 14px 16px; min-width: 0; }
 .rv-concept h3 { font-size: 12.5px; color: #4ade80; margin-bottom: 8px; }
-.rv-concept h3 span { color: #475569; font-size: 10px; margin-left: 6px; }
+.rv-concept h3 span { color: #94a3b8; font-size: 10px; margin-left: 6px; }
 .rv-ann { padding: 8px 0; border-bottom: 1px dashed #232c42; }
 .rv-ann:last-child { border-bottom: none; }
 .rv-ann-q { font-size: 11px; line-height: 1.8; color: #cbd5e1; }
-.rv-ann-meta { font-size: 9.5px; color: #64748b; margin-top: 4px; }
-.rv-retag { cursor: pointer; color: #7aa5ff; margin-left: 8px; }
+.rv-ann-meta { font-size: 9.5px; color: #94a3b8; margin-top: 4px; }
+.rv-retag { border: none; background: transparent; padding: 0; font-family: inherit; font-size: 9.5px; cursor: pointer; color: #7aa5ff; margin-left: 8px; }
 .rv-retag:hover { text-decoration: underline; }
-.rv-empty { font-size: 11.5px; color: #475569; padding: 10px 0; }
+.rv-retag:focus-visible { outline: 2px solid #7aa5ff; outline-offset: 2px; }
+.rv-empty { font-size: 11.5px; color: #94a3b8; padding: 10px 0; }

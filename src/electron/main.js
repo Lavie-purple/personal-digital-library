@@ -2,7 +2,7 @@
 
 const { app, BrowserWindow, Menu, protocol, ipcMain, net, dialog, shell } = require('electron');
 const path = require('node:path');
-const fs = require('node:fs');
+const fsp = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const { AppServices } = require('./services');
 const { registerIpcHandlers } = require('./ipc');
@@ -14,7 +14,8 @@ protocol.registerSchemesAsPrivileged([
 
 const gotLock = app.requestSingleInstanceLock();
 // SPEC §6：数据目录固定 %APPDATA%/PersonalDigitalLibrary（setName 在部分版本不影响已解析的 userData，显式 setPath 才可靠）
-app.setPath('userData', path.join(app.getPath('appData'), 'PersonalDigitalLibrary'));
+// PDL_USER_DATA_DIR 仅测试用：隔离数据目录，避免自动化验证触碰真实书库
+app.setPath('userData', process.env.PDL_USER_DATA_DIR || path.join(app.getPath('appData'), 'PersonalDigitalLibrary'));
 if (!gotLock) {
   app.quit();
 }
@@ -37,10 +38,20 @@ function registerFileProtocol() {
       if (!allowedPath(absPath)) {
         return new Response(`路径不在允许范围（数据目录/库根）：${absPath}`, { status: 403 });
       }
-      if (!fs.existsSync(absPath)) {
+      // 解析符号链接/联接点后必须仍在白名单内（防止库根内的链接指向库外）
+      let realPath;
+      try {
+        realPath = await fsp.realpath(absPath);
+      } catch {
         return new Response(`文件不存在：${absPath}`, { status: 404 });
       }
-      return net.fetch(pathToFileURL(absPath).toString());
+      if (!allowedPath(realPath)) {
+        return new Response(`路径指向允许范围之外（符号链接）：${realPath}`, { status: 403 });
+      }
+      const stat = await fsp.stat(realPath).catch(() => null);
+      if (!stat) return new Response(`文件不存在：${absPath}`, { status: 404 });
+      if (!stat.isFile()) return new Response(`不是可读取的文件：${absPath}`, { status: 403 });
+      return net.fetch(pathToFileURL(realPath).toString());
     } catch (err) {
       return new Response(`pdl-file 协议错误：${err && err.message ? err.message : err}`, { status: 500 });
     }
@@ -145,7 +156,16 @@ app.whenReady().then(async () => {
   setupChineseMenu();
   createWindow();
 
-  // 展示视角自动化测试钩子（PDL_SHOWCASE_TEST=1：渲染完 11 个模式逐个断言后退出，无需人工点击）
+  // 自动化测试钩子：PDL_SHOWCASE_TEST 逐个断言 11 个展示模式；PDL_UI_EVAL 执行指定脚本并回传结果
+  if (process.env.PDL_SHOWCASE_TEST || process.env.PDL_UI_EVAL) {
+    mainWindow.webContents.on('console-message', (...args) => {
+      const d = args[0] && args[0].details ? args[0].details : { level: args[1], message: args[2], lineNumber: args[3], sourceId: args[4] };
+      const level = d.level;
+      if (level === 'error' || level === 'warning' || (typeof level === 'number' && level >= 2)) {
+        console.log(`RENDERER-CONSOLE[${level}]: ${d.message} (${d.sourceId || ''}:${d.lineNumber || ''})`);
+      }
+    });
+  }
   if (process.env.PDL_SHOWCASE_TEST) {
     mainWindow.webContents.on('did-finish-load', async () => {
       try {
@@ -154,6 +174,18 @@ app.whenReady().then(async () => {
         console.log('SHOWCASE-TEST: ' + JSON.stringify(results));
       } catch (err) {
         console.log('SHOWCASE-TEST: RUN-FAILED ' + err.message);
+      } finally {
+        app.exit(0);
+      }
+    });
+  } else if (process.env.PDL_UI_EVAL) {
+    mainWindow.webContents.on('did-finish-load', async () => {
+      try {
+        const code = await fsp.readFile(process.env.PDL_UI_EVAL, 'utf8');
+        const result = await mainWindow.webContents.executeJavaScript(code, true);
+        console.log('UI-EVAL: ' + JSON.stringify(result));
+      } catch (err) {
+        console.log('UI-EVAL: RUN-FAILED ' + err.message);
       } finally {
         app.exit(0);
       }
