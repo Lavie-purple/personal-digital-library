@@ -1,13 +1,15 @@
 import { api, IS_MOCK } from './api.js';
 import { escapeHtml, coverSrc, statusChip, closeDialog } from './ui.js';
-import { openReaderView as readerOpen } from './reader.js';
+import { openReaderView as readerOpen, closeReader } from './reader.js';
 import { initDetail, openDetail } from './detail.js';
 import { openSettingsModal } from './settings.js';
 import { openReviewModal } from './review.js';
 import { openScanModal } from './scan.js';
-import { openShowcase } from './showcase.js';
-import { openDataView } from './qview.js';
-import { openKnowledgeView } from './rview.js';
+import { openShowcase, closeShowcase } from './showcase.js';
+import { openDataView, closeDataView } from './qview.js';
+import { openKnowledgeView, closeKnowledgeView } from './rview.js';
+import { createAppNavigator, bindMouseSideButtons } from './app-nav.js';
+import { renderStats, renderHealth, initTheme } from './shell-panels.js';
 
 const state = {
   view: 'all',
@@ -30,6 +32,7 @@ const state = {
 
 const $ = (sel) => document.querySelector(sel);
 const content = $('#content');
+let navigator = null;
 
 const VIEWS = [
   ['all', '全部图书'], ['recent', '最近加入'], ['reading', '正在阅读'],
@@ -89,22 +92,8 @@ function renderViewNav() {
   syncNavActive();
 }
 
-async function setView(view) {
-  const target = VIEW_LABELS[view] ? view : 'all';
-  state.view = target;
-  state.categoryId = null;
-  state.offset = 0;
-  syncNavActive();
-  renderCrumb();
-  await renderCategories();
-  syncNavActive();
-  try {
-    await refresh();
-  } catch (err) {
-    console.error('[nav] 刷新失败', err);
-    return;
-  }
-  renderGrid();
+function setView(view) {
+  return navigator.navigateShelf(VIEW_LABELS[view] ? view : 'all', null);
 }
 
 function bindSidebar() {
@@ -200,7 +189,7 @@ function renderFtsPanel() {
     snip.innerHTML = formatSnippet(hit.snippet);
     btn.appendChild(snip);
     btn.addEventListener('click', () => {
-      openDetail(Number(hit.book_id)).catch((err) => alert('打开详情失败：' + (err.message || err)));
+      navigator.goDetail(Number(hit.book_id)).catch((err) => alert('打开详情失败：' + (err.message || err)));
     });
     panel.appendChild(btn);
   }
@@ -250,6 +239,7 @@ function renderShell() {
     const stat = $('#stat-books');
     if (stat) stat.textContent = '藏书 0 / 0（口径：Book 数，不含重复文件）';
     content.innerHTML = `<div class="empty">
+      <div class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 5.5v15"/><path d="M8.5 7.5h7M8.5 11h5"/></svg></div>
       <div class="empty-title">${isQuery ? '无匹配书籍' : '图书馆还是空的'}</div>
       <div>${isQuery ? '换个关键词，或点下方「清除筛选」。' : '点右上角「导入 / 扫描」，把散落的 PDF / EPUB / MOBI / TXT 收进来。'}</div>
     </div>`;
@@ -416,7 +406,7 @@ function bindCardEvents() {
       card.classList.toggle('selected', state.selected.has(id));
       syncBatchBar();
     } else {
-      openDetail(id).catch((err) => alert('打开详情失败：' + (err.message || err)));
+      navigator.goDetail(id).catch((err) => alert('打开详情失败：' + (err.message || err)));
     }
   };
   grid.onclick = (event) => {
@@ -435,10 +425,17 @@ function bindCardEvents() {
 
 // ── 阅读器 ──
 
-function openReaderView(bookId) {
+function showReader(bookId) {
   readerOpen(bookId, {
-    onClosed: () => { refreshAll().catch((err) => console.error('[reader] 刷新失败', err)); },
+    onClosed: () => {
+      refreshAll({ keepOverlay: true }).catch((err) => console.error('[reader] 刷新失败', err));
+      navigator.handleOverlayClosed('reader');
+    },
   });
+}
+
+function openReaderView(bookId) {
+  navigator.goReader(Number(bookId));
 }
 
 // ── 分类管理 ──
@@ -459,14 +456,9 @@ async function renderCategories() {
     </div>`).join('');
   const toggle = (row) => {
     const id = Number(row.dataset.cat);
-    state.categoryId = state.categoryId === id ? null : id;
-    if (state.categoryId != null) state.view = 'all';
-    state.offset = 0;
-    syncNavActive();
-    renderCrumb();
-    refresh()
-      .then(renderGrid)
-      .catch((err) => console.error('[categories] 刷新失败', err));
+    const nextCategoryId = state.categoryId === id ? null : id;
+    const nextView = nextCategoryId != null ? 'all' : state.view;
+    navigator.navigateShelf(nextView, nextCategoryId).catch((err) => console.error('[categories] 刷新失败', err));
   };
   box.querySelectorAll('.cat-row').forEach((row) => {
     row.addEventListener('click', (e) => {
@@ -498,7 +490,11 @@ async function renderCategories() {
     if (!cat) return;
     if (!confirm(`删除分类「${cat.name}」？\n（${cat.count} 本书将回到未分类，书目本身不删）`)) return;
     try { await api.deleteCategory(id); } catch (err) { alert('删除分类失败：' + (err.message || err)); return; }
-    if (state.categoryId === id) { state.categoryId = null; renderCrumb(); }
+    if (state.categoryId === id) {
+      state.categoryId = null;
+      renderCrumb();
+      navigator.syncShelfEntry({ view: state.view, categoryId: null });
+    }
     await renderCategories();
     syncNavActive();
     refresh()
@@ -535,6 +531,8 @@ async function chooseCategoryDialog(bookIds) {
 function renderCrumb() {
   const el = $('#crumb');
   if (!el) return;
+  const countEl = $('#crumb-count');
+  if (countEl) countEl.textContent = state.total > 0 ? `共 ${state.total} 本` : '';
   const catId = state.categoryId;
   if (catId != null) {
     el.textContent = '分类：…';
@@ -546,26 +544,6 @@ function renderCrumb() {
   } else {
     el.textContent = VIEW_LABELS[state.view] || '全部图书';
   }
-}
-
-// ── 阅读统计（口径：reading_session 已结束会话，本地时区）──
-
-async function renderStats() {
-  const el = $('#stats-box');
-  if (!el) return;
-  let s;
-  try { s = await api.libraryStats(); } catch (err) {
-    console.error('[stats] 读取失败', err);
-    return;
-  }
-  const fmt = (ms) => (ms >= 3600000 ? (ms / 3600000).toFixed(1) + ' 小时' : Math.round(ms / 60000) + ' 分钟');
-  el.innerHTML = `<div class="group-title">阅读统计</div>
-    <div class="stat-grid">
-      <div class="stat-cell"><b>${fmt(s.todayMs)}</b><span>今日</span></div>
-      <div class="stat-cell"><b>${fmt(s.weekMs)}</b><span>本周</span></div>
-      <div class="stat-cell"><b>${Number(s.streakDays) || 0}</b><span>连续天数</span></div>
-      <div class="stat-cell"><b>${fmt(s.totalMs)}</b><span>累计</span></div>
-    </div>`;
 }
 
 // ── 标签 ──
@@ -594,24 +572,9 @@ $('#cat-add')?.addEventListener('click', async () => {
 $('#review-entry')?.addEventListener('click', () => openReviewModal({ renderCounts, renderHealth, refreshAll })
   .catch((e) => alert('打开失败：' + (e.message || e))));
 
-// ── 夜间主题（管理视角叠加层，SPEC v1.4；持久化到本机 config）──
+// ── 夜间主题 ──
 
-function applyTheme(theme) {
-  const night = theme === 'night';
-  document.documentElement.dataset.theme = night ? 'night' : '';
-  const btn = $('#theme-toggle');
-  if (btn) {
-    btn.textContent = night ? '☀' : '☾';
-    btn.setAttribute('aria-label', night ? '切换到日间主题' : '切换到夜间主题');
-  }
-}
-
-api.getConfig().then((cfg) => applyTheme(cfg.uiTheme)).catch((err) => console.error('[theme] 读取配置失败', err));
-$('#theme-toggle')?.addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'night' ? 'light' : 'night';
-  applyTheme(next);
-  api.setConfig('uiTheme', next).catch((err) => console.error('[theme] 保存配置失败', err));
-});
+initTheme();
 
 async function doBatch(action) {
   const ids = [...state.selected];
@@ -645,15 +608,15 @@ async function doBatch(action) {
 
 // ── 视角入口 ──
 
-$('#btn-showcase')?.addEventListener('click', () => openShowcase().catch((e) => alert('展示视角打开失败：' + (e.message || e))));
-$('#btn-qview')?.addEventListener('click', () => openDataView().catch((e) => alert('数据视角打开失败：' + (e.message || e))));
-$('#btn-rview')?.addEventListener('click', () => openKnowledgeView().catch((e) => alert('知识视角打开失败：' + (e.message || e))));
+$('#btn-showcase')?.addEventListener('click', () => navigator.goShowcase());
+$('#btn-qview')?.addEventListener('click', () => navigator.goData());
+$('#btn-rview')?.addEventListener('click', () => navigator.goKnowledge());
 $('#btn-settings')?.addEventListener('click', () => openSettingsModal({ refreshAll }).catch((e) => alert('打开失败：' + (e.message || e))));
 $('#btn-scan').addEventListener('click', () => openScanModal({ refreshAll }).catch((e) => alert('打开扫描面板失败：' + (e.message || e))));
 
 // 展示视角统一出口：事件接管（showcase.js 不反向 import 本模块）
 window.addEventListener('pdl-open-book', (e) => {
-  openDetail(Number(e.detail)).catch((err) => alert('打开详情失败：' + (err.message || err)));
+  navigator.goDetail(Number(e.detail)).catch((err) => alert('打开详情失败：' + (err.message || err)));
 });
 window.addEventListener('pdl-open-reader', (e) => openReaderView(Number(e.detail)));
 
@@ -662,6 +625,7 @@ initDetail({
   chooseTagDialog,
   refreshAll,
   openReaderView: (bookId) => openReaderView(bookId),
+  onDetailClosed: () => navigator.handleOverlayClosed('detail'),
 });
 
 async function refreshAll({ keepOverlay = false } = {}) {
@@ -677,25 +641,54 @@ async function refreshAll({ keepOverlay = false } = {}) {
   renderHealth().catch((err) => console.error('[health] 读取失败', err));
 }
 
-// ── 健康盒 ──
+// ── 导航历史（鼠标侧键后退/前进 + 应用内视图/覆盖层历史）──
 
-async function renderHealth() {
-  const h = await api.getHealth();
-  const box = $('#health-box');
-  if (box) {
-    box.innerHTML = `
-      <div class="h-row"><span>藏书</span><span>${Number(h.totalBooks) || 0}</span></div>
-      <div class="h-row"><span>文件丢失</span><span class="${h.missing ? 'h-danger' : ''}">${Number(h.missing) || 0}</span></div>
-      <div class="h-row"><span>移动待确认</span><span class="${h.moved ? 'h-warn' : ''}">${Number(h.moved) || 0}</span></div>
-      <div class="h-row"><span>疑似重复</span><span class="${h.duplicates ? 'h-warn' : ''}">${Number(h.duplicates) || 0}</span></div>
-      <div class="h-row"><span>待人工确认</span><span class="${h.reviewPending ? 'h-warn' : ''}">${Number(h.reviewPending) || 0}</span></div>
-      <div class="h-row"><span>未分类</span><span>${Number(h.uncategorized) || 0}</span></div>
-      <div class="h-row"><span>元数据缺失</span><span>${Number(h.metadataMissing) || 0}</span></div>`;
+function closeOverlays() {
+  closeReader();
+  closeDialog();
+  closeKnowledgeView();
+  closeDataView();
+  closeShowcase();
+}
+
+function applyShelfState(entry) {
+  state.view = entry.view;
+  state.categoryId = entry.categoryId;
+  syncNavActive();
+  renderCrumb();
+}
+
+async function renderShelfView({ isStale }) {
+  await renderCategories();
+  if (isStale()) return;
+  syncNavActive();
+  try {
+    await refresh();
+  } catch (err) {
+    console.error('[nav] 刷新失败', err);
+    return;
   }
-  const unc = $('#count-uncategorized');
-  if (unc) unc.textContent = h.uncategorized;
-  const reviewCount = $('#count-review');
-  if (reviewCount) reviewCount.textContent = h.reviewPending || '';
+  if (isStale()) return;
+  renderGrid();
+}
+
+navigator = createAppNavigator({
+  getShelf: () => ({ view: state.view, categoryId: state.categoryId }),
+  isSameShelf: (entry) => state.view === entry.view && state.categoryId === entry.categoryId,
+  setShelf: applyShelfState,
+  renderShelf: renderShelfView,
+  closeOverlays,
+  openDetail: (bookId, opts) => openDetail(bookId, opts),
+  openReader: showReader,
+  openKnowledge: (opts) => { openKnowledgeView(opts).catch((e) => alert('知识视角打开失败：' + (e.message || e))); },
+  openData: (opts) => { openDataView(opts).catch((e) => alert('数据视角打开失败：' + (e.message || e))); },
+  openShowcase: (opts) => { openShowcase(opts).catch((e) => alert('展示视角打开失败：' + (e.message || e))); },
+  onError: (label, err) => alert(`${label}：${(err && err.message) || err}`),
+});
+
+bindMouseSideButtons((dir) => navigator.handleNavCommand(dir));
+if (!IS_MOCK && window.pdl && typeof window.pdl.onNavCommand === 'function') {
+  window.pdl.onNavCommand((dir) => navigator.handleNavCommand(dir));
 }
 
 // ── 启动 ──

@@ -23,7 +23,14 @@ _shot/
 preview/
 *.tmp
 tmp_*
+.tmp_*/
 *.log
+# 展示适配的一次性中间产物（14MB 级，失败重跑即可再生）
+.tmp_showcase_adapt/
+# AI 协作过程记录 / 工具私配置：只在本机
+transcripts/
+.zcodeignore
+.workbuddy/
 
 # ── 系统文件 ──
 .DS_Store

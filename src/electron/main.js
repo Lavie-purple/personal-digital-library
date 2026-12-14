@@ -6,16 +6,18 @@ const fsp = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const { AppServices } = require('./services');
 const { registerIpcHandlers } = require('./ipc');
+const { attachAppCommandNavigation } = require('./nav-command');
 
 // 自定义协议要赶在 app ready 前注册为特权协议（封面/书文件经它供给渲染层，且受目录白名单约束）
 protocol.registerSchemesAsPrivileged([
   { scheme: 'pdl-file', privileges: { standard: false, secure: true, supportFetchAPI: true, stream: true } },
 ]);
 
-const gotLock = app.requestSingleInstanceLock();
 // SPEC §6：数据目录固定 %APPDATA%/PersonalDigitalLibrary（setName 在部分版本不影响已解析的 userData，显式 setPath 才可靠）
 // PDL_USER_DATA_DIR 仅测试用：隔离数据目录，避免自动化验证触碰真实书库
+// 必须先于单实例锁设置：锁按 userData 目录归属，隔离数据目录才能与已安装版本并行运行
 app.setPath('userData', process.env.PDL_USER_DATA_DIR || path.join(app.getPath('appData'), 'PersonalDigitalLibrary'));
+const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 }
@@ -129,6 +131,7 @@ function createWindow() {
     },
   });
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  attachAppCommandNavigation(mainWindow);
   mainWindow.webContents.on('before-input-event', (event, input) => {
     if (input.key === 'F12' && input.type === 'keyDown') {
       mainWindow.webContents.toggleDevTools();

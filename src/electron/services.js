@@ -214,10 +214,25 @@ class AppServices {
       .all(bookId);
     if (!files.length) throw new Error(`该书没有可打开的可用文件：book#${bookId}`);
     files.sort((a, b) => OPEN_FORMAT_PRIORITY.indexOf(a.format) - OPEN_FORMAT_PRIORITY.indexOf(b.format));
-    const file = files[0];
 
-    const adapter = createReader(file.format);
-    await adapter.open(file.path);
+    // 逐格式尝试：主格式文件损坏/打不开时回退到下一个可用格式；全部失败回显每种格式原文
+    const failures = [];
+    let file = null;
+    let adapter = null;
+    for (const candidate of files) {
+      try {
+        const reader = createReader(candidate.format);
+        await reader.open(candidate.path);
+        file = candidate;
+        adapter = reader;
+        break;
+      } catch (err) {
+        const reason = (err && err.message) || String(err);
+        failures.push(`${candidate.format.toUpperCase()}：${reason}`);
+        console.error(`[reader] 打开文件失败（book#${bookId} file#${candidate.id} ${candidate.format} ${candidate.path}）：${reason}`);
+      }
+    }
+    if (!file) throw new Error(`所有可用文件都无法打开：${failures.join('；')}`);
     const handle = this.nextHandle++;
     this.readerHandles.set(handle, { adapter, bookId, fileId: file.id, format: file.format });
 

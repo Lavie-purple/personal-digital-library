@@ -12,6 +12,7 @@ import { escapeHtml, prepareDialog, trapFocus } from './ui.js';
 let overlay = null;
 let trapCleanup = null;
 let triggerEl = null;
+let onClosed = null;
 
 const fmtMin = (ms) => (ms >= 3600000 ? (ms / 3600000).toFixed(1) + ' 小时' : Math.round(ms / 60000) + ' 分钟');
 
@@ -22,7 +23,7 @@ function kpi(label, value, warn) {
 function barRow(label, pct, valueText, color) {
   return `<div class="qv-bar-row">
     <span class="qv-bar-label">${escapeHtml(label)}</span>
-    <div class="qv-bar-track"><i style="width:${Math.max(2, Math.min(100, pct))}%; background:${color || 'var(--accent)'}"></i></div>
+    <div class="qv-bar-track"><i style="width:${Math.max(2, Math.min(100, pct))}%; background:${color || 'var(--dk-accent)'}"></i></div>
     <span class="qv-bar-val">${escapeHtml(valueText)}</span>
   </div>`;
 }
@@ -37,10 +38,14 @@ export function closeDataView() {
   overlay = null;
   if (triggerEl && triggerEl.isConnected) triggerEl.focus({ preventScroll: true });
   triggerEl = null;
+  const cb = onClosed;
+  onClosed = null;
+  if (typeof cb === 'function') cb();
 }
 
-export async function openDataView() {
+export async function openDataView({ onClose } = {}) {
   if (overlay) return;
+  onClosed = typeof onClose === 'function' ? onClose : null;
   triggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   overlay = document.createElement('div');
   overlay.id = 'qview-overlay';
@@ -87,7 +92,7 @@ export async function openDataView() {
 
   const fmtColors = { pdf: 'var(--dk-format-pdf)', epub: 'var(--dk-format-epub)', mobi: 'var(--dk-format-mobi)', txt: 'var(--dk-format-txt)' };
   const maxFmt = Math.max(1, ...formats.map((f) => f.n));
-  const fmtBars = formats.map((f) => barRow(String(f.format || '').toUpperCase(), (f.n / maxFmt) * 100, f.n + ' 个文件', fmtColors[f.format] || 'var(--accent)')).join('');
+  const fmtBars = formats.map((f) => barRow(String(f.format || '').toUpperCase(), (f.n / maxFmt) * 100, f.n + ' 个文件', fmtColors[f.format] || 'var(--dk-accent)')).join('');
 
   const top5 = stats.topBooks.length
     ? stats.topBooks.map((b, i) => `<div class="qv-top-row"><span class="qv-top-no">${i + 1}</span><span class="qv-top-t">${escapeHtml(b.title)}</span><span>${escapeHtml(fmtMin(b.ms))}</span></div>`).join('')

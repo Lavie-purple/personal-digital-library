@@ -85,6 +85,11 @@ contextBridge.exposeInMainWorld('pdl', {
     ipcRenderer.on('ai-batch-progress', listener);
     return () => ipcRenderer.removeListener('ai-batch-progress', listener);
   },
+  onNavCommand: (callback) => {
+    const listener = (_event, direction) => callback(direction);
+    ipcRenderer.on('nav:command', listener);
+    return () => ipcRenderer.removeListener('nav:command', listener);
+  },
   createBackup: (dir) => invoke('backup:create', { dir }),
   exportPackage: (dir, mode) => invoke('package:export', { dir, mode }),
   importPackage: (dir) => invoke('package:import', { dir }),

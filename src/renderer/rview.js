@@ -12,6 +12,7 @@ import { escapeHtml, prepareDialog, trapFocus } from './ui.js';
 let overlay = null;
 let trapCleanup = null;
 let triggerEl = null;
+let onClosed = null;
 
 const AVATAR_COLORS = ['var(--rv-av-0)', 'var(--rv-av-1)', 'var(--rv-av-2)', 'var(--rv-av-3)', 'var(--rv-av-4)', 'var(--rv-av-5)'];
 const PAGE = 200;
@@ -31,6 +32,9 @@ export function closeKnowledgeView() {
   overlay = null;
   if (triggerEl && triggerEl.isConnected) triggerEl.focus({ preventScroll: true });
   triggerEl = null;
+  const cb = onClosed;
+  onClosed = null;
+  if (typeof cb === 'function') cb();
 }
 
 async function fetchAllBooks() {
@@ -161,8 +165,9 @@ async function renderKnowledgeView(stage) {
   }));
 }
 
-export async function openKnowledgeView() {
+export async function openKnowledgeView({ onClose } = {}) {
   if (overlay) return;
+  onClosed = typeof onClose === 'function' ? onClose : null;
   triggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   overlay = document.createElement('div');
   overlay.id = 'rview-overlay';

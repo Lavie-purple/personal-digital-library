@@ -98,4 +98,11 @@ test('preload：进度订阅剥离 event 参数并可取消监听', () => {
   assert.deepEqual(got[1], ['scan', { phase: 'scan', count: 3 }]);
   unsubScan();
   assert.equal(s.listeners.get('scan:progress').size, 0);
+
+  const unsubNav = s.api.onNavCommand((dir) => got.push(['nav', dir]));
+  assert.equal(s.listeners.get('nav:command').size, 1);
+  for (const fn of s.listeners.get('nav:command')) fn({ sender: 'z' }, 'back');
+  assert.deepEqual(got[2], ['nav', 'back']);
+  unsubNav();
+  assert.equal(s.listeners.get('nav:command').size, 0);
 });

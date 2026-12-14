@@ -2,18 +2,33 @@ import { api, STATUS_ZH } from './api.js';
 import { escapeHtml, coverSrc, openDialog, closeDialog } from './ui.js';
 
 let deps = {};
+let suppressNotify = false;
+let activeDetailBookId = null;
 
 export function initDetail(next) {
   deps = next || {};
 }
 
-export async function openDetail(bookId) {
+function refreshDetail(bookId) {
+  return openDetail(bookId, { refresh: true }).catch((err) => console.error('[detail] 刷新失败', err));
+}
+
+export async function openDetail(bookId, { refresh = false, isStale = null } = {}) {
   const book = await api.getBook(bookId);
+  if (typeof isStale === 'function' && isStale()) return;
+  if (refresh && activeDetailBookId == null) return;
   const missingFile = book.files.find((f) => f.status === 'MISSING' || f.status === 'MOVED' || f.status === 'ERROR');
   const cover = coverSrc(book);
-  const { overlay } = openDialog({
-    ariaLabel: `书目详情：${book.title || '未命名'}`,
-    html: `
+  const dialog = (() => {
+    suppressNotify = refresh;
+    try {
+      return openDialog({
+        ariaLabel: `书目详情：${book.title || '未命名'}`,
+        onClose: () => {
+          activeDetailBookId = null;
+          if (!suppressNotify) deps.onDetailClosed?.(bookId);
+        },
+        html: `
     <div class="drawer-mask" id="drawer-mask"></div>
     <div class="drawer">
       <h3>${escapeHtml(book.title)}</h3>
@@ -50,7 +65,13 @@ export async function openDetail(bookId) {
         <button type="button" class="btn" id="btn-close-drawer">关闭</button>
       </div>
     </div>`,
-  });
+      });
+    } finally {
+      suppressNotify = false;
+    }
+  })();
+  activeDetailBookId = bookId;
+  const { overlay } = dialog;
 
   overlay.querySelector('#drawer-mask').onclick = closeDialog;
   overlay.querySelector('#btn-close-drawer').onclick = closeDialog;
@@ -64,7 +85,7 @@ export async function openDetail(bookId) {
       const r = await api.aiCompleteMetadata(book.id);
       const zh = (list) => list.map((f) => FIELD_ZH[f] || f).join('、') || '无';
       alert(`AI 补全完成：\n新填 ${r.updated.length} 项：${zh(r.updated)}\n保留已有 ${r.kept.length} 项：${zh(r.kept)}\nAI 未提供 ${r.skipped.length} 项：${zh(r.skipped)}`);
-      openDetail(book.id);
+      refreshDetail(book.id);
     } catch (err) {
       const msg = String(err.message || err);
       if (/未配置 AI API Key/.test(msg)) {
@@ -93,12 +114,12 @@ export async function openDetail(bookId) {
   overlay.querySelectorAll('[data-tag-x]').forEach((el) => el.addEventListener('click', async () => {
     try {
       await api.detachTag(Number(el.dataset.tagBook), Number(el.dataset.tagX));
-      openDetail(book.id);
+      refreshDetail(book.id);
     } catch (err) { alert('移除标签失败：' + (err.message || err)); }
   }));
   overlay.querySelector('[data-add-tag]')?.addEventListener('click', async () => {
     await deps.chooseTagDialog([book.id]);
-    openDetail(book.id);
+    refreshDetail(book.id);
   });
   overlay.querySelector('#btn-read').onclick = () => {
     closeDialog();
@@ -115,7 +136,7 @@ export async function handleFileAction(act, fileId, book) {
       const newPath = await api.pickFile();
       if (!newPath) return;
       await api.relinkFile(fileId, newPath);
-      openDetail(book.id);
+      refreshDetail(book.id);
       deps.refreshAll();
     } catch (err) { alert(`重新定位失败：${err.message}`); }
   } else if (act === 'move') {

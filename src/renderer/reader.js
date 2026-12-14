@@ -1,71 +1,10 @@
 import { api } from './api.js';
-import { escapeHtml, prepareDialog, trapFocus } from './ui.js';
+import { escapeHtml, prepareDialog, trapFocus, openDialog, closeDialog } from './ui.js';
 import { enqueueRetry, clearRetry, getRetry, describePayload } from './progress-retry.js';
+import { wrapTextMatches } from './reader-highlight.js';
+import { bindWheelPager } from './reader-wheel.js';
 
 // ── 标注系统（EPUB 选中文本 → 浮出菜单 → 保存 → 高亮渲染）──
-
-/** 收集根内可见文本节点（已在 mark 内的跳过，防止重复包裹）。 */
-function collectTextNodes(root) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement && n.parentElement.closest('mark')
-      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
-  });
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  return nodes;
-}
-
-/**
- * 跨节点文本匹配包裹：把 needle 在 root 文本流中的每处命中（可跨元素边界）包上 <mark>。
- * 流程：拼流定位 → 映射回节点区间 → 同节点区间按起点倒序包裹（拆分不影响更早偏移）。
- * 跨元素命中的后续段带 data-hid 同组标记；返回每处命中的首个 mark（锚点，DOM 顺序）。
- */
-function wrapTextMatches(root, needle, { className = 'pdl-hit', caseInsensitive = false, maxHits = 500 } = {}) {
-  if (!needle) return [];
-  const nodes = collectTextNodes(root);
-  const spans = [];
-  let stream = '';
-  for (const n of nodes) {
-    spans.push({ node: n, start: stream.length });
-    stream += n.nodeValue;
-  }
-  const hay = caseInsensitive ? stream.toLowerCase() : stream;
-  const ned = caseInsensitive ? needle.toLowerCase() : needle;
-  const ranges = [];
-  let from = 0;
-  while (ranges.length < maxHits) {
-    const idx = hay.indexOf(ned, from);
-    if (idx < 0) break;
-    ranges.push([idx, idx + ned.length]);
-    from = idx + ned.length;
-  }
-  const jobs = new Map();
-  ranges.forEach(([rs, re], hid) => {
-    for (const span of spans) {
-      const s = Math.max(rs, span.start);
-      const e = Math.min(re, span.start + span.node.nodeValue.length);
-      if (s >= e) continue;
-      if (!jobs.has(span.node)) jobs.set(span.node, []);
-      jobs.get(span.node).push({ s: s - span.start, e: e - span.start, hid });
-    }
-  });
-  for (const [node, segs] of jobs) {
-    segs.sort((a, b) => b.s - a.s);
-    for (const seg of segs) {
-      try {
-        const r = document.createRange();
-        r.setStart(node, seg.s);
-        r.setEnd(node, seg.e);
-        const m = document.createElement('mark');
-        m.className = className;
-        m.dataset.hid = seg.hid;
-        r.surroundContents(m);
-      } catch { /* 包裹失败的段跳过 */ }
-    }
-  }
-  const firstClass = className.split(' ')[0];
-  return ranges.map((_, hid) => root.querySelector(`mark.${firstClass}[data-hid="${hid}"]`)).filter(Boolean);
-}
 
 /** 把已保存的高亮/笔记标注渲染到正文（支持跨元素选区）；同一文本多处出现时取首处。 */
 async function applyAnnotationHighlights(content, bookId) {
@@ -143,17 +82,48 @@ function setupAnnotationMenu(overlay, content, data) {
 
 // ── 阅读器 ──
 let readerSession = null;
+let readerData = null;
+let openSeq = 0;
 
 export function openReaderView(bookId, { onClosed } = {}) {
+  const seq = ++openSeq;
   api.openReader(bookId).then((data) => {
+    if (seq !== openSeq) {
+      api.closeReader(data.handle, data.sessionId, null).catch((err) => {
+        console.error('[reader] 释放已取消的阅读会话失败：', (err && err.message) || err);
+      });
+      return;
+    }
     readerSession = { handle: data.handle, sessionId: data.sessionId, format: data.format };
     renderReaderOverlay({ ...data, onClosed });
   }).catch((err) => {
-    alert(`打开阅读器失败：${err.message || err}`);
+    if (seq !== openSeq) return;
+    const msg = (err && err.message) || String(err);
+    console.error('[reader] 打开阅读器失败：', msg);
+    const { overlay: dialogEl } = openDialog({
+      ariaLabel: '无法打开这本书',
+      onClose: () => { if (typeof onClosed === 'function') onClosed(); },
+      html: `
+      <div class="modal-mask" id="modal-mask">
+        <div class="modal">
+          <h3>无法打开这本书</h3>
+          <div class="modal-sub">${escapeHtml(msg)}</div>
+          <div class="modal-acts"><button type="button" class="btn primary" data-modal-ok>确定</button></div>
+        </div>
+      </div>`,
+    });
+    dialogEl.querySelector('[data-modal-ok]')?.addEventListener('click', closeDialog);
   });
 }
 
+/** 关闭当前阅读器（含取消尚未完成的异步打开）。 */
+export function closeReader() {
+  openSeq += 1;
+  if (readerData) closeReaderView(readerData);
+}
+
 function renderReaderOverlay(data) {
+  readerData = data;
   const appNight = document.documentElement.dataset.theme === 'night';
   const dark = data.format === 'pdf' ? true : appNight;
   const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -168,8 +138,8 @@ function renderReaderOverlay(data) {
       <span class="r-title">${escapeHtml(data.title)}</span>
       <div class="r-acts">
         <button type="button" class="r-btn" id="r-search-toggle">搜索</button>
-        ${data.toc && data.toc.length ? '<button type="button" class="r-btn" id="r-toc-toggle">目录</button>' : ''}
-        <button type="button" class="r-btn" id="r-theme-toggle" aria-label="切换阅读主题">${dark ? '☀' : '☾'}</button>
+        ${data.toc && data.toc.length ? '<button type="button" class="r-btn" id="r-toc-toggle" aria-expanded="true" aria-controls="r-toc">目录</button>' : ''}
+        <button type="button" class="r-btn r-icon-btn" id="r-theme-toggle" aria-label="切换阅读主题"><svg class="ic-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></svg></button>
         <span id="r-pct">${data.progress ? (data.progress / 100).toFixed(1) + '%' : '0%'}</span>
       </div>
     </div>
@@ -189,8 +159,8 @@ function renderReaderOverlay(data) {
       <div class="rs-list"></div>
     </div>
     <div class="r-body-row">
-      ${data.toc && data.toc.length ? `<div class="r-toc" id="r-toc">${data.toc.map((t, i) =>
-        `<button type="button" class="r-toc-item" data-sec="${t.locator.sectionIndex ?? 0}" style="padding-left:${8 + t.level * 16}px">${escapeHtml(t.title || '第' + (i + 1) + '节')}</button>`
+      ${data.toc && data.toc.length ? `<div class="r-toc open" id="r-toc">${data.toc.map((t, i) =>
+        `<button type="button" class="r-toc-item" data-sec="${t.locator.sectionIndex ?? ''}" data-page="${t.locator.page ?? ''}" style="padding-left:${8 + t.level * 16}px">${escapeHtml(t.title || '第' + (i + 1) + '节')}</button>`
       ).join('')}</div>` : ''}
       <div class="r-content" id="r-content">
         <div class="r-loading">正在加载…</div>
@@ -513,7 +483,10 @@ function renderReaderOverlay(data) {
       const navNext = () => (dual ? showSpread(curSpread + 1) : showPage(currentPage + 1));
       content.querySelector('#pdf-prev').onclick = navPrev;
       content.querySelector('#pdf-next').onclick = navNext;
-        overlay._pdfShowPage = (n) => (dual ? showSpread(spreadIndexFor(n)) : showPage(n));
+
+      overlay._pdfWheelDispose = bindWheelPager(content, { onPrev: navPrev, onNext: navNext });
+
+      overlay._pdfShowPage = (n) => (dual ? showSpread(spreadIndexFor(n)) : showPage(n));
       overlay._applyLocator = (payload) => {
         if (payload && payload.page != null) return overlay._pdfShowPage(payload.page);
       };
@@ -534,7 +507,13 @@ function renderReaderOverlay(data) {
       };
       window.addEventListener('resize', overlay._resizeHandler);
 
-      if (pendingRestorePayload && pendingRestorePayload.page != null) {
+      if (overlay._pdfPendingPage != null) {
+        const p = overlay._pdfPendingPage;
+        overlay._pdfPendingPage = null;
+        pendingRestorePayload = null;
+        if (dual) await showSpread(spreadIndexFor(Math.max(1, Math.min(totalPages, p))));
+        else await showPage(Math.max(1, Math.min(totalPages, p)));
+      } else if (pendingRestorePayload && pendingRestorePayload.page != null) {
         const p = pendingRestorePayload;
         pendingRestorePayload = null;
         if (dual) await showSpread(spreadIndexFor(Math.max(1, Math.min(totalPages, p.page))));
@@ -580,18 +559,23 @@ function renderReaderOverlay(data) {
   const tocToggle = overlay.querySelector('#r-toc-toggle');
   const tocPanel = overlay.querySelector('#r-toc');
   if (tocToggle && tocPanel) {
-    tocToggle.setAttribute('aria-expanded', 'false');
-    tocToggle.onclick = () => {
-      const open = tocPanel.classList.toggle('open');
+    const setTocOpen = (open) => {
+      tocPanel.classList.toggle('open', open);
       tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
+    tocToggle.onclick = () => setTocOpen(!tocPanel.classList.contains('open'));
     tocPanel.querySelectorAll('.r-toc-item').forEach((item) => {
       item.onclick = () => {
-        const sec = Number(item.dataset.sec);
-        const target = getSectionEls(content)[sec];
-        if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        tocPanel.classList.remove('open');
-        tocToggle.setAttribute('aria-expanded', 'false');
+        const page = item.dataset.page ? Number(item.dataset.page) : null;
+        if (page) {
+          if (typeof overlay._pdfShowPage === 'function') overlay._pdfShowPage(page);
+          else overlay._pdfPendingPage = page;
+        } else {
+          const sec = Number(item.dataset.sec || 0);
+          const target = getSectionEls(content)[sec];
+          if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }
+        setTocOpen(false);
       };
     });
   }
@@ -602,7 +586,6 @@ function renderReaderOverlay(data) {
       overlay.classList.toggle('r-theme-dark');
       overlay.classList.toggle('r-theme-light');
       const isDark = overlay.classList.contains('r-theme-dark');
-      themeToggle.textContent = isDark ? '☀' : '☾';
       themeToggle.setAttribute('aria-label', isDark ? '切换为浅色阅读主题' : '切换为深色阅读主题');
     };
   }
@@ -777,7 +760,10 @@ function retryStorage() {
 
 function closeReaderView(data) {
   const overlay = document.getElementById('reader-overlay');
-  if (!overlay) return;
+  if (!overlay) {
+    if (data === readerData) readerData = null;
+    return;
+  }
   const content = overlay.querySelector('#r-content');
   const payload = data.format === 'pdf'
     ? (overlay._lastPdfPage ? { page: overlay._lastPdfPage } : null)
@@ -792,6 +778,7 @@ function closeReaderView(data) {
   clearInterval(overlay._retryTimer);
   document.removeEventListener('keydown', overlay._searchKey);
   if (overlay._pdfKey) document.removeEventListener('keydown', overlay._pdfKey);
+  if (typeof overlay._pdfWheelDispose === 'function') overlay._pdfWheelDispose();
   if (overlay._resizeHandler) window.removeEventListener('resize', overlay._resizeHandler);
   if (typeof overlay._trapCleanup === 'function') overlay._trapCleanup();
   if (typeof overlay._annCleanup === 'function') overlay._annCleanup();
@@ -799,6 +786,7 @@ function closeReaderView(data) {
   const onClosed = overlay._onClosed;
   overlay.remove();
   readerSession = null;
+  if (readerData === data) readerData = null;
   if (trigger && trigger.isConnected) trigger.focus({ preventScroll: true });
   if (typeof onClosed === 'function') onClosed();
 }

@@ -16,19 +16,43 @@ const LOAD_LIMIT = 400; // 展示数据上限（口径：单次取书 ≤400 本
 let overlay = null;
 let books = [];
 let mode = 'wall';
-let heroIdx = 0;
 let keyHandler = null;
 let resizeHandler = null;
+let stageRO = null;
+let rafPending = 0;
+let lastStageSize = { w: 0, h: 0 };
 let trapCleanup = null;
 let triggerEl = null;
+let onClosed = null;
 
-function closeShowcase() {
+/** 需要「按容器尺寸重算 DOM」的模式；纯 CSS 自适应模式（封面巨墙/巨幕/陈列柜/暗房）不重渲染。 */
+const LAYOUT_MODES = new Set(['wall', 'gallery', 'carousel', 'starmap', 'skyline', 'isometric', 'archipelago']);
+
+function stageSize() {
+  const stage = overlay && overlay.querySelector('#show-stage');
+  return stage ? { w: stage.clientWidth, h: stage.clientHeight } : { w: 0, h: 0 };
+}
+
+function syncBreakpoint(w) {
+  if (!overlay) return;
+  overlay.dataset.bp = w < 1100 ? 's' : w < 1600 ? 'm' : w < 2400 ? 'l' : 'xl';
+}
+
+export function closeShowcase() {
   if (!overlay) return;
   document.removeEventListener('keydown', keyHandler);
   keyHandler = null;
   if (resizeHandler) {
     window.removeEventListener('resize', resizeHandler);
     resizeHandler = null;
+  }
+  if (stageRO) {
+    try { stageRO.disconnect(); } catch { /* 已断开 */ }
+    stageRO = null;
+  }
+  if (rafPending) {
+    cancelAnimationFrame(rafPending);
+    rafPending = 0;
   }
   if (trapCleanup) {
     try { trapCleanup(); } catch { /* 已清理 */ }
@@ -39,6 +63,9 @@ function closeShowcase() {
   books = [];
   if (triggerEl && triggerEl.isConnected) triggerEl.focus({ preventScroll: true });
   triggerEl = null;
+  const cb = onClosed;
+  onClosed = null;
+  if (typeof cb === 'function') cb();
 }
 
 function selectBook(bookId) {
@@ -52,11 +79,13 @@ function openReaderById(bookId) {
 }
 
 let renderSeq = 0;
-function renderMode() {
+function renderMode({ keepScroll = false } = {}) {
   if (!overlay) return;
   const seq = ++renderSeq;
   const stale = () => seq !== renderSeq;
   const stage = overlay.querySelector('#show-stage');
+  const prevTop = keepScroll ? stage.scrollTop : 0;
+  const prevLeft = keepScroll ? stage.scrollLeft : 0;
   stage.innerHTML = '';
   if (!books.length) {
     stage.innerHTML = '<div class="sc-loading">书库暂无图书，先导入图书再来展示</div>';
@@ -65,6 +94,15 @@ function renderMode() {
   const def = MODES.find((m) => m.id === mode) || MODES[0];
   Promise.resolve()
     .then(() => def.render(stage, books, { selectBook, openReader: openReaderById, stale }))
+    .then(() => {
+      if (stale() || !keepScroll) return;
+      // 尺寸重排后恢复阅读位置（等一帧让内容高度落定，避免被 clamp 到 0）
+      requestAnimationFrame(() => {
+        if (stale() || !overlay) return;
+        stage.scrollTop = prevTop;
+        stage.scrollLeft = prevLeft;
+      });
+    })
     .catch((err) => { if (stale()) return; stage.innerHTML = `<div class="sc-loading">模式渲染失败：${esc(err.message || err)}</div>`; });
 }
 
@@ -97,6 +135,36 @@ function setMode(next, { persist = true } = {}) {
   if (!changed) return;
   renderMode();
   if (persist) api.setConfig('uiShowcaseMode', mode).catch((err) => console.error('[showcase] 保存模式失败', err));
+}
+
+/** 尺寸自适应：监听舞台容器本身（窗口缩放、全屏、侧栏折叠都能触发），rAF 合并，保留滚动位置。 */
+function observeStage() {
+  const stage = overlay && overlay.querySelector('#show-stage');
+  if (!stage) return;
+  lastStageSize = { w: stage.clientWidth, h: stage.clientHeight };
+  syncBreakpoint(lastStageSize.w);
+  const schedule = () => {
+    if (rafPending) cancelAnimationFrame(rafPending);
+    rafPending = requestAnimationFrame(() => {
+      rafPending = 0;
+      if (overlay) renderMode({ keepScroll: true });
+    });
+  };
+  if (typeof ResizeObserver === 'undefined') {
+    resizeHandler = () => { if (overlay) schedule(); };
+    window.addEventListener('resize', resizeHandler);
+    return;
+  }
+  stageRO = new ResizeObserver(() => {
+    const next = stageSize();
+    // 阈值 8px：过滤滚动条出现/消失造成的 1~2px 抖动，避免自激重渲染
+    if (Math.abs(next.w - lastStageSize.w) < 8 && Math.abs(next.h - lastStageSize.h) < 8) return;
+    lastStageSize = next;
+    syncBreakpoint(next.w);
+    if (!LAYOUT_MODES.has(mode)) return;
+    schedule();
+  });
+  stageRO.observe(stage);
 }
 
 function bindChrome() {
@@ -147,20 +215,15 @@ function bindChrome() {
   });
   overlay.querySelector('#show-close').addEventListener('click', closeShowcase);
   keyHandler = (e) => {
-    if (mode === 'hero' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && books.length) {
-      heroIdx = (heroIdx + (e.key === 'ArrowRight' ? 1 : -1) + books.length) % books.length;
-      renderMode();
-    }
+    if (mode !== 'hero' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    // 走缩略条已有的点击出口（heroIdx 由 showcase-modes 持有，这里改本模块变量不会生效）
+    const ths = [...overlay.querySelectorAll('.sc-hero-th')];
+    if (!ths.length) return;
+    const cur = Math.max(0, ths.findIndex((t) => t.classList.contains('on')));
+    ths[(cur + (e.key === 'ArrowRight' ? 1 : -1) + ths.length) % ths.length].click();
   };
   document.addEventListener('keydown', keyHandler);
-  let resizeTimer = null;
-  resizeHandler = () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      if (overlay) renderMode();
-    }, 200);
-  };
-  window.addEventListener('resize', resizeHandler);
+  observeStage();
   // 统一出口：stage 级点击/键盘委派（带 data-id 的元素 = 可选中的书）。
   // 例外：hero 的按钮/缩略条有自己的处理器，按钮区不触发选书。
   const stage = overlay.querySelector('#show-stage');
@@ -221,8 +284,9 @@ if (typeof window !== 'undefined') {
   };
 }
 
-export function openShowcase() {
+export function openShowcase({ onClose } = {}) {
   if (overlay) return Promise.resolve();
+  onClosed = typeof onClose === 'function' ? onClose : null;
   triggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   overlay = el('div', 'show-overlay');
   overlay.tabIndex = -1;

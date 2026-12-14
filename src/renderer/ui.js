@@ -89,6 +89,10 @@ export function openDialog({ html, ariaLabel = '对话框', initialFocus = null,
   return activeDialog;
 }
 
+export function isDialogOpen() {
+  return !!activeDialog;
+}
+
 export function closeDialog() {
   if (!activeDialog) return;
   const d = activeDialog;
