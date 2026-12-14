@@ -282,6 +282,48 @@ if (typeof window !== 'undefined') {
     closeShowcase();
     return out;
   };
+
+  /**
+   * UI 冒烟钩子（scripts/ui-smoke.js 调用）：在当前窗口尺寸下逐个渲染 11 个模式，
+   * 只采集几何事实，不判好坏（阈值在 Node 侧统一维护，改阈值不必改渲染层）。
+   */
+  window.__uiSmokeModes = async function () {
+    const rows = [];
+    const measure = (id) => {
+      const stage = overlay && overlay.querySelector('#show-stage');
+      if (!stage) return { mode: id, missing: true };
+      const r = stage.getBoundingClientRect();
+      const text = (stage.textContent || '').trim();
+      return {
+        mode: id,
+        win: `${window.innerWidth}x${window.innerHeight}`,
+        stageW: Math.round(r.width),
+        stageH: Math.round(r.height),
+        overflowX: Math.max(0, stage.scrollWidth - stage.clientWidth),
+        overflowY: Math.max(0, stage.scrollHeight - stage.clientHeight),
+        nodes: stage.querySelectorAll('*').length,
+        interactive: stage.querySelectorAll('[data-id]').length,
+        textLen: text.length,
+        failed: text.includes('渲染失败') || text.includes('模式渲染失败'),
+      };
+    };
+
+    await openShowcase();
+    for (const m of MODES) {
+      setMode(m.id, { persist: false });
+      const t0 = Date.now();
+      while (Date.now() - t0 < 5000) {
+        const st = overlay.querySelector('#show-stage');
+        if (st && (st.children.length > 0 || (st.textContent || '').includes('失败'))) break;
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      // 让 ResizeObserver 的 rAF 重排落地
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      rows.push(measure(m.id));
+    }
+    closeShowcase();
+    return rows;
+  };
 }
 
 export function openShowcase({ onClose } = {}) {

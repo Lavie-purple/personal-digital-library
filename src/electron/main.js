@@ -7,6 +7,8 @@ const { pathToFileURL } = require('node:url');
 const { AppServices } = require('./services');
 const { registerIpcHandlers } = require('./ipc');
 const { attachAppCommandNavigation } = require('./nav-command');
+const { createAppLog } = require('../core/util/app-log');
+const { CURRENT_SCHEMA_VERSION } = require('../core/db/migrations');
 
 // 自定义协议要赶在 app ready 前注册为特权协议（封面/书文件经它供给渲染层，且受目录白名单约束）
 protocol.registerSchemesAsPrivileged([
@@ -17,6 +19,37 @@ protocol.registerSchemesAsPrivileged([
 // PDL_USER_DATA_DIR 仅测试用：隔离数据目录，避免自动化验证触碰真实书库
 // 必须先于单实例锁设置：锁按 userData 目录归属，隔离数据目录才能与已安装版本并行运行
 app.setPath('userData', process.env.PDL_USER_DATA_DIR || path.join(app.getPath('appData'), 'PersonalDigitalLibrary'));
+
+// 崩溃可追溯（SPEC §21 失败分支）：日志目录与数据库同根，随数据目录一起备份/迁移。
+// 必须在任何业务代码前建好——启动期崩溃恰恰是最需要证据的一类。
+const appLog = createAppLog({ dir: path.join(app.getPath('userData'), 'logs') });
+const crashContext = () => ({
+  appVersion: app.getVersion(),
+  electron: process.versions.electron,
+  node: process.versions.node,
+  schemaVersion: CURRENT_SCHEMA_VERSION,
+  userDataDir: app.getPath('userData'),
+});
+
+process.on('uncaughtException', (err) => {
+  appLog.crash('uncaughtException', err, crashContext());
+  // 主进程已处于未定义状态：提示后退出，不带着脏状态继续跑（可能写坏库）
+  try {
+    dialog.showErrorBox('个人数字图书馆已崩溃', `错误：${(err && err.message) || err}\n\n日志：${appLog.file}`);
+  } catch {
+    // dialog 在极端时也可能不可用，忽略
+  }
+  app.exit(1);
+});
+
+// 未处理的 Promise 拒绝不一定致命（第三方库常见），只记不退出——退出会白丢用户会话
+process.on('unhandledRejection', (reason) => {
+  appLog.error('unhandledRejection', {
+    message: (reason && reason.message) || String(reason),
+    stack: (reason && reason.stack ? String(reason.stack) : '').split('\n').slice(0, 12).join(' ⏎ '),
+  });
+});
+
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
@@ -132,6 +165,21 @@ function createWindow() {
   });
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   attachAppCommandNavigation(mainWindow);
+
+  // 渲染进程异常退出：记录原因后尝试恢复一次；连续崩溃不再重载，避免"崩-重载-崩"死循环
+  let renderCrashes = 0;
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    if (details.reason === 'clean-exit') return;
+    renderCrashes += 1;
+    appLog.crash('render-process-gone', new Error(`渲染进程退出：${details.reason} (exitCode=${details.exitCode})`), {
+      ...crashContext(),
+      crashCount: renderCrashes,
+    });
+    if (renderCrashes <= 1 && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.reload();
+    }
+  });
+
   mainWindow.webContents.on('before-input-event', (event, input) => {
     if (input.key === 'F12' && input.type === 'keyDown') {
       mainWindow.webContents.toggleDevTools();
@@ -158,13 +206,14 @@ app.whenReady().then(async () => {
     dialog,
     shell,
     getWebContents: () => mainWindow && mainWindow.webContents,
+    logger: appLog,
   });
   setupChineseMenu();
   createWindow();
   services.startWatcher().catch(() => {});
 
-  // 自动化测试钩子：PDL_SHOWCASE_TEST 逐个断言 11 个展示模式；PDL_UI_EVAL 执行指定脚本并回传结果
-  if (process.env.PDL_SHOWCASE_TEST || process.env.PDL_UI_EVAL) {
+  // 自动化测试钩子：PDL_SHOWCASE_TEST 逐个断言 11 个展示模式；PDL_UI_SMOKE 多尺寸几何冒烟；PDL_UI_EVAL 执行指定脚本并回传结果
+  if (process.env.PDL_SHOWCASE_TEST || process.env.PDL_UI_EVAL || process.env.PDL_UI_SMOKE) {
     mainWindow.webContents.on('console-message', (...args) => {
       const d = args[0] && args[0].details ? args[0].details : { level: args[1], message: args[2], lineNumber: args[3], sourceId: args[4] };
       const level = d.level;
@@ -181,6 +230,18 @@ app.whenReady().then(async () => {
         console.log('SHOWCASE-TEST: ' + JSON.stringify(results));
       } catch (err) {
         console.log('SHOWCASE-TEST: RUN-FAILED ' + err.message);
+      } finally {
+        app.exit(0);
+      }
+    });
+  } else if (process.env.PDL_UI_SMOKE) {
+    mainWindow.webContents.on('did-finish-load', async () => {
+      const { runShowcaseSmoke } = require('./ui-smoke');
+      try {
+        const result = await runShowcaseSmoke(mainWindow);
+        console.log('UI-SMOKE: ' + JSON.stringify(result));
+      } catch (err) {
+        console.log('UI-SMOKE: RUN-FAILED ' + ((err && err.message) || err));
       } finally {
         app.exit(0);
       }
@@ -226,6 +287,17 @@ app.on('second-instance', () => {
 
 app.on('before-quit', () => {
   if (services && services.watcher) services.watcher.stop().catch(() => {});
+});
+
+// GPU / 网络 / 工具进程异常：不影响主流程，但要留痕（这类问题用户只会说"卡住不动了"）
+app.on('child-process-gone', (_event, details) => {
+  if (details.reason === 'clean-exit') return;
+  appLog.error('child-process-gone', {
+    type: details.type,
+    reason: details.reason,
+    exitCode: details.exitCode,
+    serviceName: details.serviceName,
+  });
 });
 
 app.on('window-all-closed', () => {

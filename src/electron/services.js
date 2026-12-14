@@ -256,7 +256,8 @@ class AppServices {
       toc,
       sections,
       resume: session.resume,
-      position: session.position,
+      // 恢复点必须过一遍 normalizeLocator：CFI 优先反解，旧记录再走 charOffset + 文本锚点纠偏
+      position: session.position ? adapter.normalizeLocator(session.position) : session.position,
       progress: session.progress,
       title: this.db.prepare('SELECT title FROM book WHERE id = ?').get(bookId).title,
       ...(file.format === 'mobi' ? { text: adapter.text } : {}),

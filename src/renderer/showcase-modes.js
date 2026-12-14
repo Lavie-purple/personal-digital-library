@@ -199,12 +199,12 @@ async function renderCabinet(stage, books, ctx) {
 
 // ── N6 走马灯 ──
 function renderCarousel(stage, books) {
-  const { coverW, gap, take } = carouselLayout(stage.clientWidth || 1200, stage.clientHeight || 700);
+  const { coverW, gap, take, groups } = carouselLayout(stage.clientWidth || 1200, stage.clientHeight || 700);
   const rows = [
     { name: '正在阅读', list: books.filter((b) => b.reading_status === 'READING') },
     { name: '最近加入', list: books.slice(0, take) },
     { name: '未开始', list: books.filter((b) => b.reading_status === 'UNREAD').slice(0, take) },
-  ].filter((r) => r.list.length);
+  ].filter((r) => r.list.length).slice(0, groups);
   for (const r of rows) {
     stage.appendChild(el('div', 'sc-car-head', `<b>${esc(r.name)}</b><span>${r.list.length} 本</span>`));
     const strip = el('div', 'sc-car-strip');

@@ -160,3 +160,60 @@ test('阅读进度往返：EPUB/MOBI/PDF 关闭保存 → 重开恢复各自 loc
     await ctx.cleanup();
   }
 });
+
+test('EPUB 段内 CFI：保存时写入标准 CFI，且 charOffset 失效时能独立还原位置', async () => {
+  const ctx = await makeServices();
+  try {
+    const dir = path.join(ctx.root, 'books');
+    await fs.mkdir(dir, { recursive: true });
+    // 第二章要足够长，保证 50% 处有实际内容可定位
+    const longText = '这句用来撑长第二章节的正文内容。'.repeat(20);
+    const epub = await seedBook(ctx.services, dir, {
+      title: 'CFI 书', format: 'epub', filename: 'c.epub',
+      data: buildEpub({
+        chapters: [
+          { id: 'ch1', title: '第一章', html: '<html><body><p>第一章很短。</p></body></html>' },
+          { id: 'ch2', title: '第二章', html: `<html><body><p>${longText}</p></body></html>` },
+        ],
+      }),
+    });
+
+    const open = await ctx.services.openReader(epub.bookId);
+    const adapter = ctx.services.readerHandles.get(open.handle).adapter;
+    const secLen = open.sections[1].textLength;
+    const target = Math.round(secLen * 0.5);
+
+    const saved = await ctx.services.saveReaderProgress(open.handle, { sectionIndex: 1, ratio: 0.5 });
+    assert.match(saved.locator.cfi, /^epubcfi\(\/6\/4!\//, '保存的 locator 应带段内 CFI（第二章 spine 步进 4）');
+    assert.equal(saved.locator.sectionIndex, 1);
+
+    // 模拟提取规则变化：charOffset 归零，只剩 cfi
+    const row = ctx.services.db.prepare('SELECT position FROM reading_progress WHERE book_id = ?').get(epub.bookId);
+    const position = JSON.parse(row.position);
+    position.sectionIndex = 1;
+    position.charOffset = 0;
+    position.anchorText = null;
+    ctx.services.db.prepare('UPDATE reading_progress SET position = ? WHERE book_id = ?').run(JSON.stringify(position), epub.bookId);
+
+    const reopened = await ctx.services.openReader(epub.bookId);
+    assert.equal(reopened.resume, true);
+    assert.equal(reopened.position.sectionIndex, 1);
+    assert.ok(
+      Math.abs(reopened.position.charOffset - target) <= 2,
+      `CFI 未独立还原位置：期望 ≈${target}，实际 ${reopened.position.charOffset}`
+    );
+
+    // 直接反解也要正确
+    const back = adapter.locatorFromCfi(position.cfi);
+    assert.equal(back.sectionIndex, 1);
+    assert.ok(Math.abs(back.charOffset - target) <= 2);
+
+    // 非法 CFI 不得抛错（外部数据不可信）
+    assert.equal(adapter.locatorFromCfi('epubcfi(/6/999!/1:0)'), null);
+    assert.equal(adapter.locatorFromCfi('不是 CFI'), null);
+
+    await ctx.services.closeReader(reopened.handle, { sessionId: reopened.sessionId });
+  } finally {
+    await ctx.cleanup();
+  }
+});

@@ -8,7 +8,8 @@
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
     "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "smoke:ui": "node scripts/ui-smoke.js"
   },
   "engines": {
     "node": ">=20"
@@ -34,9 +35,16 @@
     },
     "files": [
       "src/**/*",
-      "node_modules/**/*",
       "package.json",
+      "!**/*.map",
+      "!node_modules/better-sqlite3/deps/**",
+      "!node_modules/better-sqlite3/src/**",
+      "!node_modules/better-sqlite3/binding.gyp",
+      "!node_modules/better-sqlite3/prebuilds/darwin-*.node",
+      "!node_modules/better-sqlite3/prebuilds/linux*.node",
+      "!node_modules/better-sqlite3/prebuilds/win32-arm64.node",
       "!node_modules/@napi-rs/**",
+      "!node_modules/node-addon-api/**",
       "!node_modules/pdfjs-dist/build/**",
       "!node_modules/pdfjs-dist/cmaps/**",
       "!node_modules/pdfjs-dist/iccs/**",
@@ -49,10 +57,8 @@
       "!node_modules/pdfjs-dist/legacy/image_decoders/**",
       "!node_modules/pdfjs-dist/legacy/web/**",
       "!node_modules/pdfjs-dist/legacy/webpack.mjs",
-      "!node_modules/pdfjs-dist/legacy/build/*.map",
       "!node_modules/pdfjs-dist/legacy/build/pdf.min.mjs",
       "!node_modules/pdfjs-dist/legacy/build/pdf.sandbox*.mjs",
-      "!node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs",
       "!node_modules/pdfjs-dist/legacy/build/pdf.d.mts"
     ],
     "win": {

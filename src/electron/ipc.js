@@ -7,7 +7,7 @@ const fsp = require('node:fs/promises');
  * IPC 白名单（docs/architecture.md §6）：channel 命名 domain:action，全部显式注册；
  * 渲染层经 preload 的 contextBridge 拿到的是固定方法集，不是通用 invoke。
  */
-function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents }) {
+function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents, logger }) {
   const isInsideAny = (absPath, roots) => {
     const target = path.resolve(absPath).toLowerCase();
     return roots.some((root) => {
@@ -43,12 +43,21 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents 
 
   const handle = (channel, fn) => {
     ipcMain.handle(channel, async (_event, payload) => {
+      const startedAt = Date.now();
       try {
-        return { ok: true, data: await fn(payload || {}) };
+        const data = await fn(payload || {});
+        // 只留 channel/耗时/成败进环形缓冲，不记 payload（可能含文件路径与隐私）
+        if (logger) logger.ipc(channel, { ok: true, ms: Date.now() - startedAt });
+        return { ok: true, data };
       } catch (err) {
         // 错误原文必须回显（AGENTS.md 排障纪律）：message 带底层原因
         const message = err && err.message ? err.message : String(err);
         console.error(`[ipc] ${channel} 失败: ${message}`);
+        if (logger) {
+          logger.ipc(channel, { ok: false, ms: Date.now() - startedAt, error: message });
+          // 失败必落盘：用户报"某个功能不好使"时，这一行就是唯一的现场证据
+          logger.error('ipc 失败', { channel, ms: Date.now() - startedAt, error: message });
+        }
         return { ok: false, error: message };
       }
     });

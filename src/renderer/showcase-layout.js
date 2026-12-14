@@ -32,28 +32,46 @@ export function stageSpec(width, height) {
 
 /**
  * 书架墙：按舞台宽高 + 藏书数反推书脊尺寸与每层本数。
- * 目标「一屏尽量放下全部书」：行数随数量增长，但书脊不低于 minSpineH；
- * 放不下时才允许滚动（不是把书脊缩到看不清）。
+ *
+ * 关键约束：renderWall 是「按 perShelf 切分」出真实行数，所以 rows 必须由 perShelf 反推，
+ * 不能独立估算——两者不一致时会多切出一行，整面墙直接顶出屏幕（1024 下曾因此溢出 221px）。
+ * 顺序：高度定行数 → 行数定每层本数 → 宽度定书脊宽 → 高度回算书脊高。
  */
 export function wallLayout(width, height, count = 0) {
   const s = stageSpec(width, height);
-  const usableW = Math.max(200, s.w - s.padX * 2 - 32);
-  const usableH = Math.max(160, s.h - clamp(s.h * 0.1, 40, 96));
+  // .sc-wall 左右 padding 是 5vw；上下之外还要留出墙头标题
+  const usableW = Math.max(200, s.w - clamp(s.w * 0.1, 32, 200));
+  const wallChrome = clamp(s.h * 0.075, 40, 120);
+  const usableH = Math.max(160, s.h - wallChrome - 2);
   const gap = 5;
-  const minSpineH = 96;
-  const rowChrome = 82;
-  const targetPerShelf = clamp(Math.round(Math.sqrt(Math.max(1, count || 90)) * 3.4), 18, 48);
-  let rows = count > 0 ? clamp(Math.ceil(count / targetPerShelf), 2, 7) : 3;
-  // 行数受高度约束：书再多也不许把书脊压到看不清或让层高溢出（多出的行交给滚动）
-  const maxRowsByHeight = Math.max(1, Math.floor(usableH / (minSpineH + rowChrome)));
-  rows = clamp(rows, 1, Math.min(7, maxRowsByHeight));
-  // 每层装饰高度：shelf 的 min-height 余量 40 + padding 12 + border 12 + 行距 18（不随书脊缩）
-  const rowH = (usableH - rows * rowChrome) / rows;
-  const spineH = Math.round(clamp(rowH, minSpineH, 560));
-  const spineW = Math.round(clamp(spineH * 0.148, 22, 78));
-  const perShelf = Math.round(clamp(Math.floor((usableW + gap) / (spineW + gap)), 5, 46));
-  // 行高被书脊下限顶住时，反向放宽行数，避免最后一行只剩一两本
-  if (count > 0 && perShelf * rows < count) rows = clamp(Math.ceil(count / perShelf), rows, Math.min(7, maxRowsByHeight));
+
+  const MIN_SPINE_H = 92;
+  const MAX_SPINE_H = 540;
+  const MIN_SPINE_W = 18;
+  const MAX_SPINE_W = 78;
+  // 每层装饰：shelf min-height 余量 40 + padding 12 + border 12 + 行距（2.8vh，随高度）
+  const rowChrome = 64 + clamp(s.h * 0.028, 14, 30);
+
+  // 行数由「目标书脊高」反推，而不是由书脊下限：否则大屏多出来的高度全被新增行吃掉，
+  // 书脊高度不再随窗口变大（1200 高的窗口和 600 高的一样高）。
+  const targetSpineH = clamp(usableH * 0.16, MIN_SPINE_H, 260);
+  let rows = Math.max(1, Math.floor(usableH / (targetSpineH + rowChrome)));
+  rows = Math.min(rows, 7);
+  // 书很少时不摊那么多行（3 本书不该占 7 层）
+  if (count > 0) rows = Math.max(1, Math.min(rows, Math.ceil(count / 4)));
+
+  let perShelf;
+  if (count > 0) {
+    perShelf = Math.max(1, Math.ceil(count / rows));
+  } else {
+    perShelf = Math.max(1, Math.floor((usableW + gap) / (MIN_SPINE_W * 2 + gap)));
+  }
+  // 书脊不能窄到看不清；一行放不下就减少本数（多出的交给滚动）
+  const maxPerShelf = Math.max(1, Math.floor((usableW + gap) / (MIN_SPINE_W + gap)));
+  perShelf = Math.min(perShelf, maxPerShelf);
+
+  const spineH = Math.round(clamp((usableH - rows * rowChrome) / rows, MIN_SPINE_H, MAX_SPINE_H));
+  const spineW = Math.round(clamp((usableW - gap * (perShelf - 1)) / perShelf, MIN_SPINE_W, MAX_SPINE_W));
   return { spineW, spineH, perShelf, rows, shelfGap: gap, rowChrome };
 }
 
@@ -98,12 +116,27 @@ export function galleryLayout(width, height, count = 0) {
 /** 走马灯：每条胶片可见张数按容器宽度算（不再固定 10 张），多出部分横向滚动。 */
 export function carouselLayout(width, height) {
   const s = stageSpec(width, height);
-  const usable = Math.max(240, s.w - clamp(s.w * 0.08, 24, 320));
-  const gap = clamp(s.w * 0.012, 8, 24);
-  const coverW = Math.round(clamp(Math.min(s.w * 0.13, s.h * 0.26), 96, 300));
-  const visible = Math.max(3, Math.floor((usable + gap) / (coverW + gap)));
+  const usableW = Math.max(240, s.w - clamp(s.w * 0.08, 24, 320));
+  const usableH = Math.max(200, s.h - clamp(s.h * 0.04, 16, 40));
+  const gap = Math.round(clamp(s.w * 0.012, 8, 24));
+
+  // 走马灯是「多组纵向堆叠」：组数 × 组高必须放进舞台高度，
+  // 否则第三组会顶出屏幕（1024 下曾溢出 212px）。放不下时先压封面，压到可读下限再减组。
+  const MAX_GROUPS = 3;
+  const MIN_COVER_W = 96;
+  // 组高 = 组标题（上下 padding + 文字）+ 胶片上下留白 + 封面高；88 为实测chrome，另留 6px 安全余量
+  const GROUP_CHROME = 94;
+  const RATIO = 240 / 168;
+  const maxCoverWFor = (g) => (usableH / g - GROUP_CHROME) / RATIO;
+
+  let groups = MAX_GROUPS;
+  while (groups > 1 && maxCoverWFor(groups) < MIN_COVER_W) groups -= 1;
+
+  const base = clamp(Math.min(s.w * 0.13, s.h * 0.26), MIN_COVER_W, 300);
+  const coverW = Math.round(clamp(Math.min(base, maxCoverWFor(groups)), MIN_COVER_W, 300));
+  const visible = Math.max(3, Math.floor((usableW + gap) / (coverW + gap)));
   // 多渲染 2 张提示"可横向滚动"，但不无限堆 DOM
-  return { coverW, gap, visible, take: clamp(visible + 2, 5, 40) };
+  return { coverW, gap, visible, take: clamp(visible + 2, 5, 40), groups };
 }
 
 /** 书塔天际线：塔数随分组数与宽度分档，塔宽均分可用宽度；砖高按「可用高度 / 最大本数」反推，保证塔底贴地。 */

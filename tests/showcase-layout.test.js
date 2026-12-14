@@ -99,7 +99,8 @@ test('书架墙：层高×行数不超过舞台高度（一屏放下时不许溢
       const l = wallLayout(w, h, count);
       if (l.perShelf * l.rows < count) continue; // 书太多，允许滚动，不参与断言
       const usedH = l.rows * (l.spineH + l.rowChrome);
-      const usableH = h - Math.max(40, Math.min(96, h * 0.1));
+      // 与 wallLayout 内部同口径：扣墙头 + 上下 padding（0.075h，40~120）
+      const usableH = h - Math.max(40, Math.min(120, h * 0.075)) - 2;
       assert.ok(usedH <= usableH + 4, `${w}x${h} ${count} 本层高溢出：${usedH} > ${usableH}`);
     }
   }

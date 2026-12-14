@@ -5,6 +5,7 @@ const path = require('node:path');
 const { XMLParser } = require('fast-xml-parser');
 const { readZipEntry, listEntries, readEntry } = require('../util/zip');
 const { ReaderAdapter } = require('./reader-adapter');
+const { buildCfi, resolveCfi } = require('./epub-cfi');
 
 const xmlParser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_' });
 
@@ -130,13 +131,33 @@ class EpubReader extends ReaderAdapter {
   }
 
   /**
-   * spine 级标准 CFI（SPEC v1.5）：epubcfi(/6/{spine 步进}!)，spine 步进 = (sectionIndex+1)*2。
-   * 口径：段间定位标准化（可被其他阅读器解析）；段内定位仍由 v1 文本锚点承担
-   * （标准段内 CFI 需要 DOM 元素路径，随渲染层重构接入）。
+   * 标准 CFI：段间 + 段内（SPEC §4）。
+   * 不给 charOffset 时只到章节级 epubcfi(/6/{spine 步进}!)；
+   * 给了 charOffset 则生成段内 CFI（epubcfi(/6/{spine}!/{元素路径}/{文本步进}:{偏移})），
+   * 可被其他阅读器解析，也不随提取器/字号变化而漂移。
    */
-  cfiFor(sectionIndex) {
+  cfiFor(sectionIndex, charOffset) {
     const idx = Math.max(0, Math.min(this.sections.length - 1, Number(sectionIndex) || 0));
-    return `epubcfi(/6/${(idx + 1) * 2}!)`;
+    if (charOffset == null) return `epubcfi(/6/${(idx + 1) * 2}!)`;
+    const section = this.sections[idx];
+    if (!section || !section.html) return `epubcfi(/6/${(idx + 1) * 2}!)`;
+    return buildCfi(section.html, idx, charOffset);
+  }
+
+  /** CFI → 归一化 locator；解析失败返回 null（调用方回退旧字段） */
+  locatorFromCfi(cfi) {
+    for (let i = 0; i < this.sections.length; i++) {
+      const section = this.sections[i];
+      if (!section || !section.html) continue;
+      // spine 步进直接编码了章节号，先按它筛，避免逐章全量解析
+      const spineStep = (i + 1) * 2;
+      if (!String(cfi).includes(`/6/${spineStep}!`)) continue;
+      const hit = resolveCfi(section.html, cfi);
+      if (hit && hit.sectionIndex === i) {
+        return { kind: 'epub', sectionIndex: i, charOffset: hit.charOffset, cfi: String(cfi) };
+      }
+    }
+    return null;
   }
 
   getToc() {
@@ -176,6 +197,14 @@ class EpubReader extends ReaderAdapter {
   }
 
   normalizeLocator(locator) {
+    // CFI 优先：它是结构锚，不受文本提取规则变化影响；旧记录没有 cfi 时走原路径
+    if (locator && typeof locator.cfi === 'string' && locator.cfi.startsWith('epubcfi(')) {
+      const fromCfi = this.locatorFromCfi(locator.cfi);
+      if (fromCfi) {
+        const anchorText = this.sections[fromCfi.sectionIndex].text.slice(fromCfi.charOffset, fromCfi.charOffset + 32);
+        return { ...fromCfi, anchorText: locator.anchorText || anchorText };
+      }
+    }
     const sectionIndex = Math.max(0, Math.min(this.sections.length - 1, Number(locator && locator.sectionIndex) || 0));
     const section = this.sections[sectionIndex];
     let charOffset = Math.max(0, Math.min(section.text.length, Number(locator && locator.charOffset) || 0));
@@ -185,7 +214,11 @@ class EpubReader extends ReaderAdapter {
       const found = section.text.indexOf(anchorText);
       if (found >= 0) charOffset = found;
     }
-    return { kind: 'epub', sectionIndex, charOffset, anchorText: section.text.slice(charOffset, charOffset + 32) };
+    const result = { kind: 'epub', sectionIndex, charOffset, anchorText: section.text.slice(charOffset, charOffset + 32) };
+    // 顺带补上 cfi，新记录即可跨版本稳定定位
+    const cfi = this.cfiFor(sectionIndex, charOffset);
+    if (cfi.startsWith('epubcfi(') && cfi.includes(':')) result.cfi = cfi;
+    return result;
   }
 
   /** 章节 <link rel=stylesheet> 内联为 <style>；缺资源降级为删除该标签（渲染不 404）。 */
