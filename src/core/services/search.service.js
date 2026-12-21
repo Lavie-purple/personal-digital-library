@@ -20,10 +20,23 @@ class SearchService {
 
   /** 元数据搜索：FTS（精确/整段）∪ LIKE（中文子串兜底），按 id 去重 */
   searchBooks(query, { limit = 30 } = {}) {
-    if (!query || !query.trim()) return [];
-    const raw = query.trim();
+    if (!query || !String(query).trim()) return [];
+    const raw = String(query).trim();
     const match = cjkMatchQuery(raw);
-    const like = `%${raw.replace(/[%_]/g, (c) => '\\' + c)}%`;
+    const like = `%${raw.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
+    if (!match) {
+      // 纯符号查询（如仅 "-" / 引号）：FTS 无法表达，只走 LIKE 兜底，不抛语法错误
+      return this.db.prepare(`
+        SELECT b.id, b.title, b.author, b.cover_path, b.reading_status,
+               COALESCE(rp.progress, 0) AS progress,
+               NULL AS snippet,
+               1 AS _like
+        FROM book b
+        LEFT JOIN reading_progress rp ON rp.book_id = b.id
+        WHERE b.title LIKE ? ESCAPE '\\' OR b.author LIKE ? ESCAPE '\\' OR b.description LIKE ? ESCAPE '\\'
+        LIMIT ?
+      `).all(like, like, like, limit);
+    }
     const rows = this.db.prepare(`
       SELECT b.id, b.title, b.author, b.cover_path, b.reading_status,
              COALESCE(rp.progress, 0) AS progress,
@@ -49,8 +62,8 @@ class SearchService {
 
   /** 全文搜索（EPUB/TXT 正文） */
   searchFullText(query, { limit = 20 } = {}) {
-    if (!query || !query.trim()) return [];
-    const match = cjkMatchQuery(query.trim());
+    if (!query || !String(query).trim()) return [];
+    const match = cjkMatchQuery(String(query).trim());
     if (!match) return [];
     try {
       return this.db.prepare(`
@@ -62,7 +75,11 @@ class SearchService {
         ORDER BY rank
         LIMIT ?
       `).all(match, limit);
-    } catch { return []; }
+    } catch (err) {
+      // 不静默吞：保留日志便于定位（查询侧已全词转义，正常输入不应走到这里）
+      console.error('[search] 全文搜索失败:', (err && err.message) || String(err));
+      return [];
+    }
   }
 
   /** 综合搜索：先元数据，再全文，去重后返回 */

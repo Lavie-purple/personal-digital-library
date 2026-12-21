@@ -12,11 +12,54 @@ test('cjkSpaced：CJK 字间与边界插空格，ASCII 不动', () => {
   assert.equal(cjkSpaced(null), 'null'.slice(0, 0) || '');
 });
 
-test('cjkMatchQuery：CJK 词变短语，ASCII 原样，多词 AND', () => {
+test('cjkMatchQuery：所有词都是 FTS5 短语字面量（特殊字符不再成为查询语法）', () => {
   assert.equal(cjkMatchQuery('心理学'), '"心 理 学"');
-  assert.equal(cjkMatchQuery('SYSCHK4'), 'SYSCHK4');
-  assert.equal(cjkMatchQuery('心理学 SYSCHK4'), '"心 理 学" SYSCHK4');
+  assert.equal(cjkMatchQuery('SYSCHK4'), '"SYSCHK4"');
+  assert.equal(cjkMatchQuery('心理学 SYSCHK4'), '"心 理 学" "SYSCHK4"');
+  assert.equal(cjkMatchQuery('a:b'), '"a:b"');
+  assert.equal(cjkMatchQuery('hello-world'), '"hello-world"');
+  assert.equal(cjkMatchQuery('NOT OR AND'), '"NOT" "OR" "AND"');
+  assert.equal(cjkMatchQuery('say "hi"'), '"say" """hi"""');
   assert.equal(cjkMatchQuery(''), '');
+  assert.equal(cjkMatchQuery('   '), '');
+});
+
+test('搜索特殊字符不再让 FTS 抛语法错误（- : ( ) 引号 OR/AND/NOT 全部安全）', () => {
+  const Database = require('better-sqlite3');
+  const SearchService = require('../src/core/services/search.service');
+  const { runMigrations } = require('../src/core/db/migrations');
+  const db = new Database(':memory:');
+  runMigrations(db);
+  db.prepare("INSERT INTO book (id, title, author, description) VALUES (1, 'Python 入门 2024-01', '作者甲', '含 a:b 与 hello-world')").run();
+  const svc = new SearchService({ db });
+  svc.reindexBook(1);
+  const queries = ['a:b', 'hello-world', 'NOT', 'OR', 'AND', '(', ')', '-', '"', '*', 'foo OR bar', '测试 OR', '2024-01', 'Python 入门'];
+  for (const q of queries) {
+    assert.doesNotThrow(() => {
+      const r = svc.search(q, { limit: 5 });
+      assert.ok(Array.isArray(r.bookHits) && Array.isArray(r.textHits));
+    }, `查询 ${JSON.stringify(q)} 不得抛错`);
+  }
+  assert.equal(svc.searchBooks('hello-world').length, 1, '连字符词按短语匹配（hello world）');
+  assert.equal(svc.searchBooks('2024-01').length, 1, '带连字符的日期能搜到');
+  assert.equal(svc.searchBooks('a:b').length, 1, '带冒号的词走 LIKE 兜底命中');
+  assert.equal(svc.searchBooks('---').length, 0, '纯符号查询返回空而不是抛错');
+  db.close();
+});
+
+test('searchFullText 失败不再静默吞：写日志并返回空数组', () => {
+  const SearchService = require('../src/core/services/search.service');
+  const svc = new SearchService({ db: { prepare() { throw new Error('fts broken'); } } });
+  const logs = [];
+  const orig = console.error;
+  console.error = (...args) => { logs.push(args.map(String).join(' ')); };
+  try {
+    const r = svc.searchFullText('心理学');
+    assert.deepEqual(r, []);
+  } finally {
+    console.error = orig;
+  }
+  assert.ok(logs.some((l) => l.includes('[search] 全文搜索失败') && l.includes('fts broken')));
 });
 
 test('CJK 搜索端到端：unicode61 下中文部分词从未生效 → 现在命中（红绿证据）', async () => {

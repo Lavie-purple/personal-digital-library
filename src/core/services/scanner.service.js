@@ -191,8 +191,9 @@ class ScannerService {
       ? await this.#reconcileRows(rootList, rows, presentKeys, candidateEntries, aggregate)
       : new Set();
 
+    const fileByPath = this.db.prepare('SELECT 1 FROM book_file WHERE path = ?');
     const pendingEntries = presentEntries.filter((e) =>
-      !claimedPaths.has(lower(e.path)) && !this.db.prepare('SELECT 1 FROM book_file WHERE path = ?').get(e.path));
+      !claimedPaths.has(lower(e.path)) && !fileByPath.get(e.path));
     if (!pendingEntries.length) return aggregate;
     if (!allowNewImport) {
       aggregate.pendingImport = pendingEntries.length;
@@ -231,6 +232,22 @@ class ScannerService {
     const rootOf = (p) => roots.find((root) => isInside(root, p)) || null;
     const missingRows = [];
     const claimedPaths = new Set();
+    // 预处理语句外提：对账循环里不再逐行 prepare
+    const findPendingReview = this.db.prepare(
+      "SELECT id FROM review_queue WHERE incoming_file_id = ? AND match_type = 'missing_file' AND resolved_at IS NULL"
+    );
+    const updateReview = this.db.prepare('UPDATE review_queue SET detail = ? WHERE id = ?');
+    const insertReview = this.db.prepare(
+      "INSERT INTO review_queue (existing_book_id, incoming_book_id, incoming_file_id, match_type, detail) VALUES (?, NULL, ?, 'missing_file', ?)"
+    );
+    const ensureMissingReview = (row, detailJson) => {
+      const pending = findPendingReview.get(row.id);
+      if (pending) {
+        updateReview.run(detailJson, pending.id);
+        return;
+      }
+      insertReview.run(row.book_id, row.id, detailJson);
+    };
 
     for (const row of rows) {
       if (presentKeys.has(lower(row.path))) {
@@ -321,7 +338,7 @@ class ScannerService {
         const reviewDetail = JSON.stringify({ expectedPath: row.path, reason: candPaths.length ? 'candidate' : 'missing', candidates: candPaths });
         const run = this.db.transaction(() => {
           this.db.prepare("UPDATE book_file SET status = 'MISSING', status_detail = ? WHERE id = ?").run(detailText, row.id);
-          this.#ensureMissingReview(row, reviewDetail);
+          ensureMissingReview(row, reviewDetail);
         });
         run();
         aggregate.missing += 1;
@@ -336,7 +353,7 @@ class ScannerService {
           const reviewDetail = JSON.stringify({ expectedPath: row.path, reason: 'moved', candidates: candPaths });
           const run = this.db.transaction(() => {
             this.db.prepare("UPDATE book_file SET status = 'MOVED', status_detail = ? WHERE id = ?").run(detailText, row.id);
-            this.#ensureMissingReview(row, reviewDetail);
+            ensureMissingReview(row, reviewDetail);
           });
           run();
           aggregate.moved += 1;
@@ -345,19 +362,6 @@ class ScannerService {
       // 已是 MOVED 的行保持待确认状态；用户点重连走 FileSystemService.relink
     }
     return claimedPaths;
-  }
-
-  #ensureMissingReview(row, detailJson) {
-    const pending = this.db
-      .prepare("SELECT id FROM review_queue WHERE incoming_file_id = ? AND match_type = 'missing_file' AND resolved_at IS NULL")
-      .get(row.id);
-    if (pending) {
-      this.db.prepare('UPDATE review_queue SET detail = ? WHERE id = ?').run(detailJson, pending.id);
-      return;
-    }
-    this.db
-      .prepare("INSERT INTO review_queue (existing_book_id, incoming_book_id, incoming_file_id, match_type, detail) VALUES (?, NULL, ?, 'missing_file', ?)")
-      .run(row.book_id, row.id, detailJson);
   }
 
   #journal(action, target, pathFrom, pathTo, result, detail) {

@@ -6,6 +6,7 @@ const { XMLParser } = require('fast-xml-parser');
 const { readZipEntry, listEntries, readEntry } = require('../util/zip');
 const { ReaderAdapter } = require('./reader-adapter');
 const { buildCfi, resolveCfi } = require('./epub-cfi');
+const { sanitizeReaderHtml } = require('./html-sanitize');
 
 const xmlParser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_' });
 
@@ -80,8 +81,9 @@ class EpubReader extends ReaderAdapter {
       if (!item || !/xhtml|html/i.test(item.mediaType)) continue;
       const entryPath = resolveHref(item.href);
       const rawHtml = readZipEntry(this.zip, entryPath).toString('utf8');
-      const html = this.#inlineSectionStyles(rawHtml, entryPath);
-      this.sections.push({ id: idref, href: item.href, html, text: htmlToText(rawHtml) });
+      // 顺序：先内联样式/CSS 资源，再做白名单清洗（书内 HTML 视为不可信输入）
+      const html = sanitizeReaderHtml(this.#inlineSectionStyles(rawHtml, entryPath));
+      this.sections.push({ id: idref, href: item.href, html, text: htmlToText(html) });
     }
     if (!this.sections.length) throw new Error('EPUB spine 中没有可读章节');
     this.cumulative = [];
@@ -225,7 +227,11 @@ class EpubReader extends ReaderAdapter {
   #inlineSectionStyles(html, entryPath) {
     this.#cssCache = this.#cssCache || new Map();
     this.#resCache = this.#resCache || new Map();
-    return html.replace(/<link\b[^>]*>/gi, (tag) => {
+    // 章节自带的 <style> 同样过 CSS 预处理：@import 递归内联、url() 转 data URI、外链剥离
+    const withInlineStyles = html.replace(/<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi, (_m, attrs, css) => {
+      return `<style${attrs}>${this.#processCss(css, entryPath, 0)}</style>`;
+    });
+    return withInlineStyles.replace(/<link\b[^>]*>/gi, (tag) => {
       if (!/stylesheet/i.test(tag)) return tag;
       const hrefMatch = tag.match(/href\s*=\s*["']?([^"'\s>]+)/i);
       if (!hrefMatch) return '';

@@ -169,6 +169,13 @@ test('IPC 配置：密钥永不回显；留空清除覆盖；键白名单与取�
   r = await invoke('config:set', { key: 'aiApiBase', value: 'javascript:alert(1)' });
   assert.equal(r.ok, false);
   assert.match(r.error, /http/);
+  r = await invoke('config:set', { key: 'aiApiBase', value: 'http://evil.example/api/v1' });
+  assert.equal(r.ok, false, '密钥随请求出网，明文 HTTP 远端地址必须拒绝');
+  assert.match(r.error, /https/);
+  r = await invoke('config:set', { key: 'aiApiBase', value: 'http://localhost:11434/v1' });
+  assert.equal(r.ok, true, '本机回环地址允许 http');
+  r = await invoke('config:set', { key: 'aiApiBase', value: 'https://openrouter.ai/api/v1' });
+  assert.equal(r.ok, true);
   r = await invoke('config:set', { key: 'uiTheme', value: 'blue' });
   assert.equal(r.ok, false);
   assert.match(r.error, /uiTheme/);

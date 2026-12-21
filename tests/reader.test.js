@@ -153,6 +153,41 @@ test('EpubReader：章节 <link rel=stylesheet> 内联为 <style>（不产生外
   }
 });
 
+test('EpubReader：恶意章节 HTML 在进入渲染前被清洗（script/事件属性/伪协议不残留）', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const evil = [
+      '<html><body>',
+      '<h1>章标题</h1><p>正文段落</p>',
+      '<script src="pdl-file://%2Ftmp%2Fevil.js"></script>',
+      '<img src="x" onerror="window.__xss=1">',
+      '<a href="javascript:alert(1)">点我</a>',
+      '<iframe src="https://evil.example"></iframe>',
+      '<style>@import url("https://evil.example/x.css"); p{color:red}</style>',
+      '</body></html>',
+    ].join('');
+    const file = path.join(ws.root, 'evil.epub');
+    await fs.writeFile(file, buildEpub({
+      chapters: [{ id: 'ch1', title: '第一章', html: evil }],
+    }));
+    const reader = await createReader('epub').open(file);
+    const html = reader.sections[0].html;
+    assert.ok(!/<script/i.test(html), '不得残留 <script>');
+    assert.ok(!/onerror/i.test(html), '不得残留 on* 事件属性');
+    assert.ok(!/javascript:/i.test(html), '不得残留 javascript: 链接');
+    assert.ok(!/pdl-file:/i.test(html), '书内 HTML 不得探测本机 pdl-file 协议');
+    assert.ok(!/<iframe/i.test(html), '不得残留 iframe');
+    assert.ok(!/evil\.example/.test(html), '外链样式必须剥离');
+    assert.ok(html.includes('<h1>章标题</h1>') && html.includes('<p>正文段落</p>'), '正常正文必须保留');
+    assert.ok(reader.sections[0].text.includes('正文段落'));
+    assert.ok(!reader.sections[0].text.includes('__xss'), '脚本/事件内容不得混入正文文本');
+    assert.ok(reader.cfiFor(0, 3).startsWith('epubcfi('), '清洗后 CFI 仍可生成');
+    await reader.close();
+  } finally {
+    await ws.cleanup();
+  }
+});
+
 test('EpubReader：样式表缺失/外链/超限资源降级为删除引用，不抛错', async () => {
   const ws = await makeTempWorkspace();
   try {

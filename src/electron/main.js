@@ -3,7 +3,7 @@
 const { app, BrowserWindow, Menu, protocol, ipcMain, net, dialog, shell } = require('electron');
 const path = require('node:path');
 const fsp = require('node:fs/promises');
-const { pathToFileURL } = require('node:url');
+const { pathToFileURL, fileURLToPath } = require('node:url');
 const { AppServices } = require('./services');
 const { registerIpcHandlers } = require('./ipc');
 const { attachAppCommandNavigation } = require('./nav-command');
@@ -163,6 +163,20 @@ function createWindow() {
       sandbox: true,
     },
   });
+  const rendererDir = path.resolve(__dirname, '..', 'renderer').toLowerCase();
+  const isRendererUrl = (url) => {
+    try {
+      const p = path.normalize(fileURLToPath(url)).toLowerCase();
+      return p === rendererDir || p.startsWith(rendererDir + path.sep);
+    } catch {
+      return false;
+    }
+  };
+  // 导航护栏：应用是单页界面，禁止离开本地渲染目录；外部链接/弹窗一律拒绝（防书内链接把窗口带到任意页面）
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (!isRendererUrl(url)) event.preventDefault();
+  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   attachAppCommandNavigation(mainWindow);
 

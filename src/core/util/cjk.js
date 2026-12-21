@@ -20,17 +20,21 @@ function cjkSpaced(text) {
     .replace(/([^\s\u3400-\u4dbf\u4e00-\u9fff])(?=[\u3400-\u4dbf\u4e00-\u9fff])/g, '$1 ');
 }
 
-/** 查询侧：含 CJK 的词 → 同变换 + 短语包裹；纯 ASCII 词原样。 */
+/** FTS5 短语字面量：整词加引号，内部引号双写（杜绝 : - ( ) * OR/AND/NOT 被当成查询语法） */
+function ftsPhrase(term) {
+  return '"' + String(term).replace(/"/g, '""') + '"';
+}
+
+/** 查询侧：所有词一律作为 FTS5 短语字面量；含 CJK 的词先做同变换（字间空格）。 */
 function cjkMatchQuery(query) {
   const terms = String(query ?? '')
-    .replace(/["*()]/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
   if (!terms.length) return '';
   return terms
     .map((term) => {
-      if (!CJK.test(term)) return term;
-      return '"' + cjkSpaced(term).trim() + '"';
+      if (!CJK.test(term)) return ftsPhrase(term);
+      return ftsPhrase(cjkSpaced(term).trim());
     })
     .join(' ');
 }

@@ -190,7 +190,16 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents,
     const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase', 'uiTheme', 'uiShowcaseMode', 'watchAutoImport']);
     if (!ALLOWED.has(key)) throw new Error(`不允许写入的配置项：${key}`);
     const raw = value == null ? '' : String(value).trim();
-    if (key === 'aiApiBase' && raw && !/^https?:\/\//i.test(raw)) throw new Error(`aiApiBase 必须为 http(s) URL：${raw}`);
+    if (key === 'aiApiBase' && raw) {
+      let parsed;
+      try { parsed = new URL(raw); } catch { throw new Error(`aiApiBase 必须为 http(s) URL：${raw}`); }
+      const host = parsed.hostname.toLowerCase();
+      const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+      // 密钥随请求头发送：明文 HTTP 只允许本机回环地址，其余必须 HTTPS
+      if (!(parsed.protocol === 'https:' || (parsed.protocol === 'http:' && isLocal))) {
+        throw new Error(`aiApiBase 必须为 https URL（本机地址可用 http）：${raw}`);
+      }
+    }
     if (key === 'uiTheme' && !['night', 'light', ''].includes(raw)) throw new Error(`uiTheme 只允许 night / light / 留空：${raw}`);
     if (key === 'uiShowcaseMode' && raw && !/^[a-z]{1,32}$/.test(raw)) throw new Error(`uiShowcaseMode 格式非法：${raw}`);
     if (key === 'watchAutoImport' && !['true', 'false'].includes(raw)) throw new Error(`watchAutoImport 只允许 true / false：${raw}`);

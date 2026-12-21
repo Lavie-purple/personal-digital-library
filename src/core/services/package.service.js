@@ -438,7 +438,7 @@ class PackageService {
     // 3) 文件（hash+path 匹配；缺失进 Needs Review）
     const fileIdMap = new Map();
     const roots = this.getRoots() || [];
-    const usablePath = (p) => typeof p === 'string' && path.isAbsolute(p) && (!roots.length || roots.some((r) => isInsideDir(p, r)));
+    const usablePath = (p) => roots.length > 0 && typeof p === 'string' && path.isAbsolute(p) && roots.some((r) => isInsideDir(p, r));
     const probeDisk = async (p, expectedHash) => {
       const stat = await statFile(p);
       if (!stat) return { status: 'missing' };
@@ -467,11 +467,12 @@ class PackageService {
       if (!resolved && f.archive_path) {
         const src = safeResolve(pkgDir, f.archive_path);
         if (src && (await statFile(src))) {
-          let target = origPath && usablePath(origPath)
-            ? origPath
-            : roots.length
-              ? path.join(roots[0], path.basename(origPath || f.filename || `restored-${f.id}`))
-              : origPath || path.basename(f.filename || `restored-${f.id}`);
+          // 没有登记库根就没有安全落点：绝不能信任 manifest 里的任意绝对路径
+          if (!roots.length) {
+            throw new Error('导入 Library Package 还原文件前必须先登记库根目录（当前没有可写入的安全目录）');
+          }
+          const baseName = path.basename(String(origPath || f.filename || '')) || `restored-${f.id}`;
+          let target = origPath && usablePath(origPath) ? origPath : path.join(roots[0], baseName);
           let copied = false;
           if (fs.existsSync(target)) {
             const existing = await probeDisk(target, expectedHash);

@@ -161,6 +161,47 @@ test('阅读进度往返：EPUB/MOBI/PDF 关闭保存 → 重开恢复各自 loc
   }
 });
 
+test('saveReaderProgress 越界夹紧；listBooks 的 LIKE 通配符按字面量匹配', async () => {
+  const ctx = await makeServices();
+  try {
+    const dir = path.join(ctx.root, 'books');
+    await fs.mkdir(dir, { recursive: true });
+    const epub = await seedBook(ctx.services, dir, {
+      title: '夹紧书', format: 'epub', filename: 'x.epub',
+      data: buildEpub({
+        chapters: [
+          { id: 'ch1', title: '第一章', html: '<html><body><p>第一章内容。</p></body></html>' },
+          { id: 'ch2', title: '第二章', html: '<html><body><p>第二章内容较长用于测试偏移夹紧。</p></body></html>' },
+        ],
+      }),
+    });
+    const open = await ctx.services.openReader(epub.bookId);
+    assert.equal(open.sections.length, 2);
+    assert.equal(open.sections[1].title, '第二章', 'TOC 标题必须映射到对应 chapter');
+
+    // 越界 sectionIndex / 超范围 ratio：夹紧而不是 TypeError
+    const high = await ctx.services.saveReaderProgress(open.handle, { sectionIndex: 99, ratio: 5 });
+    assert.equal(high.locator.sectionIndex, 1);
+    assert.equal(high.locator.charOffset, open.sections[1].textLength);
+    const low = await ctx.services.saveReaderProgress(open.handle, { sectionIndex: -5, ratio: -2 });
+    assert.equal(low.locator.sectionIndex, 0);
+    assert.equal(low.locator.charOffset, 0);
+    const empty = await ctx.services.saveReaderProgress(open.handle, null);
+    assert.ok(Number.isInteger(empty.progress));
+    await ctx.services.closeReader(open.handle, { sessionId: open.sessionId });
+
+    // LIKE 转义：100% / _ 不能当通配符把整库搜出来
+    ctx.services.db.prepare("INSERT INTO book (title, author) VALUES ('100%纯棉手册', '甲'), ('1000个为什么', '乙'), ('a_b 命名法', '丙')").run();
+    assert.equal(ctx.services.countBooks({ query: '100%' }), 1, '100% 只能命中含字面 100% 的书');
+    assert.deepEqual(ctx.services.listBooks({ query: '100%' }).map((b) => b.title), ['100%纯棉手册']);
+    assert.equal(ctx.services.countBooks({ query: '_' }), 1, '_ 不能匹配任意单字符');
+    assert.deepEqual(ctx.services.listBooks({ query: '_' }).map((b) => b.title), ['a_b 命名法']);
+    assert.equal(ctx.services.countBooks({ query: '%' }), 1, '% 不能匹配全部书');
+  } finally {
+    await ctx.cleanup();
+  }
+});
+
 test('EPUB 段内 CFI：保存时写入标准 CFI，且 charOffset 失效时能独立还原位置', async () => {
   const ctx = await makeServices();
   try {

@@ -368,3 +368,47 @@ test('Library Package 导入校验：非包目录/格式不符/版本过高/路�
     await ws.cleanup();
   }
 });
+
+test('Library Package 导入安全：未登记库根时拒绝还原文件，manifest 路径不得写到包外', async () => {
+  const src = await makeTempWorkspace();
+  const dst = await makeTempWorkspace();
+  const dstNoRoots = await makeTempWorkspace();
+  try {
+    const filesDir = path.join(src.root, 'files');
+    const coversDir = path.join(src.root, 'covers');
+    const ctx = await seedLibrary(src, { filesDir, coversDir });
+    const exported = await ctx.pkg.exportPackage(path.join(src.root, 'export'), { mode: 'full' });
+    await fsp.rm(filesDir, { recursive: true, force: true });
+
+    // 负向控制 1：空库根 + 恶意绝对路径 → 必须拒绝导入，且包外目标文件不得出现
+    const manifestPath = path.join(exported.dir, 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const outside = path.join(dstNoRoots.root, 'outside', 'pwned.txt');
+    const evilManifest = {
+      ...manifest,
+      files: manifest.files.map((f, i) => (i === 0 ? { ...f, path: outside } : f)),
+    };
+    await fsp.writeFile(manifestPath, JSON.stringify(evilManifest));
+    const emptySvc = makeServices(dstNoRoots, { roots: [], coversDir: path.join(dstNoRoots.root, 'covers') });
+    await assert.rejects(() => emptySvc.pkg.importPackage(exported.dir), /库根/);
+    assert.equal(fs.existsSync(outside), false, '没有库根时不得向 manifest 指定的任意路径写文件');
+
+    // 负向控制 2：有库根但 manifest 路径在库根外 → 文件必须还原到库根内，绝不写包外
+    await fsp.writeFile(manifestPath, JSON.stringify(evilManifest));
+    const restoreRoot = path.join(dst.root, 'restored-root');
+    await fsp.mkdir(restoreRoot, { recursive: true });
+    const fixedSvc = makeServices(dst, { roots: [restoreRoot], coversDir: path.join(dst.root, 'covers') });
+    const r = await fixedSvc.pkg.importPackage(exported.dir);
+    assert.equal(r.restoredFiles, 2);
+    assert.equal(fs.existsSync(outside), false, '库根外的 manifest 路径不得被当作还原目标');
+    const restored = dst.db.prepare("SELECT path FROM book_file WHERE status = 'AVAILABLE' ORDER BY id").all();
+    assert.equal(restored.length, 2);
+    for (const row of restored) {
+      assert.ok(path.resolve(row.path).toLowerCase().startsWith(path.resolve(restoreRoot).toLowerCase() + path.sep), `还原文件必须落在库根内：${row.path}`);
+    }
+  } finally {
+    await src.cleanup();
+    await dst.cleanup();
+    await dstNoRoots.cleanup();
+  }
+});

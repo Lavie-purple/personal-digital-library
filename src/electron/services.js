@@ -133,8 +133,9 @@ class AppServices {
       params.push(format);
     }
     if (query) {
-      clauses.push('(b.title LIKE ? OR b.author LIKE ?)');
-      const like = `%${query}%`;
+      // LIKE 通配符转义：% / _ 按字面量匹配，避免用户输入把整库都搜出来
+      clauses.push("(b.title LIKE ? ESCAPE '\\' OR b.author LIKE ? ESCAPE '\\')");
+      const like = `%${String(query).replace(/[\\%_]/g, (c) => '\\' + c)}%`;
       params.push(like, like);
     }
     return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', params };
@@ -239,12 +240,24 @@ class AppServices {
     const session = this.readingProgress.openBook(bookId, file.id);
     const info = adapter.getDocumentInfo();
     const toc = await adapter.getToc();
-    const sections =
-      file.format === 'epub'
-        ? this.readerHandles.get(handle).adapter.sections.map((s, i) => ({ index: i, bookId: bookId,
-      title: (this.readerHandles.get(handle).adapter.getToc().find((t) => t.locator.sectionIndex === i) || {}).title || null, html: s.html, textLength: s.text.length,
-      cfi: this.readerHandles.get(handle).adapter.cfiFor(i) }))
-        : null;
+    const entry = this.readerHandles.get(handle);
+    let sections = null;
+    if (file.format === 'epub') {
+      // 先建 sectionIndex → 标题 Map，避免逐章在 toc 上线性 find（O(n²)）
+      const tocTitleBySection = new Map();
+      for (const t of Array.isArray(toc) ? toc : []) {
+        const idx = t && t.locator ? t.locator.sectionIndex : null;
+        if (idx != null && !tocTitleBySection.has(idx)) tocTitleBySection.set(idx, t.title || null);
+      }
+      sections = entry.adapter.sections.map((s, i) => ({
+        index: i,
+        bookId,
+        title: tocTitleBySection.get(i) || null,
+        html: s.html,
+        textLength: s.text.length,
+        cfi: entry.adapter.cfiFor(i),
+      }));
+    }
     return {
       handle,
       bookId,
@@ -269,16 +282,22 @@ class AppServices {
     const entry = this.readerHandles.get(handle);
     if (!entry) throw new Error(`阅读句柄不存在或已关闭：handle=${handle}`);
     const { adapter } = entry;
+    const p = payload && typeof payload === 'object' ? payload : {};
     let locator;
     if (entry.format === 'pdf') {
-      locator = adapter.normalizeLocator({ kind: 'pdf', page: payload.page || 1 });
+      locator = adapter.normalizeLocator({ kind: 'pdf', page: p.page || 1 });
     } else {
-      const textLength = entry.format === 'epub' ? adapter.sections[payload.sectionIndex || 0].text.length : adapter.text.length;
-      const charOffset = Math.max(0, Math.min(textLength, Math.round((payload.ratio || 0) * textLength)));
-      const base = { charOffset };
+      // sectionIndex / ratio 一律夹紧：越界上报不得让主进程 TypeError 或写坏进度
+      const sectionIndex = entry.format === 'epub'
+        ? Math.max(0, Math.min(adapter.sections.length - 1, Math.floor(Number(p.sectionIndex) || 0)))
+        : 0;
+      const section = entry.format === 'epub' ? adapter.sections[sectionIndex] : null;
+      const textLength = section ? section.text.length : adapter.text.length;
+      const ratio = Math.max(0, Math.min(1, Number(p.ratio) || 0));
+      const charOffset = Math.max(0, Math.min(textLength, Math.round(ratio * textLength)));
       locator = entry.format === 'epub'
-        ? adapter.normalizeLocator({ kind: 'epub', sectionIndex: payload.sectionIndex || 0, ...base, anchorText: adapter.sections[payload.sectionIndex || 0].text.slice(charOffset, charOffset + 32) })
-        : adapter.normalizeLocator({ kind: 'txt', ...base });
+        ? adapter.normalizeLocator({ kind: 'epub', sectionIndex, charOffset, anchorText: section.text.slice(charOffset, charOffset + 32) })
+        : adapter.normalizeLocator({ kind: 'txt', charOffset });
     }
     const progress = adapter.computeProgress(locator);
     this.readingProgress.saveProgress(entry.bookId, { fileId: entry.fileId, locator, progress });

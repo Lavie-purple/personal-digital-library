@@ -318,7 +318,8 @@ class LibraryIndexService {
     if (!trimmed) throw new Error('标签名不能为空');
     const tagId = this.ensureTag(trimmed);
     const run = this.db.transaction(() => {
-      for (const id of bookIds) this.db.prepare('INSERT OR IGNORE INTO book_tag (book_id, tag_id) VALUES (?, ?)').run(id, tagId);
+      const stmt = this.db.prepare('INSERT OR IGNORE INTO book_tag (book_id, tag_id) VALUES (?, ?)');
+      for (const id of bookIds) stmt.run(id, tagId);
     });
     run();
     return tagId;
