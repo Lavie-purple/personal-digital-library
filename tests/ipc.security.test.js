@@ -27,6 +27,7 @@ async function makeEnv(t) {
   const batchArgs = [];
   const dailyArgs = [];
   const conceptArgs = [];
+  const deletedAnns = [];
   const shelfCalls = [];
   const reconcileCalls = [];
   const sent = [];
@@ -67,8 +68,11 @@ async function makeEnv(t) {
         return { done: 1 };
       },
     },
-    readingProgress: { dailySeries: (d) => { dailyArgs.push(d); return []; } },
-    annotations: { setConcepts: async (id, concepts) => { conceptArgs.push({ id, concepts }); return {}; } },
+    readingProgress: { dailySeries: (d) => { dailyArgs.push(d); return []; }, monthlyStats: () => ({ month: '2026-12' }) },
+    annotations: {
+      setConcepts: async (id, concepts) => { conceptArgs.push({ id, concepts }); return {}; },
+      deleteAnnotation: (id) => { deletedAnns.push(id); return true; },
+    },
     libraryIndex: {
       createShelf: async (name) => { shelfCalls.push(name); return 9; },
       assignShelf: async () => ({}),
@@ -94,7 +98,7 @@ async function makeEnv(t) {
     return handlers.get(channel)(null, payload);
   };
   t.after(async () => { await ws.cleanup(); });
-  return { ws, seeded, services, handlers, invoke, deleted, indexed, batchArgs, dailyArgs, conceptArgs, shelfCalls, sent, relinkCalls, pkgCalls, dialogCalls, reconcileCalls };
+  return { ws, seeded, services, handlers, invoke, deleted, indexed, batchArgs, dailyArgs, conceptArgs, deletedAnns, shelfCalls, sent, relinkCalls, pkgCalls, dialogCalls, reconcileCalls };
 }
 
 test('IPC：旧通道 search:query_legacy 不得注册', async (t) => {
@@ -186,6 +190,30 @@ test('IPC 配置：密钥永不回显；留空清除覆盖；键白名单与取�
   r = await invoke('config:set', { key: 'uiShowcaseMode', value: 'starmap' });
   assert.equal(r.ok, true);
   assert.equal(JSON.parse(fs.readFileSync(cfgFile, 'utf8')).uiShowcaseMode, 'starmap');
+
+  // 今日阅读目标：只接受 1–600 的整数
+  for (const bad of ['0', '601', 'abc', '3.5', '', '-10']) {
+    r = await invoke('config:set', { key: 'dailyGoalMinutes', value: bad });
+    assert.equal(r.ok, false, `非法目标值必须被拒：${bad}`);
+  }
+  r = await invoke('config:set', { key: 'dailyGoalMinutes', value: '45' });
+  assert.equal(r.ok, true);
+  assert.equal(JSON.parse(fs.readFileSync(cfgFile, 'utf8')).dailyGoalMinutes, 45);
+  assert.equal((await invoke('config:get')).data.dailyGoalMinutes, 45);
+});
+
+test('IPC annotations:delete 与 stats:monthly：参数校验 + 正确转发', async (t) => {
+  const { invoke, deletedAnns } = await makeEnv(t);
+  let r = await invoke('annotations:delete', { id: 0 });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /正整数/);
+  r = await invoke('annotations:delete', { id: 12 });
+  assert.equal(r.ok, true);
+  assert.deepEqual(deletedAnns, [12]);
+
+  r = await invoke('stats:monthly', {});
+  assert.equal(r.ok, true);
+  assert.equal(r.data.month, '2026-12');
 });
 
 test('IPC reader:readTextFile/readPdfFile：仅允许已登记 AVAILABLE 且真实路径在库根内', async (t) => {

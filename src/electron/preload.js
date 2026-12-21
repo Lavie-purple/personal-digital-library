@@ -94,10 +94,12 @@ contextBridge.exposeInMainWorld('pdl', {
   exportPackage: (dir, mode) => invoke('package:export', { dir, mode }),
   importPackage: (dir) => invoke('package:import', { dir }),
   getDailySeries: (days) => invoke('stats:daily', { days }),
+  getMonthlyStats: () => invoke('stats:monthly'),
   getFormatDistribution: () => invoke('stats:formats'),
   exportAnnotations: (dir) => invoke('annotations:exportMarkdown', { dir }),
   setAnnotationConcepts: (annotationId, concepts) => invoke('annotations:setConcepts', { annotationId, concepts }),
   listAllAnnotations: () => invoke('annotations:listAll'),
+  deleteAnnotation: (id) => invoke('annotations:delete', { id }),
   // organizer + open library covers
   organizerPlan: (rootDir, template) => invoke('organizer:plan', { rootDir, template }),
   organizerApply: (planResult) => invoke('organizer:apply', planResult),

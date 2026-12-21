@@ -190,8 +190,15 @@ function renderFtsPanel() {
     snip.className = 'fts-snip';
     snip.innerHTML = formatSnippet(hit.snippet);
     btn.appendChild(snip);
+    btn.title = '打开阅读器并定位到命中词';
     btn.addEventListener('click', () => {
-      navigator.goDetail(Number(hit.book_id)).catch((err) => alert('打开详情失败：' + (err.message || err)));
+      const hitBookId = Number(hit.book_id);
+      if (state.query) {
+        rememberSearch(state.query);
+        window.dispatchEvent(new CustomEvent('pdl-open-reader', { detail: { bookId: hitBookId, query: state.query } }));
+      } else {
+        navigator.goDetail(hitBookId).catch((err) => alert('打开详情失败：' + (err.message || err)));
+      }
     });
     panel.appendChild(btn);
   }
@@ -427,17 +434,18 @@ function bindCardEvents() {
 
 // ── 阅读器 ──
 
-function showReader(bookId) {
+function showReader(bookId, opts = {}) {
   readerOpen(bookId, {
     onClosed: () => {
       refreshAll({ keepOverlay: true }).catch((err) => console.error('[reader] 刷新失败', err));
       navigator.handleOverlayClosed('reader');
     },
+    ...opts,
   });
 }
 
-function openReaderView(bookId) {
-  navigator.goReader(Number(bookId));
+function openReaderView(bookId, opts = {}) {
+  navigator.goReader(Number(bookId), opts);
 }
 
 // ── 分类管理 ──
@@ -620,7 +628,11 @@ $('#btn-scan').addEventListener('click', () => openScanModal({ refreshAll }).cat
 window.addEventListener('pdl-open-book', (e) => {
   navigator.goDetail(Number(e.detail)).catch((err) => alert('打开详情失败：' + (err.message || err)));
 });
-window.addEventListener('pdl-open-reader', (e) => openReaderView(Number(e.detail)));
+window.addEventListener('pdl-open-reader', (e) => {
+  const d = e.detail;
+  if (d && typeof d === 'object') openReaderView(Number(d.bookId), d);
+  else openReaderView(Number(d));
+});
 
 initDetail({
   chooseCategoryDialog,
@@ -695,7 +707,73 @@ if (!IS_MOCK && window.pdl && typeof window.pdl.onNavCommand === 'function') {
 
 // ── 启动 ──
 
-$('#search-input').addEventListener('input', (e) => {
+// ── 搜索历史（localStorage，最多 8 条）与快捷键 ──
+
+const SEARCH_HISTORY_KEY = 'pdl.search.history';
+const SEARCH_HISTORY_MAX = 8;
+
+function readSearchHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || '[]');
+    return Array.isArray(raw) ? raw.filter((s) => typeof s === 'string' && s.trim()).slice(0, SEARCH_HISTORY_MAX) : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberSearch(query) {
+  const q = String(query || '').trim();
+  if (!q) return;
+  const next = [q, ...readSearchHistory().filter((s) => s !== q)].slice(0, SEARCH_HISTORY_MAX);
+  try { localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next)); } catch { /* 存储不可用则不持久化 */ }
+}
+
+function clearSearchHistory() {
+  try { localStorage.removeItem(SEARCH_HISTORY_KEY); } catch { /* 忽略 */ }
+}
+
+const searchInput = $('#search-input');
+const searchHist = $('#search-hist');
+
+function renderSearchHistory() {
+  if (!searchHist) return;
+  const list = readSearchHistory();
+  if (!list.length) {
+    searchHist.hidden = true;
+    searchHist.innerHTML = '';
+    return;
+  }
+  searchHist.innerHTML = '<div class="sh-head"><span>最近搜索</span><button type="button" class="sh-clear">清除历史</button></div>' +
+    list.map((q) => `<button type="button" class="sh-item" data-q="${escapeHtml(q)}">${escapeHtml(q)}</button>`).join('');
+  searchHist.hidden = false;
+  searchHist.querySelector('.sh-clear').addEventListener('click', () => {
+    clearSearchHistory();
+    renderSearchHistory();
+  });
+  searchHist.querySelectorAll('.sh-item').forEach((btn) => btn.addEventListener('click', () => {
+    searchInput.value = btn.dataset.q;
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    searchHist.hidden = true;
+    searchInput.focus();
+  }));
+}
+
+/** 全文检索：命中后写入面板；命中词随后可点进阅读器定位。 */
+async function runFtsSearch(query) {
+  if (!query || query.length < 2) return;
+  const seq = ++state._ftsSeq;
+  try {
+    const r = await api.search(query);
+    if (seq !== state._ftsSeq || query !== state.query) return;
+    state.ftsHits = r;
+    renderFtsPanel();
+  } catch (err) {
+    console.error('[search] 全文检索失败', err);
+    if (seq === state._ftsSeq) { state.ftsHits = null; renderFtsPanel(); }
+  }
+}
+
+searchInput.addEventListener('input', (e) => {
   state.query = e.target.value.trim();
   state.ftsHits = null;
   state.offset = 0;
@@ -706,19 +784,49 @@ $('#search-input').addEventListener('input', (e) => {
     .then(renderGrid)
     .catch((err) => console.error('[search] 刷新失败', err));
   renderFtsPanel();
+  if (searchHist) searchHist.hidden = true;
   if (query.length < 2) return;
-  state._ftsTimer = setTimeout(async () => {
+  state._ftsTimer = setTimeout(() => {
     if (seq !== state._ftsSeq || query !== state.query) return;
-    try {
-      const r = await api.search(query);
-      if (seq !== state._ftsSeq || query !== state.query) return;
-      state.ftsHits = r;
-      renderFtsPanel();
-    } catch (err) {
-      console.error('[search] 全文检索失败', err);
-      if (seq === state._ftsSeq) { state.ftsHits = null; renderFtsPanel(); }
-    }
+    runFtsSearch(query);
   }, 500);
+});
+
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    clearTimeout(state._ftsTimer);
+    const q = state.query;
+    if (q) {
+      rememberSearch(q);
+      runFtsSearch(q);
+      if (searchHist) searchHist.hidden = true;
+    }
+  } else if (e.key === 'Escape' && searchHist) {
+    searchHist.hidden = true;
+  }
+});
+
+searchInput.addEventListener('focus', () => {
+  if (!searchInput.value.trim()) renderSearchHistory();
+});
+
+searchInput.addEventListener('blur', () => {
+  rememberSearch(searchInput.value);
+  // 延迟收起，让历史项点击先落地
+  setTimeout(() => {
+    if (searchHist && document.activeElement !== searchInput) searchHist.hidden = true;
+  }, 150);
+});
+
+// Ctrl/Cmd+K：全局唤起搜索框（覆盖层打开时不抢焦点）
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+  if ((e.key || '').toLowerCase() !== 'k') return;
+  if (document.querySelector('#reader-overlay, #rview-overlay, #qview-overlay, #showcase-overlay, #overlay-root .drawer, #overlay-root .modal')) return;
+  e.preventDefault();
+  searchInput.focus();
+  searchInput.select();
+  if (!searchInput.value.trim()) renderSearchHistory();
 });
 
 $('#sort-select').addEventListener('change', (e) => {

@@ -4,8 +4,9 @@
  * 与 showcase.js 的 __uiSmokeModes 同一套路：把「测量事实」暴露成函数，判定阈值全部放在
  * scripts/ui-smoke.js —— 改阈值不必读渲染层代码。
  *
- * 覆盖：书架网格 / 书架列表 / 书目详情抽屉 / 阅读器（TXT、EPUB、PDF）
- *      / 知识视角（作者图谱 + 概念聚合）/ 数据视角（KPI + 趋势 + 分布）。
+ * 覆盖：书架网格 / 书架列表 / 书目详情抽屉 / 阅读器（TXT、EPUB、PDF、MOBI）
+ *      / 知识视角（作者图谱 + 概念聚合 + 书签笔记）/ 数据视角（KPI + 趋势 + 分布 + 目标 + 月报）
+ *      / 阅读设置与书签侧栏交互（字号 · 翻页 · 目录筛选 · 书签增删）。
  * 为什么用真实几何：这些界面的缺陷（卡片挤出右边界、抽屉超出视口、正文横向溢出、
  * 聚合卡片把舞台撑出横向滚动条）jsdom 里量不出来，只有真实排版才有 clientWidth/scrollWidth。
  */
@@ -115,6 +116,9 @@ function measureReader(format) {
     canvas: content.querySelectorAll('canvas').length,
     sections: content.querySelectorAll('.r-sec').length,
     tocItems: overlay.querySelectorAll('.r-toc-item').length,
+    tocFilter: !!overlay.querySelector('#r-toc-filter'),
+    settingsBtn: !!overlay.querySelector('#r-settings-toggle'),
+    settingsPanel: !!overlay.querySelector('#r-settings'),
     barH: bar ? Math.round(bar.getBoundingClientRect().height) : 0,
     pageText: pageEl ? (pageEl.textContent || '').trim() : '',
   };
@@ -147,6 +151,101 @@ async function openAndMeasureReader(bookId, format) {
   return row;
 }
 
+/** 真实交互体检：设置面板 / 字号 / 翻页模式 / 目录筛选 / 书签增删。 */
+async function openAndMeasureReaderPrefs(bookId) {
+  const row = { suite: 'readerPrefs' };
+  const close = async () => {
+    try { localStorage.removeItem('pdl.reader.prefs'); } catch { /* ignore */ }
+    if (document.querySelector('#reader-overlay')) closeReader();
+    await waitFor(() => !document.querySelector('#reader-overlay'), { timeout: 3000 });
+    await settle(180);
+  };
+  try {
+    openReaderView(bookId);
+    const ready = await waitFor(() => document.querySelector('#reader-overlay #r-content .r-sec'));
+    if (!ready) { row.missing = true; row.reason = 'EPUB 正文未就绪'; await close(); return row; }
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    const overlay = document.querySelector('#reader-overlay');
+    const content = overlay.querySelector('#r-content');
+    const inner = content.querySelector('.r-inner') || content;
+
+    // 1) Aa 设置面板
+    const toggle = overlay.querySelector('#r-settings-toggle');
+    const panel = overlay.querySelector('#r-settings');
+    if (toggle) toggle.click();
+    await settle(100);
+    row.panelOpened = !!(panel && !panel.hidden && panel.getBoundingClientRect().width > 0);
+    if (panel) {
+      const b = bounds(panel);
+      row.panelInViewport = b.left >= -1 && b.right <= window.innerWidth + 1
+        && b.top >= -1 && b.bottom <= window.innerHeight + 1;
+    }
+    row.overflowX = Math.max(
+      0,
+      panel ? panel.scrollWidth - panel.clientWidth : 0,
+      document.documentElement.scrollWidth - document.documentElement.clientWidth
+    );
+
+    // 2) 字号 +2
+    row.fontBefore = Math.round(parseFloat(getComputedStyle(inner).fontSize) * 100) / 100;
+    const plus = overlay.querySelector('[data-set="fontSize"][data-delta="1"]');
+    if (plus) { plus.click(); plus.click(); }
+    await settle(80);
+    row.fontAfter = Math.round(parseFloat(getComputedStyle(inner).fontSize) * 100) / 100;
+    row.fontDelta = Math.round((row.fontAfter - row.fontBefore) * 100) / 100;
+
+    // 3) 翻页模式（正文分栏、可横向翻阅）
+    const pageBtn = overlay.querySelector('[data-set-mode="page"]');
+    if (pageBtn) pageBtn.click();
+    await settle(200);
+    row.pageModeClass = content.classList.contains('r-mode-page');
+    row.pageScrollWidth = content.scrollWidth;
+    row.pageClientWidth = content.clientWidth;
+    row.pageScrollable = content.scrollWidth > content.clientWidth + 2;
+
+    const scrollBtn = overlay.querySelector('[data-set-mode="scroll"]');
+    if (scrollBtn) scrollBtn.click();
+    await settle(200);
+    row.backToScroll = !content.classList.contains('r-mode-page');
+
+    // 4) 目录筛选（6 章 → 只留「第五章」）
+    const tocFilter = overlay.querySelector('#r-toc-filter');
+    if (tocFilter) {
+      tocFilter.value = '第五';
+      tocFilter.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(50);
+      row.tocVisibleAfterFilter = [...overlay.querySelectorAll('.r-toc-item')].filter((it) => !it.hidden).length;
+    } else {
+      row.tocVisibleAfterFilter = -1;
+    }
+
+    // 5) 书签侧栏：种子 2 条 → 加 1 → 删 1
+    const annToggle = overlay.querySelector('#r-ann-toggle');
+    if (annToggle) annToggle.click();
+    await waitFor(() => overlay.querySelectorAll('.r-ann-item').length >= 2, { timeout: 5000 });
+    row.annBefore = overlay.querySelectorAll('.r-ann-item').length;
+
+    const addBtn = overlay.querySelector('#r-ann-add');
+    if (addBtn) addBtn.click();
+    await waitFor(() => overlay.querySelectorAll('.r-ann-item').length === row.annBefore + 1, { timeout: 5000 });
+    row.annAfterAdd = overlay.querySelectorAll('.r-ann-item').length;
+
+    const delBtn = overlay.querySelector('.r-ann-item .r-ann-del');
+    if (delBtn) delBtn.click();
+    await waitFor(() => overlay.querySelectorAll('.r-ann-item').length === row.annBefore, { timeout: 5000 });
+    row.annAfterDelete = overlay.querySelectorAll('.r-ann-item').length;
+
+    row.ready = true;
+    await close();
+    return row;
+  } catch (err) {
+    row.missing = true;
+    row.reason = (err && err.message) || String(err);
+    await close();
+    return row;
+  }
+}
+
 function measureKnowledge() {
   const overlay = document.querySelector('#rview-overlay');
   const stage = overlay && overlay.querySelector('#rv-stage');
@@ -163,6 +262,8 @@ function measureKnowledge() {
     concepts: stage.querySelectorAll('.rv-concept').length,
     works: stage.querySelectorAll('.rv-work').length,
     anns: stage.querySelectorAll('.rv-ann').length,
+    noteBooks: stage.querySelectorAll('.rv-aid-book').length,
+    aids: stage.querySelectorAll('.rv-aid').length,
     folds: stage.querySelectorAll('.rv-fold').length,
     emptyBlocks: stage.querySelectorAll('.rv-empty').length,
     textLen: text.length,
@@ -191,6 +292,11 @@ function measureData() {
     trendCols: stage.querySelectorAll('.qv-trend-col').length,
     barRows: stage.querySelectorAll('.qv-bar-row').length,
     topRows: stage.querySelectorAll('.qv-top-row').length,
+    goal: !!stage.querySelector('#qv-goal'),
+    goalPct: ((stage.querySelector('#qv-goal-pct') || {}).textContent || '').trim(),
+    month: !!stage.querySelector('#qv-month'),
+    monthItems: stage.querySelectorAll('.qv-month-item').length,
+    monthLines: stage.querySelectorAll('.qv-month-line').length,
     maxTrendH: barHeights.length ? Math.max(...barHeights) : 0,
     textLen: text.length,
     loading: !!stage.querySelector('.sc-loading'),
@@ -262,12 +368,16 @@ window.__uiSmokeMain = async function () {
     rows.push({ suite: 'detail', missing: true, reason: '无可用书目' });
   }
 
-  // 4) 阅读器三格式
-  for (const format of ['txt', 'epub', 'pdf']) {
+  // 4) 阅读器四格式
+  for (const format of ['txt', 'epub', 'pdf', 'mobi']) {
     const book = byFormat[format];
     if (!book) { rows.push({ suite: 'reader', format, missing: true, reason: '库内无该格式' }); continue; }
     rows.push(await openAndMeasureReader(book.id, format));
   }
+
+  // 4b) 阅读设置 + 书签侧栏 + 目录筛选（真实交互，用带种子标注的 EPUB 样书）
+  if (byFormat.epub) rows.push(await openAndMeasureReaderPrefs(byFormat.epub.id));
+  else rows.push({ suite: 'readerPrefs', missing: true, reason: '库内无 EPUB 样书' });
 
   // 5) 知识视角（作者图谱 + 概念聚合）
   rows.push(await openAndMeasureOverlay({

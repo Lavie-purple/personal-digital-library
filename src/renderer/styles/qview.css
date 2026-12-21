@@ -72,3 +72,28 @@
 .qv-top-row span:last-child { color: var(--dk-ink-3); font-variant-numeric: tabular-nums; font-size: 11.5px; }
 .qv-empty { font-size: 12px; color: var(--dk-ink-3); padding: 8px 0; }
 .qv-foot { margin-top: 28px; font-size: 11px; color: var(--dk-ink-3); text-align: center; letter-spacing: .02em; }
+
+/* 今日目标 + 本月报告 */
+.qv-grid-extra { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); margin-top: 16px; }
+@media (max-width: 1000px) { .qv-grid-extra { grid-template-columns: minmax(0, 1fr); } }
+.qv-goal-num { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.qv-goal-num b { font-size: 30px; font-weight: 700; color: var(--dk-ink-strong); font-variant-numeric: tabular-nums; line-height: 1; }
+.qv-goal-num span { font-size: 12px; color: var(--dk-ink-3); }
+.qv-goal-track { height: 8px; background: var(--dk-track); border: 1px solid var(--dk-line); border-radius: var(--radius-pill); overflow: hidden; margin-bottom: 14px; }
+.qv-goal-track i { display: block; height: 100%; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--dk-accent), var(--dk-accent-2)); transition: width 320ms var(--ease-out); }
+.qv-goal-acts { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--dk-ink-2); }
+.qv-goal-target b { color: var(--dk-ink-strong); font-variant-numeric: tabular-nums; }
+.qv-goal-step {
+  cursor: pointer; border: 1px solid var(--dk-line-2); background: transparent; color: var(--dk-ink-2);
+  border-radius: 6px; font-family: inherit; font-size: 12px; padding: 3px 10px; font-variant-numeric: tabular-nums;
+  transition: border-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+.qv-goal-step:hover { border-color: var(--dk-accent); color: var(--dk-accent-2); }
+.qv-month-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+@media (max-width: 640px) { .qv-month-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.qv-month-item { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.qv-month-item b { font-size: 17px; font-weight: 700; color: var(--dk-ink-strong); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qv-month-item span { font-size: 10.5px; color: var(--dk-ink-3); }
+.qv-month-lines { border-top: 1px solid var(--dk-line); padding-top: 10px; display: flex; flex-direction: column; gap: 7px; }
+.qv-month-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--dk-ink-3); }
+.qv-month-line b { font-weight: 500; color: var(--dk-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

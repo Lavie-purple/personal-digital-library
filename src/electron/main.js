@@ -215,6 +215,15 @@ app.whenReady().then(async () => {
   }
 
   services = new AppServices({ userDataDir: app.getPath('userData') });
+  // 启动滚动备份（独立于手动「备份到…」）：距上次 < 6h 自动跳过，只留最近 5 份；失败只记日志不挡启动
+  require('../core/util/db-backup')
+    .runRollingBackup(services.db, { dir: path.join(app.getPath('userData'), 'backups'), logger: appLog })
+    .then((r) => {
+      if (r.ok && !r.skipped) console.log(`[backup] 启动滚动备份完成：${r.file}${r.pruned.length ? `，清理 ${r.pruned.length} 份旧备份` : ''}`);
+      else if (r.ok) console.log(`[backup] 最近 6 小时内已有备份，跳过本次滚动备份：${r.file}`);
+      else console.error(`[backup] 启动滚动备份失败（不阻断启动）：${r.error}`);
+    })
+    .catch(() => {});
   registerFileProtocol();
   registerIpcHandlers(ipcMain, services, {
     dialog,

@@ -2,8 +2,9 @@
 
 /**
  * UI 冒烟测试入口（AGENTS 发布门禁）：真起 Electron，在 3 档窗口尺寸下体检
- * ① 11 个展示模式 ② 书架网格 / 书架列表 / 详情抽屉 / 阅读器（TXT·EPUB·PDF）
- * ③ 知识视角（作者图谱 + 概念聚合）④ 数据视角（KPI + 趋势 + 分布）。
+ * ① 11 个展示模式 ② 书架网格 / 书架列表 / 详情抽屉 / 阅读器（TXT·EPUB·PDF·MOBI）
+ * ③ 知识视角（作者图谱 + 概念聚合 + 书签笔记）④ 数据视角（KPI + 趋势 + 分布 + 目标 + 月报）
+ * ⑤ 阅读排版设置 / 书签侧栏 / 目录筛选（真实交互）。
  * 全部用真实几何断言「没有溢出 / 没有错位 / 没有加载失败」。
  *
  * 为什么不用 jsdom：这些界面依赖真实 clientWidth/Height、ResizeObserver、SVG、flex/grid
@@ -36,23 +37,30 @@ const RULES = {
   minReaderText: 20,
   minReaderH: 200,
   minBarH: 24,
-  // 知识视角（种子：13 位作者 / 5 个概念 + 1 个未打标签分组）
+  // 知识视角（种子：13 位作者 / 5 个概念 + 1 个未打标签分组；书签笔记 2 条）
   minAuthors: 12,
   minConcepts: 5,
   minWorks: 10,
   minAnnCards: 12,
   minKnowledgeText: 100,
+  minNoteBooks: 1,
+  minAids: 2,
   // 数据视角（种子：5 天会话 → Top5 有 5 行、趋势柱有真实高度）
   expectKpis: 6,
   expectTrendCols: 14,
   minBarRows: 3,
   minTopRows: 5,
   minTrendH: 40,
+  expectMonthItems: 4,
+  expectMonthLines: 3,
+  // 阅读器设置 / 书签侧栏 / 目录筛选（真实交互）
+  minAnnItems: 2,
+  expectVisibleTocAfterFilter: 1,
 };
 
 function seedLibrary(userDataDir, booksDir) {
   const { AppServices } = require('../src/electron/services');
-  const { buildEpub, buildPdf } = require('../tests/fixtures/builders');
+  const { buildEpub, buildPdf, buildMobi } = require('../tests/fixtures/builders');
   // AppServices 启动会打印配置来源，冒烟输出里保留表格更重要，这里静音
   const originalLog = console.log;
   console.log = () => {};
@@ -104,10 +112,19 @@ function seedLibrary(userDataDir, booksDir) {
     insSession.run(bookIds[i % bookIds.length], offset, offset, (i + 1) * 900000);
   }
 
-  // 三本真文件书：阅读器链路必须有用真实文件才能验（TXT / EPUB / PDF 各一）
+  // 四本真文件书：阅读器链路必须有用真实文件才能验（TXT / EPUB / PDF / MOBI 各一）
   fs.mkdirSync(booksDir, { recursive: true });
   const paragraph = '这是用于界面冒烟测试的正文段落，用来确认阅读器能正常排版、换行与滚动。';
   const txt = Array.from({ length: 80 }, (_, i) => `第 ${i + 1} 段：${paragraph}`).join('\n\n');
+  const epubChapters = [
+    { id: 'ch1', title: '第一章', html: '<html><body><h1>第一章</h1><p>第一章正文，用于验证 EPUB 分节渲染与目录。</p></body></html>' },
+    { id: 'ch2', title: '第二章', html: `<html><body><h1>第二章</h1><p>${paragraph.repeat(40)}</p></body></html>` },
+    { id: 'ch3', title: '第三章', html: '<html><body><h1>第三章</h1><p>第三章正文。</p></body></html>' },
+    { id: 'ch4', title: '第四章', html: '<html><body><h1>第四章</h1><p>第四章正文。</p></body></html>' },
+    { id: 'ch5', title: '第五章', html: '<html><body><h1>第五章</h1><p>第五章正文，用于目录筛选。</p></body></html>' },
+    { id: 'ch6', title: '第六章', html: '<html><body><h1>第六章</h1><p>第六章正文。</p></body></html>' },
+  ];
+  const mobiText = Array.from({ length: 40 }, (_, i) => `第 ${i + 1} 段：${paragraph}`).join('\n\n');
   const samples = [
     {
       format: 'txt', title: '文本样书', filename: 'sample.txt',
@@ -115,16 +132,15 @@ function seedLibrary(userDataDir, booksDir) {
     },
     {
       format: 'epub', title: 'EPUB 样书', filename: 'sample.epub',
-      data: buildEpub({
-        chapters: [
-          { id: 'ch1', title: '第一章', html: '<html><body><h1>第一章</h1><p>第一章正文，用于验证 EPUB 分节渲染与目录。</p></body></html>' },
-          { id: 'ch2', title: '第二章', html: `<html><body><h1>第二章</h1><p>${paragraph.repeat(6)}</p></body></html>` },
-        ],
-      }),
+      data: buildEpub({ chapters: epubChapters }),
     },
     {
       format: 'pdf', title: 'PDF 样书', filename: 'sample.pdf',
       data: buildPdf({ title: 'PDF 样书', pages: 2 }),
+    },
+    {
+      format: 'mobi', title: 'MOBI 样书', filename: 'sample.mobi',
+      data: buildMobi({ title: 'MOBI 样书', author: '样书作者', text: mobiText }),
     },
   ];
   // 注册为库根：阅读器读文件经 IPC 白名单校验（数据目录 / 库根之内才放行）
@@ -132,13 +148,18 @@ function seedLibrary(userDataDir, booksDir) {
     .run(JSON.stringify([booksDir]));
   const insBook = db.prepare("INSERT INTO book (title, author, reading_status) VALUES (?, ?, 'READING')");
   const insFile = db.prepare("INSERT INTO book_file (book_id, path, filename, format, size, status) VALUES (?, ?, ?, ?, ?, 'AVAILABLE')");
+  const sampleIds = {};
   for (const s of samples) {
     const filePath = path.join(booksDir, s.filename);
     fs.writeFileSync(filePath, s.data);
     const id = Number(insBook.run(s.title, '样书作者').lastInsertRowid);
     insFile.run(id, filePath, s.filename, s.format, s.data.length);
     db.prepare('INSERT INTO reading_progress (book_id) VALUES (?)').run(id);
+    sampleIds[s.format] = id;
   }
+  // 书签 / 笔记集中入口（阅读器侧栏 + 知识视角分区）需要挂在有真实文件的 EPUB 样书上
+  insAnn.run(sampleIds.epub, 'bookmark', null, null, JSON.stringify({ kind: 'epub', sectionIndex: 0, charOffset: 0, ratio: 0 }), null);
+  insAnn.run(sampleIds.epub, 'note', '冒烟种子笔记：第二章用来校验书签侧栏与回跳。', '第二章正文', JSON.stringify({ kind: 'epub', sectionIndex: 1, charOffset: 0, ratio: 0 }), JSON.stringify(['结构']));
   db.close();
 }
 
@@ -239,6 +260,8 @@ function checkReader(size, r, failures, out) {
   if (r.contentH < RULES.minReaderH) failures.push(`${size} 阅读器/${fmt}：正文区过矮 ${r.contentH}px`);
   if (r.barH < RULES.minBarH) failures.push(`${size} 阅读器/${fmt}：顶栏高度异常 ${r.barH}px`);
   if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 阅读器/${fmt}：正文横向溢出 ${r.overflowX}px`);
+  if (!r.settingsBtn || !r.settingsPanel) failures.push(`${size} 阅读器/${fmt}：缺少阅读设置入口（Aa 按钮 / 面板）`);
+  if (r.format === 'epub' && r.tocFilter !== true) failures.push(`${size} 阅读器/EPUB：目录超过 5 章应有筛选框`);
   if (r.format === 'pdf') {
     if (r.canvas < 1) failures.push(`${size} 阅读器/PDF：没有渲染画布`);
     if (!/^\d+\s*\/\s*\d+$/.test(r.pageText || '')) failures.push(`${size} 阅读器/PDF：页码异常「${r.pageText}」`);
@@ -250,11 +273,31 @@ function checkReader(size, r, failures, out) {
   }
 }
 
+function checkReaderPrefs(size, r, failures, out) {
+  out.push({
+    size, suite: '设置', name: '排版+书签+目录',
+    geom: `字号${r.fontBefore}→${r.fontAfter}px`,
+    keys: `翻页=${r.pageModeClass} 目录筛后=${r.tocVisibleAfterFilter} 书签${r.annBefore}→+${r.annAfterAdd - r.annBefore}→${r.annAfterDelete} 溢X=${r.overflowX}`,
+  });
+  if (r.missing) { failures.push(`${size} 阅读设置：未打开${r.reason ? '（' + r.reason + '）' : ''}`); return; }
+  if (!r.panelOpened) failures.push(`${size} 阅读设置：点击 Aa 后面板未显示`);
+  if (!r.panelInViewport) failures.push(`${size} 阅读设置：设置面板越出视口`);
+  if (r.fontDelta !== 2) failures.push(`${size} 阅读设置：连点两次 A+ 字号应 +2px，实际 ${r.fontBefore}→${r.fontAfter}`);
+  if (!r.pageModeClass) failures.push(`${size} 阅读设置：切到翻页模式后正文未进入分栏模式`);
+  if (!r.pageScrollable) failures.push(`${size} 阅读设置：翻页模式下正文不可横向翻页（scrollWidth=${r.pageScrollWidth} clientWidth=${r.pageClientWidth}）`);
+  if (!r.backToScroll) failures.push(`${size} 阅读设置：切回滚动模式失败`);
+  if (r.tocVisibleAfterFilter !== RULES.expectVisibleTocAfterFilter) failures.push(`${size} 阅读设置：目录筛选「第五」后可见 ${r.tocVisibleAfterFilter} 项（期望 ${RULES.expectVisibleTocAfterFilter}）`);
+  if (r.annBefore < RULES.minAnnItems) failures.push(`${size} 阅读设置：书签侧栏初始条目 ${r.annBefore}（种子应 ≥${RULES.minAnnItems}）`);
+  if (r.annAfterAdd !== r.annBefore + 1) failures.push(`${size} 阅读设置：点「＋书签」后条目应 +1（${r.annBefore}→${r.annAfterAdd}）`);
+  if (r.annAfterDelete !== r.annBefore) failures.push(`${size} 阅读设置：删除书签后条目应回到 ${r.annBefore}（实际 ${r.annAfterDelete}）`);
+  if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 阅读设置：设置面板横向溢出 ${r.overflowX}px`);
+}
+
 function checkKnowledge(size, r, failures, out) {
   out.push({
-    size, suite: '知识', name: '作者+概念',
+    size, suite: '知识', name: '作者+概念+书签',
     geom: `${r.stageW}x${r.stageH}`,
-    keys: `作者=${r.authors} 概念=${r.concepts} 著作=${r.works} 标注卡=${r.anns} 溢X=${r.overflowX} 越界=${r.outOfBounds}`,
+    keys: `作者=${r.authors} 概念=${r.concepts} 著作=${r.works} 标注卡=${r.anns} 书签笔记=${r.aids} 溢X=${r.overflowX} 越界=${r.outOfBounds}`,
   });
   if (r.missing) { failures.push(`${size} 知识视角：未打开${r.reason ? '（' + r.reason + '）' : ''}`); return; }
   if (r.loading) failures.push(`${size} 知识视角：停在加载占位（未在超时内渲染完）`);
@@ -267,13 +310,16 @@ function checkKnowledge(size, r, failures, out) {
   if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 知识视角：横向溢出 ${r.overflowX}px`);
   if (r.outOfBounds > 0) failures.push(`${size} 知识视角：${r.outOfBounds} 张作者卡片越出舞台左右边界`);
   if (r.maxCardW > r.stageW) failures.push(`${size} 知识视角：单张作者卡片宽 ${r.maxCardW}px 超过舞台 ${r.stageW}px`);
+  if (r.noteBooks < RULES.minNoteBooks) failures.push(`${size} 知识视角：书签与笔记分区没有按书分组卡片（${r.noteBooks}）`);
+  if (r.aids < RULES.minAids) failures.push(`${size} 知识视角：书签与笔记卡片过少 ${r.aids}（种子 2 条）`);
+  if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 知识视角：书签笔记分区后横向溢出 ${r.overflowX}px`);
 }
 
 function checkData(size, r, failures, out) {
   out.push({
-    size, suite: '数据', name: 'KPI+趋势',
+    size, suite: '数据', name: 'KPI+趋势+目标+月报',
     geom: `${r.stageW}x${r.stageH}`,
-    keys: `KPI=${r.kpis} 柱=${r.trendCols} 条=${r.barRows} Top=${r.topRows} 峰高=${r.maxTrendH} 溢X=${r.overflowX} 越界=${r.outOfBounds}`,
+    keys: `KPI=${r.kpis} 柱=${r.trendCols} 条=${r.barRows} Top=${r.topRows} 峰高=${r.maxTrendH} 目标=${r.goal} 月报项=${r.monthItems}/${r.monthLines} 溢X=${r.overflowX} 越界=${r.outOfBounds}`,
   });
   if (r.missing) { failures.push(`${size} 数据视角：未打开${r.reason ? '（' + r.reason + '）' : ''}`); return; }
   if (r.loading) failures.push(`${size} 数据视角：停在加载占位（未在超时内汇总完）`);
@@ -286,6 +332,11 @@ function checkData(size, r, failures, out) {
   if (r.textLen < 60) failures.push(`${size} 数据视角：内容过短 ${r.textLen}`);
   if (r.overflowX > RULES.maxOverflowX) failures.push(`${size} 数据视角：横向溢出 ${r.overflowX}px`);
   if (r.outOfBounds > 0) failures.push(`${size} 数据视角：${r.outOfBounds} 张卡片越出舞台左右边界`);
+  if (!r.goal) failures.push(`${size} 数据视角：缺少今日阅读目标卡片`);
+  if (!/%$/.test(r.goalPct || '')) failures.push(`${size} 数据视角：目标完成度文本异常「${r.goalPct}」`);
+  if (!r.month) failures.push(`${size} 数据视角：缺少本月报告卡片`);
+  if (r.monthItems !== RULES.expectMonthItems) failures.push(`${size} 数据视角：月报数字项 ${r.monthItems}（期望 ${RULES.expectMonthItems}）`);
+  if (r.monthLines !== RULES.expectMonthLines) failures.push(`${size} 数据视角：月报明细行 ${r.monthLines}（期望 ${RULES.expectMonthLines}）`);
 }
 
 function evaluate(payload) {
@@ -297,6 +348,7 @@ function evaluate(payload) {
       if (r.suite === 'library') checkLibrary(group.size, r, failures, out);
       else if (r.suite === 'detail') checkDetail(group.size, r, failures, out);
       else if (r.suite === 'reader') checkReader(group.size, r, failures, out);
+      else if (r.suite === 'readerPrefs') checkReaderPrefs(group.size, r, failures, out);
       else if (r.suite === 'knowledge') checkKnowledge(group.size, r, failures, out);
       else if (r.suite === 'data') checkData(group.size, r, failures, out);
       else failures.push(`${group.size} 未知场景 ${JSON.stringify(r)}`);

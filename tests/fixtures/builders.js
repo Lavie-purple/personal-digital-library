@@ -81,10 +81,11 @@ ${ncxPoints}
 }
 
 /** MOBI：PalmDB(78B) + 记录表 + record0（PalmDOC 头 + MOBI 头 + EXTH + fullname）+ 文本记录。 */
-function buildMobi({ title = '三体', author = '刘慈欣', publisher = '重庆出版社' } = {}) {
+function buildMobi({ title = '三体', author = '刘慈欣', publisher = '重庆出版社', text = 'x' } = {}) {
   const titleBuf = Buffer.from(title, 'utf8');
   const authorBuf = Buffer.from(author, 'utf8');
   const publisherBuf = Buffer.from(publisher, 'utf8');
+  const textBuf = Buffer.from(text, 'utf8');
   const pad4 = (n) => n + ((4 - (n % 4)) % 4);
 
   const exthRecords = [
@@ -118,7 +119,7 @@ function buildMobi({ title = '三体', author = '刘慈欣', publisher = '重庆
   const record0Length = fullNameOffset + titleBuf.length;
   const record0 = Buffer.alloc(record0Length);
   record0.writeUInt16BE(1, 0); // compression = none
-  record0.writeUInt32BE(1, 4); // text length
+  record0.writeUInt32BE(textBuf.length, 4); // text length
   record0.writeUInt16BE(1, 8); // text record count
   record0.writeUInt16BE(4096, 10); // record size
   record0.writeUInt16BE(0, 12); // encryption = none
@@ -134,7 +135,7 @@ function buildMobi({ title = '三体', author = '刘慈欣', publisher = '重庆
   exth.copy(record0, 16 + mobiHeaderLength);
   titleBuf.copy(record0, fullNameOffset);
 
-  const textRecord = Buffer.from('x', 'utf8');
+  const textRecord = textBuf;
   const numRecords = 2;
   const recordInfoListOffset = 78;
   const record0Offset = recordInfoListOffset + 8 * numRecords; // 记录数据紧随记录信息表之后

@@ -64,12 +64,16 @@ class AnnotationService {
     return list;
   }
 
-  /** 全量标注（含书名与概念），知识视角聚合用。 */
+  /** 全量标注（含书名、概念与定位），知识视角聚合 / 书签笔记集中入口用。 */
   listAllWithBook() {
     return this.db.prepare(
-      `SELECT a.id, a.book_id, b.title AS book, a.type, a.content, a.selected_text, a.concepts, a.created_at
-       FROM annotation a JOIN book b ON b.id = a.book_id ORDER BY a.created_at DESC`
-    ).all().map((r) => ({ ...r, concepts: r.concepts ? JSON.parse(r.concepts) : [] }));
+      `SELECT a.id, a.book_id, b.title AS book, a.file_id, a.type, a.content, a.selected_text, a.concepts, a.locator, a.created_at
+       FROM annotation a JOIN book b ON b.id = a.book_id ORDER BY a.created_at DESC, a.id DESC`
+    ).all().map((r) => ({
+      ...r,
+      concepts: r.concepts ? JSON.parse(r.concepts) : [],
+      locator: r.locator ? JSON.parse(r.locator) : null,
+    }));
   }
 
   /** 导出全部标注为 Markdown（按书分组；PRD 承诺的导出能力）。返回 { file, count }。 */

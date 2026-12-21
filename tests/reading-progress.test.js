@@ -181,6 +181,59 @@ test('标注：CRUD + locator 校验 + 笔记回原文锚点', async () => {
 
     assert.throws(() => annotations.addAnnotation({ bookId, type: 'highlight', locator: null }), /locator/);
     assert.throws(() => annotations.addAnnotation({ bookId, type: '划线', locator }), /未知标注类型/);
+
+    // 知识视角 / 书签笔记入口需要 locator 与 file_id 原样带出
+    const all = annotations.listAllWithBook();
+    assert.equal(all.length, 1);
+    assert.equal(all[0].type, 'note');
+    assert.deepEqual(all[0].locator, locator);
+    assert.equal(all[0].file_id, fileId);
+    assert.equal(all[0].book, '三体');
+  } finally {
+    await ws.cleanup();
+  }
+});
+
+test('月度报告：本月聚合 + 上月环比 + 最常读/最活跃日（只计已结束会话）', async () => {
+  const ws = await makeTempWorkspace();
+  try {
+    const a = await seedBook(ws);
+    const bId = Number(ws.db.prepare("INSERT INTO book (title, author) VALUES ('黑暗森林', '刘慈欣')").run().lastInsertRowid);
+    const ins = ws.db.prepare('INSERT INTO reading_session (book_id, started_at, ended_at, duration_ms) VALUES (?, ?, ?, ?)');
+    const iso = (y, m, d, h, min) => new Date(y, m - 1, d, h, min, 0).toISOString();
+    // 本月 12-05 两场（30 + 10 分钟，同一天）、12-20 一场 20 分钟（另一本）；一场未结束必须排除
+    ins.run(a.bookId, iso(2026, 12, 5, 9, 0), iso(2026, 12, 5, 9, 30), 30 * 60000);
+    ins.run(a.bookId, iso(2026, 12, 5, 21, 0), iso(2026, 12, 5, 21, 10), 10 * 60000);
+    ins.run(bId, iso(2026, 12, 20, 8, 0), iso(2026, 12, 20, 8, 20), 20 * 60000);
+    ins.run(a.bookId, iso(2026, 12, 21, 10, 0), null, null);
+    // 上月 11-15 一场 60 分钟（环比基数，不计入本月）
+    ins.run(a.bookId, iso(2026, 11, 15, 20, 0), iso(2026, 11, 15, 21, 0), 60 * 60000);
+
+    const progress = new ReadingProgressService({ db: ws.db });
+    const r = progress.monthlyStats(new Date(2026, 11, 21, 12, 0, 0));
+    assert.equal(r.month, '2026-12');
+    assert.equal(r.totalMs, 60 * 60000, '本月总时长 = 30+10+20 分钟');
+    assert.equal(r.sessions, 3, '未结束会话不计');
+    assert.equal(r.readDays, 2);
+    assert.equal(r.avgPerDayMs, 30 * 60000, '日均 = 60 分钟 / 2 天');
+    assert.equal(r.prevMonth, '2026-11');
+    assert.equal(r.prevTotalMs, 60 * 60000);
+    assert.equal(r.topBook.title, '三体');
+    assert.equal(r.topBook.ms, 40 * 60000);
+    assert.deepEqual(r.bestDay, { date: '2026-12-05', ms: 40 * 60000 });
+    assert.equal(r.daysInMonth, 31);
+
+    // 空库 / 无会话月份：全 0，不抛
+    const ws2 = await makeTempWorkspace();
+    try {
+      const empty = new ReadingProgressService({ db: ws2.db });
+      const e = empty.monthlyStats(new Date(2026, 11, 1));
+      assert.equal(e.totalMs, 0);
+      assert.equal(e.topBook, null);
+      assert.equal(e.bestDay, null);
+    } finally {
+      await ws2.cleanup();
+    }
   } finally {
     await ws.cleanup();
   }

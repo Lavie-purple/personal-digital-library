@@ -187,7 +187,7 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents,
 
   // AI 元数据补全（SPEC v1.2）：config 受控写入（键白名单）+ 单书补全
   handle('config:set', ({ key, value }) => {
-    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase', 'uiTheme', 'uiShowcaseMode', 'watchAutoImport']);
+    const ALLOWED = new Set(['aiApiKey', 'aiModel', 'aiApiBase', 'uiTheme', 'uiShowcaseMode', 'watchAutoImport', 'dailyGoalMinutes']);
     if (!ALLOWED.has(key)) throw new Error(`不允许写入的配置项：${key}`);
     const raw = value == null ? '' : String(value).trim();
     if (key === 'aiApiBase' && raw) {
@@ -203,6 +203,14 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents,
     if (key === 'uiTheme' && !['night', 'light', ''].includes(raw)) throw new Error(`uiTheme 只允许 night / light / 留空：${raw}`);
     if (key === 'uiShowcaseMode' && raw && !/^[a-z]{1,32}$/.test(raw)) throw new Error(`uiShowcaseMode 格式非法：${raw}`);
     if (key === 'watchAutoImport' && !['true', 'false'].includes(raw)) throw new Error(`watchAutoImport 只允许 true / false：${raw}`);
+    if (key === 'dailyGoalMinutes') {
+      const n = Number(raw);
+      if (raw === '' || !Number.isInteger(n) || n < 1 || n > 600) throw new Error(`dailyGoalMinutes 必须为 1–600 的整数：${raw}`);
+      const { saveConfigOverride } = require('../core/config');
+      const { values } = saveConfigOverride(services.userDataDir, { dailyGoalMinutes: n });
+      services.config = values;
+      return { ok: true, dailyGoalMinutes: n };
+    }
     const { saveConfigOverride } = require('../core/config');
     let stored = raw === '' ? undefined : raw; // 留空 = 删除覆盖，回落默认值
     if (key === 'watchAutoImport') stored = raw === 'true';
@@ -243,6 +251,8 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents,
     return services.readingProgress.dailySeries(Number.isFinite(n) ? Math.min(366, Math.max(1, Math.floor(n))) : 14);
   });
   handle('stats:formats', () => services.readingProgress.formatDistribution());
+  handle('stats:monthly', () => services.readingProgress.monthlyStats());
+  handle('annotations:delete', ({ id }) => services.annotations.deleteAnnotation(positiveInt(id, 'id')));
   handle('annotations:exportMarkdown', ({ dir }) => services.annotations.exportMarkdown(dir));
   handle('annotations:setConcepts', ({ annotationId, concepts }) =>
     services.annotations.setConcepts(positiveInt(annotationId, 'annotationId'), concepts));
@@ -258,7 +268,7 @@ function registerIpcHandlers(ipcMain, services, { dialog, shell, getWebContents,
   // 设置页：配置读取（密钥只回 whether-set，不回明文）+ 应用信息 + 索引状态
   handle('config:get', () => {
     const c = services.config;
-    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey, uiTheme: c.uiTheme === 'night' ? 'night' : 'light', uiShowcaseMode: c.uiShowcaseMode || 'wall', watchAutoImport: c.watchAutoImport !== false };
+    return { aiApiBase: c.aiApiBase, aiModel: c.aiModel, hasApiKey: !!c.aiApiKey, uiTheme: c.uiTheme === 'night' ? 'night' : 'light', uiShowcaseMode: c.uiShowcaseMode || 'wall', watchAutoImport: c.watchAutoImport !== false, dailyGoalMinutes: Number(c.dailyGoalMinutes) || 30 };
   });
   handle('app:info', () => {
     const { version } = require('../../package.json');

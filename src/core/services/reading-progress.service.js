@@ -194,6 +194,59 @@ class ReadingProgressService {
     return series;
   }
 
+  /**
+   * 本月阅读报告（数据视角进阶）：本月总时长 / 阅读天数 / 场次 / 日均 / 最常读 / 最活跃一天，
+   * 以及上月总时长用于环比。口径与 libraryStats 一致：只计已结束会话，按本地时区归属月份。
+   */
+  monthlyStats(now = new Date()) {
+    const ymOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const month = ymOf(now);
+    const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const prevMonth = ymOf(prevDate);
+    const agg = (m) =>
+      this.db
+        .prepare(
+          `SELECT COALESCE(SUM(duration_ms), 0) AS ms, COUNT(*) AS sessions,
+                  COUNT(DISTINCT DATE(started_at, 'localtime')) AS days
+           FROM reading_session
+           WHERE ended_at IS NOT NULL AND strftime('%Y-%m', started_at, 'localtime') = ?`
+        )
+        .get(m);
+    const cur = agg(month);
+    const prev = agg(prevMonth);
+    const topBook =
+      this.db
+        .prepare(
+          `SELECT b.id, b.title, COALESCE(SUM(rs.duration_ms), 0) AS ms
+           FROM reading_session rs JOIN book b ON b.id = rs.book_id
+           WHERE rs.ended_at IS NOT NULL AND strftime('%Y-%m', rs.started_at, 'localtime') = ?
+           GROUP BY rs.book_id ORDER BY ms DESC, b.id ASC LIMIT 1`
+        )
+        .get(month) || null;
+    const bestDay =
+      this.db
+        .prepare(
+          `SELECT DATE(started_at, 'localtime') AS date, COALESCE(SUM(duration_ms), 0) AS ms
+           FROM reading_session
+           WHERE ended_at IS NOT NULL AND strftime('%Y-%m', started_at, 'localtime') = ?
+           GROUP BY date ORDER BY ms DESC LIMIT 1`
+        )
+        .get(month) || null;
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    return {
+      month,
+      totalMs: cur.ms,
+      sessions: cur.sessions,
+      readDays: cur.days,
+      avgPerDayMs: cur.days ? Math.round(cur.ms / cur.days) : 0,
+      prevMonth,
+      prevTotalMs: prev.ms,
+      topBook,
+      bestDay,
+      daysInMonth,
+    };
+  }
+
   /** 格式分布（口径：非重复文件）。 */
   formatDistribution() {
     return this.db.prepare("SELECT format, COUNT(*) AS n FROM book_file WHERE status != 'DUPLICATE' GROUP BY format ORDER BY n DESC").all();

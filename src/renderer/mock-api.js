@@ -99,6 +99,8 @@ export default {
   exportPackage: async () => ({ dir: '', counts: {} }),
   importPackage: async () => ({}),
   getDailySeries: async () => [],
+  getMonthlyStats: async () => ({ month: '2026-12', totalMs: 0, sessions: 0, readDays: 0, avgPerDayMs: 0, prevMonth: '2026-11', prevTotalMs: 0, topBook: null, bestDay: null, daysInMonth: 31 }),
   getFormatDistribution: async () => [],
   exportAnnotations: async () => ({}),
+  deleteAnnotation: async () => true,
 };

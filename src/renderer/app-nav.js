@@ -38,7 +38,7 @@ export function createAppNavigator(deps) {
           deps.onError('打开详情失败', err);
         }
       } else if (entry.type === 'reader') {
-        deps.openReader(entry.bookId);
+        deps.openReader(entry.bookId, entry.opts);
       } else if (entry.type === 'knowledge') {
         deps.openKnowledge({ onClose: () => handleOverlayClosed('knowledge') });
       } else if (entry.type === 'data') {
@@ -97,7 +97,11 @@ export function createAppNavigator(deps) {
     get canForward() { return nav.canForward; },
     navigateShelf,
     goDetail: (bookId) => navigateOverlay({ type: 'detail', bookId: Number(bookId) }),
-    goReader: (bookId) => navigateOverlay({ type: 'reader', bookId: Number(bookId) }),
+    goReader: (bookId, opts) => navigateOverlay(
+      opts && (opts.query || opts.jumpLocator)
+        ? { type: 'reader', bookId: Number(bookId), opts }
+        : { type: 'reader', bookId: Number(bookId) }
+    ),
     goKnowledge: () => navigateOverlay({ type: 'knowledge' }),
     goData: () => navigateOverlay({ type: 'data' }),
     goShowcase: () => navigateOverlay({ type: 'showcase' }),

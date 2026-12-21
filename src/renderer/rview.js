@@ -21,6 +21,9 @@ const CONCEPTS_LIMIT = 8;
 const UNTAGGED_LIMIT = 12;
 const AUTHOR_WORKS_LIMIT = 6;
 const CONCEPT_ANN_LIMIT = 8;
+const NOTE_BOOK_LIMIT = 6;
+const NOTE_ITEM_LIMIT = 5;
+const NOTE_TYPE_LABEL = { note: '笔记', bookmark: '书签' };
 
 export function closeKnowledgeView() {
   if (!overlay) return;
@@ -90,6 +93,37 @@ async function renderKnowledgeView(stage) {
   }
   const concepts = [...byConcept.entries()].sort((a, b) => b[1].length - a[1].length);
 
+  const foldBlock = (items, limit, summary, renderItem) => {
+    const head = items.slice(0, limit).map(renderItem).join('');
+    const rest = items.slice(limit);
+    if (!rest.length) return head;
+    return `${head}<details class="rv-fold"><summary>${summary(rest.length)}</summary>${rest.map(renderItem).join('')}</details>`;
+  };
+
+  // ── 书签与笔记（按书分组，最新在前）：没有概念标签也能集中回看 / 回跳 ──
+  const noteBooks = (() => {
+    const map = new Map();
+    for (const a of annotations) {
+      if (a.type !== 'note' && a.type !== 'bookmark') continue;
+      const key = Number(a.book_id);
+      if (!map.has(key)) map.set(key, { bookId: key, book: a.book || '未知', items: [] });
+      map.get(key).items.push(a);
+    }
+    return [...map.values()];
+  })();
+  const noteTotal = noteBooks.reduce((n, g) => n + g.items.length, 0);
+  const renderAid = (a) => `
+    <button type="button" class="rv-aid" data-aid-book="${Number(a.book_id)}" data-aid-ann="${Number(a.id)}" title="打开阅读器并跳到该位置">
+      <span class="rv-aid-type">${NOTE_TYPE_LABEL[a.type] || escapeHtml(a.type)}</span>
+      <span class="rv-aid-txt">${escapeHtml(a.type === 'note' ? (a.content || a.selected_text || '（空笔记）') : (a.selected_text || a.content || '位置书签'))}</span>
+      <span class="rv-aid-time">${escapeHtml((a.created_at || '').slice(0, 10))}</span>
+    </button>`;
+  const noteSections = noteBooks.slice(0, NOTE_BOOK_LIMIT).map((g) => `
+    <section class="rv-aid-book">
+      <h3>${escapeHtml(g.book)} <span>${g.items.length} 条</span></h3>
+      ${foldBlock(g.items, NOTE_ITEM_LIMIT, (n) => `展开其余 ${n} 条`, renderAid)}
+    </section>`).join('');
+
   const renderWork = (b) =>
     `<li><button type="button" class="rv-work" data-id="${Number(b.id)}" title="查看详情"><b>${escapeHtml(b.title)}</b> · ${Math.round((b.progress || 0) / 100)}%</button></li>`;
   const renderAnn = (a, label) => `
@@ -99,12 +133,6 @@ async function renderKnowledgeView(stage) {
         <button type="button" class="rv-retag" data-ann="${Number(a.id)}" data-cur="${escapeHtml((Array.isArray(a.concepts) ? a.concepts : []).join(','))}">${label}</button>
       </div>
     </div>`;
-  const foldBlock = (items, limit, summary, renderItem) => {
-    const head = items.slice(0, limit).map(renderItem).join('');
-    const rest = items.slice(limit);
-    if (!rest.length) return head;
-    return `${head}<details class="rv-fold"><summary>${summary(rest.length)}</summary>${rest.map(renderItem).join('')}</details>`;
-  };
 
   const authorCards = authors.slice(0, AUTHORS_LIMIT).map((a) => {
     const color = AVATAR_COLORS[a.name.length % AVATAR_COLORS.length];
@@ -143,6 +171,9 @@ async function renderKnowledgeView(stage) {
       <div class="rv-section-title" style="margin-top:34px">概 念 聚 合 <span>${concepts.length} 个概念 · 来自 ${annotations.length} 条标注</span></div>
       <div class="rv-concepts">${conceptSections}${untaggedBlock}</div>
       ${moreNote(CONCEPTS_LIMIT, concepts.length, '个概念')}
+      <div class="rv-section-title" style="margin-top:34px">书 签 与 笔 记 <span>${noteTotal} 条 · 来自 ${noteBooks.length} 本书</span></div>
+      <div class="rv-notes">${noteSections || '<div class="rv-empty">还没有书签或笔记 —— 在阅读器里选中正文加笔记，或点「＋书签」记下当前位置</div>'}</div>
+      ${moreNote(NOTE_BOOK_LIMIT, noteBooks.length, '本书')}
     </div>`;
 
   // 点书 → 统一出口
@@ -150,6 +181,15 @@ async function renderKnowledgeView(stage) {
     const bookId = Number(btn.dataset.id);
     closeKnowledgeView();
     window.dispatchEvent(new CustomEvent('pdl-open-book', { detail: bookId }));
+  }));
+  // 书签/笔记 → 打开阅读器并跳到标注位置
+  stage.querySelectorAll('.rv-aid').forEach((btn) => btn.addEventListener('click', () => {
+    const bookId = Number(btn.dataset.aidBook);
+    const ann = annotations.find((a) => Number(a.id) === Number(btn.dataset.aidAnn));
+    closeKnowledgeView();
+    window.dispatchEvent(new CustomEvent('pdl-open-reader', {
+      detail: { bookId, jumpLocator: (ann && ann.locator) || null },
+    }));
   }));
   // 打/改标签
   stage.querySelectorAll('.rv-retag').forEach((btn) => btn.addEventListener('click', async () => {
